@@ -5,8 +5,10 @@
 #include "compose/appkit/style.hpp"
 
 #include "compose/composition/chain.hpp"
+#include "compose/reactive/state.hpp"
 
 #include <functional>
+#include <optional>
 
 /// The parts that our own controls share.
 namespace compose::appkit {
@@ -18,8 +20,11 @@ inline constexpr Color kLineGray{0.5, 0.5, 0.5, 0.3};
 inline constexpr Color kTextGray{0.5, 0.5, 0.5};
 inline constexpr Color kWhite{1, 1, 1};
 
-/// Puts the background and the click of a button around its content.
-Chain button_around(Chain label, std::function<void()> on_click, ButtonStyle style = ButtonStyle::Normal);
+/// A button that keeps `style`. Without one, it takes the nearest ButtonStyle.
+Chain button_around(std::function<Chain()> label, std::function<void()> on_click, std::optional<ButtonStyle> style);
+
+/// The same as OnClick, but the content draws the pressed and the disabled state. `pressed` is true while the mouse button is down.
+Chain drawn_click(Chain chain, std::function<void()> action, State<bool> pressed);
 
 enum class Direction { Up,
                        Down,

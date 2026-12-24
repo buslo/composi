@@ -206,6 +206,25 @@ The header and the footer of a `Section` take a text or any content: `.header = 
 
 A `Form` does not scroll, so it also fits into a `Scroll` with other content. `GroupBox` has no lines, and is only as large as its content.
 
+### Styles of controls
+
+A `ButtonStyle` and a `ToggleStyle` replace the whole look of a control. Each one is a function that gets the state of the control:
+
+```cpp
+ToggleStyle const square_toggle_style{[](ToggleStyleConfiguration const &configuration) {
+    Fill(RoundedRectangle{4}, configuration.is_on ? green : gray) | Frame{20, 20};
+}};
+Form(...) | square_toggle_style;   // each Toggle in the form
+```
+
+The style is a `Local`, so the nearest one wins. A style in the call wins over it, so `ButtonStyle::Primary` in a dialog stays blue.
+The control puts the click, the keys, and the `Accessibility` around the drawing. A style thus cannot break them.
+
+The style draws the pressed and the disabled state too. An `OnClick` of the app still becomes pale by itself, because it has no style.
+A style runs as its own component, and can thus have a `State`, for example for `Hovered`. Another style starts with a new one.
+
+A `Menu` and a `Picker` use `ButtonStyle::Normal`, because a style for a button does not know the arrow.
+
 ## Popovers, sheets, and alerts
 
 Each one is a modifier with a `State<bool>` that says if it is open. They are panels in the same window, and not native windows.

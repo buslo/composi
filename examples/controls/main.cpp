@@ -49,6 +49,32 @@ Component const password_sheet([](State<bool> open) {
     }) | Frame{.width = 340};
 });
 
+/// A button with its own look. The library keeps the click, the keys, and the role for VoiceOver.
+ButtonStyle const pill_button_style{[](ButtonStyleConfiguration const &configuration) {
+    State hovered{false};
+    double const strength = configuration.is_pressed ? 0.5 : *hovered ? 0.35
+                                                          : 0.2;
+    configuration.label()
+       | Font{.weight = Weight::Medium}
+       | Padding{14, 5}
+       | Background{[=] {
+             Fill(Capsule{}, Color{0.45, 0.35, 0.95, strength}, Border{{0.45, 0.35, 0.95}});
+         }}
+       | Opacity{configuration.is_enabled ? 1 : 0.4}
+       | Hovered{hovered};
+}};
+
+ToggleStyle const checkbox_toggle_style{[](ToggleStyleConfiguration const &configuration) {
+    Text(configuration.is_on ? "✓" : "")
+       | Font{.size = 12, .weight = Weight::Bold}
+       | Foreground{Color{1, 1, 1}}
+       | Frame{18, 18}
+       | Background{[=] {
+             Fill(RoundedRectangle{5}, configuration.is_on ? Color{0.45, 0.35, 0.95} : Color{0.5, 0.5, 0.5, 0.2}, Border{{0.5, 0.5, 0.5, 0.5}});
+         }}
+       | Opacity{configuration.is_enabled ? configuration.is_pressed ? 0.6 : 1 : 0.4};
+}};
+
 /// A control that is made only of our own primitives: drag it, or use the arrow keys.
 Component const color_strip([](State<double> hue) {
     State focused{false};
@@ -134,6 +160,15 @@ Component const settings([](State<bool> locked) {
                         Stepper(copies, {.min = 1, .max = 10});
                     });
                 });
+
+        Section("Custom styles", [=] {
+            Toggle("Microphone", microphone);
+            LabeledContent("Volume", [=] {
+                Button("Quiet", [=] { volume = 10; });
+                Button("Loud", [=] { volume = 90; });
+            });
+        }) | pill_button_style
+           | checkbox_toggle_style | Disabled{*locked};
 
         GroupBox("Download", [=] {
             Label("The search index", assets::icons::search);

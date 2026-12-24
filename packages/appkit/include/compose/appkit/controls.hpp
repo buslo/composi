@@ -1,5 +1,6 @@
 #pragma once
 
+#include "compose/appkit/control_style.hpp" // IWYU pragma: export
 #include "compose/layout/geometry.hpp"
 
 #include "compose/composition/chain.hpp"
@@ -26,15 +27,12 @@ struct Disabled {
 };
 Chain operator|(Chain chain, Disabled disabled);
 
-enum class ButtonStyle { Normal,
-                         Primary,       // the main action of a window, in the accent color of the system
-                         Destructive }; // an action that deletes something
-
-/// A label with a background that reacts to a click.
-Chain Button(std::string label, std::function<void()> on_click, ButtonStyle style = ButtonStyle::Normal);
+/// A label that reacts to a click: `Button("Save", save, ButtonStyle::Primary)`.
+/// Without a style, it takes the nearest ButtonStyle around it, or ButtonStyle::Normal.
+Chain Button(std::string label, std::function<void()> on_click, std::optional<ButtonStyle> style = {});
 
 /// The same with your own content, side by side: `Button([] { Label("Add", "icons/plus.svg"); }, [=] { ... })`.
-Chain Button(NodeBuilder label, std::function<void()> on_click, ButtonStyle style = ButtonStyle::Normal);
+Chain Button(NodeBuilder label, std::function<void()> on_click, std::optional<ButtonStyle> style = {});
 
 /// A text that opens an address in the browser, or in the app for its type: `Link("Help", "https://example.com")`.
 Chain Link(std::string label, std::string url);
@@ -45,7 +43,7 @@ Chain Divider(layout::Axis axis = layout::Axis::Horizontal);
 /// An icon with a title: `Label("Search", "icons/search.svg")`. The size of the icon follows the Font.
 Chain Label(std::string title, std::string image_file);
 
-/// A switch. It writes each click to `on`, and it shows each change of `on`.
+/// A switch, or the look of the nearest ToggleStyle. It writes each click to `on`, and it shows each change of `on`.
 Chain Toggle(State<bool> on);
 
 /// The same with a label on its left. In a Section, the switch goes to the right edge.

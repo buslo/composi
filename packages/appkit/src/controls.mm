@@ -5,7 +5,6 @@
 #include "locals.hpp"
 #include "look.hpp"
 #include "native_control.hpp"
-#include "platform.hpp"
 #include "rows.hpp"
 #include "text.hpp"
 
@@ -25,7 +24,6 @@
 namespace compose::appkit {
 namespace {
 
-constexpr Color kDestructive{0.92, 0.26, 0.21};
 constexpr Color kLink{0.2, 0.5, 0.95};
 
 /// Sets what each control takes from the elements around it.
@@ -55,15 +53,6 @@ Chain operator|(Chain chain, Disabled disabled) {
         ProvideLocal(is_disabled, disabled.disabled || is_disabled.current(), [=] { BuildContext::emit(wrapped); });
     });
 }
-
-Chain button_around(Chain label, std::function<void()> on_click, ButtonStyle style) {
-    Chain colored = style == ButtonStyle::Normal ? std::move(label) : std::move(label) | Foreground{style == ButtonStyle::Primary ? kWhite : kDestructive};
-    Color const back = style == ButtonStyle::Primary ? accent_color() : kButtonGray;
-    return std::move(colored) | Padding{12, 5} | Background{[=] { Fill(RoundedRectangle{6}, back); }} | OnClick{std::move(on_click)};
-}
-
-Chain Button(std::string label, std::function<void()> on_click, ButtonStyle style) { return button_around(Text(std::move(label)), std::move(on_click), style); }
-Chain Button(NodeBuilder label, std::function<void()> on_click, ButtonStyle style) { return button_around(Row({.spacing = 6}, std::move(label)), std::move(on_click), style); }
 
 Chain Link(std::string label, std::string url) {
     auto const open = [=] {

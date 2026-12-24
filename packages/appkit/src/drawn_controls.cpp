@@ -1,4 +1,4 @@
-// Toggle, Slider, Stepper, Picker, ProgressView, and Spinner, from our own elements only.
+// Slider, Stepper, Picker, ProgressView, and Spinner, from our own elements only.
 // TODO: the controls do not animate a change of their value.
 #include "component.hpp"
 #include "drawn_controls.hpp"
@@ -172,18 +172,6 @@ Chain Chevron(Direction direction) {
     }};
     Frame const frame = direction == Direction::Right ? Frame{.width = 4, .height = 8} : Frame{.width = 8, .height = 4};
     return Fill(path, Color{0, 0, 0, 0}, Border{{0.6, 0.6, 0.6}, 1.5}) | frame;
-}
-
-Chain Toggle(State<bool> on) {
-    return component([=] {
-        bool const is_on = *on;
-        Box({is_on ? Align::End : Align::Start, Align::Center}, [=] {
-            Fill(Capsule{}, is_on ? accent_color() : kLineGray);
-            Fill(Circle{}, kWhite, Border{{0, 0, 0, 0.1}}) | Frame{18, 18} | Padding{2, 0};
-        }) | Frame{38, 22}
-           | OnClick{[=] { on = !*on; }}
-           | Accessibility{.role = Role::Toggle, .selected = is_on};
-    });
 }
 
 Chain Slider(State<double> value, SliderOptions options) {

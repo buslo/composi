@@ -41,7 +41,7 @@ TEST(Toggle, TheStateAndTheKnobAreTheSame) {
         Toggle("Wi-Fi", on);
     });
     NSView *toggle = button(f.root());
-    auto const knob = [&] { return toggle.layer.sublayers[1].frame.origin.x; };
+    auto const knob = [&] { return toggle.subviews[0].layer.sublayers[1].frame.origin.x; };
     EXPECT_STREQ(toggle.accessibilityLabel.UTF8String, "Wi-Fi");
     EXPECT_EQ(knob(), 2);
     click(f.root(), toggle);

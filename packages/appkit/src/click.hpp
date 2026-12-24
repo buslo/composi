@@ -22,8 +22,13 @@ public:
     std::string title; // if the element has no text
     std::string hint;
 
-    /// Without `enabled`, the element is pale and ignores a click.
-    void set(std::function<void()> action, bool enabled);
+    /// Without `enabled`, the element ignores a click. It is pale then and during a press, but with `report` the content draws that.
+    /// `report` gets true when a press starts, and false when it ends or leaves the element.
+    void set(std::function<void()> action, bool enabled, std::function<void(bool)> report = {});
+
+    /// The view calls it for each change of the press.
+    void report_press(bool pressed) const;
+    bool draws_press() const { return static_cast<bool>(report_); }
 
     bool activate() override;
 
@@ -33,6 +38,7 @@ public:
 
 private:
     std::function<void()> action_;
+    std::function<void(bool)> report_;
     bool enabled_ = true;
     ComposeClickView *view_;
 };

@@ -28,12 +28,21 @@
 
 - (void)setEnabled:(BOOL)enabled {
     _enabled = enabled;
-    [self showPressed:_pressed && enabled];
+    _pressed = _pressed && enabled;
+    [self fade]; // no report, because this runs during an update
+}
+
+- (void)fade {
+    bool const drawn = _element != nullptr && _element->draws_press();
+    self.alphaValue = drawn ? 1 : !_enabled ? 0.4 : _pressed ? 0.6 : 1;
 }
 
 - (void)showPressed:(BOOL)pressed {
     _pressed = pressed;
-    self.alphaValue = !_enabled ? 0.4 : pressed ? 0.6 : 1;
+    [self fade];
+    if (_element != nullptr) {
+        _element->report_press(pressed);
+    }
 }
 
 - (BOOL)contains:(NSEvent *)event {
@@ -145,8 +154,15 @@ ClickElement::~ClickElement() {
     [view_ removeFromSuperview];
 }
 
-void ClickElement::set(std::function<void()> action, bool enabled) {
+void ClickElement::report_press(bool pressed) const {
+    if (report_) {
+        report_(pressed);
+    }
+}
+
+void ClickElement::set(std::function<void()> action, bool enabled, std::function<void(bool)> report) {
     action_ = std::move(action);
+    report_ = std::move(report);
     enabled_ = enabled;
     if (view_.enabled != enabled) {
         view_.enabled = enabled;

@@ -160,7 +160,7 @@ void menu_panel(NodeBuilder const &content, std::function<void()> const &close, 
 Chain menu_button(NodeBuilder face, NodeBuilder content, std::function<std::string()> value = {}) {
     return component([=] {
         State<bool> const open{false};
-        Chain button = button_around(Row({.spacing = 6}, face), [=] { open = true; }) |
+        Chain button = button_around([=] { return Row({.spacing = 6}, face); }, [=] { open = true; }, ButtonStyle::Normal) |
                        Accessibility{.role = Role::MenuButton, .value = value ? value() : "", .expanded = *open};
         present(std::move(button), OverlayKind::Menu, open, [=] { menu_panel(content, [=] { open = false; }, {}); });
     });

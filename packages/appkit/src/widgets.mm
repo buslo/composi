@@ -9,6 +9,7 @@
 #include "hover.hpp"
 #include "image.hpp"
 #include "locals.hpp"
+#include "look.hpp"
 #include "safe_area.hpp"
 #include "scroll.hpp"
 #include "text.hpp"
@@ -116,14 +117,15 @@ Chain input(auto state, auto options) {
 
 struct ClickNode : WrapperNode {
     std::function<void()> action;
-    ClickNode(NodePtr node, std::function<void()> a) : WrapperNode(std::move(node)), action(std::move(a)) {}
+    std::function<void(bool)> report;
+    ClickNode(NodePtr node, std::function<void()> a, std::function<void(bool)> r) : WrapperNode(std::move(node)), action(std::move(a)), report(std::move(r)) {}
     std::unique_ptr<Element> make_element() const override { return std::make_unique<ClickElement>(); }
     void update(Element &element) const override {
         auto &click = static_cast<ClickElement &>(element);
         click.label = accessibility_label.current();
         click.title = control_label.current();
         click.hint = accessibility_hint.current();
-        click.set(action, !is_disabled.current());
+        click.set(action, !is_disabled.current(), report);
     }
 };
 
@@ -230,10 +232,20 @@ Chain operator|(Chain chain, Foreground style) { return wrap_locals(std::move(ch
 
 Chain operator|(Chain chain, MaxLines limit) { return wrap_locals(std::move(chain), {max_lines.with(limit.lines)}); }
 
-Chain operator|(Chain chain, OnClick on_click) {
+namespace {
+
+Chain click_around(Chain chain, std::function<void()> action, std::function<void(bool)> report) {
     // A label from outside is for this element, and not for a button inside it.
     Chain content = wrap_locals(std::move(chain), {accessibility_label.with(""), accessibility_hint.with("")});
-    return Chain{std::make_shared<ClickNode>(std::move(content).release(), std::move(on_click.action))};
+    return Chain{std::make_shared<ClickNode>(std::move(content).release(), std::move(action), std::move(report))};
+}
+
+} // namespace
+
+Chain operator|(Chain chain, OnClick on_click) { return click_around(std::move(chain), std::move(on_click.action), {}); }
+
+Chain drawn_click(Chain chain, std::function<void()> action, State<bool> pressed) {
+    return click_around(std::move(chain), std::move(action), [=](bool on) { pressed = on; });
 }
 
 Chain operator|(Chain chain, Clip clip) { return Chain{std::make_shared<ClipNode>(std::move(chain).release(), std::move(clip.shape))}; }
