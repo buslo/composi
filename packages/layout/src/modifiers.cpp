@@ -13,13 +13,6 @@
 namespace compose::layout {
 namespace {
 
-/// A node around one other node. It takes the key of that node, because the reconciler reads the outermost key.
-struct WrapperNode : LayoutNode {
-  NodePtr wrapped;
-  explicit WrapperNode(NodePtr node) : wrapped(std::move(node)) { key = wrapped->key; }
-  NodeList build_content() const override { return {wrapped}; }
-};
-
 class PaddingElement : public Element {
 public:
   Padding padding{0};

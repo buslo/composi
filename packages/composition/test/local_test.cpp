@@ -1,5 +1,6 @@
 #include "compose/composition/component.hpp"
 #include "compose/composition/composition.hpp"
+#include "compose/composition/effect.hpp"
 #include "compose/composition/local.hpp"
 #include "compose/composition/node.hpp"
 #include "compose/reactive/drain.hpp"
@@ -11,6 +12,7 @@
 #include <gtest/gtest.h>
 
 #include <string>
+#include <utility>
 #include <vector>
 
 using compose::Component;
@@ -99,6 +101,22 @@ TEST(Local, StaysWhenOnlyTheInnerComponentRunsAgain) {
   show = true;
   drain();
   EXPECT_EQ(ap.themes, (std::vector<std::string>{"dark"}));
+}
+
+// wrap_locals() is the modifier form. The nearest one wins, and an effect can follow it.
+TEST(Local, AModifierSetsAValueForItsNode) {
+  ThemeApplier ap;
+  int runs = 0;
+  auto const themed = [](compose::Chain chain, std::string value) { return compose::wrap_locals(std::move(chain), {theme.with(std::move(value))}); };
+  Composition comp([&] {
+    themed(themed(Box(), "near"), "far") | compose::effect([&] { ++runs; });
+    themed(Box([] { Box(); }), "outer");
+    Box();
+  },
+                   ap);
+  comp.mount();
+  EXPECT_EQ(ap.themes, (std::vector<std::string>{"near", "outer", "outer", "light"}));
+  EXPECT_EQ(runs, 1);
 }
 
 TEST(Local, NewValueReachesTheComponentsBelow) {

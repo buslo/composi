@@ -14,7 +14,7 @@ Component const counter([] {
 });
 ```
 
-The core has no widgets. A platform package supplies them through an `Applier`. `tui` is the platform for a terminal. [The example](examples/terminal/main.cpp) uses it. Run it with `pnpm example`.
+The core has no widgets. A platform package supplies them through an `Applier`. `appkit` is the platform for macOS ([example](examples/appkit/main.cpp)), and `tui` is the platform for a terminal ([example](examples/terminal/main.cpp)).
 
 This is a monorepo. pnpm runs the scripts. CMake and Ninja build the code.
 
@@ -31,9 +31,10 @@ This is a monorepo. pnpm runs the scripts. CMake and Ninja build the code.
 | [`@compose/reactive`](packages/reactive) | `compose::reactive` | `State`, `Derived`, `remember`, `Effect`, `post`, and the drain. See [the design](docs/reactive.md) |
 | [`@compose/composition`](packages/composition) | `compose::composition` | `Component`, `Local`, `effect`, the reconciler, and the `Applier` interface. See [the design](docs/composition.md) |
 | [`@compose/layout`](packages/layout) | `compose::layout` | `Row`, `Column`, `Box`, `Spacer`, `Padding`, `Frame`, `Background`, and `Overlay`. It has no platform code. See [the design](docs/layout.md) |
+| [`@compose/appkit`](packages/appkit) | `compose::appkit` | The macOS platform: `Window`, `Rectangle`, `Text`, `Button`, `Font`, `TextColor`, `OnClick`, and `run`. See [the design](docs/appkit.md) |
 | [`@compose/tui`](packages/tui) | `compose::tui` | The terminal platform for macOS and Linux: `Column`, `Row`, `Text`, `Button`, `TextField`, `run`, and `every` |
 
-`composition` links `reactive`. `layout` and `tui` link `composition`.
+`composition` links `reactive`. `layout` and `tui` link `composition`. `appkit` links `layout`.
 
 ## Commands
 
@@ -44,6 +45,7 @@ You need CMake 3.25 or later, Ninja, pnpm, and a C++23 compiler. The first confi
 | `pnpm build` | Build all packages in debug mode |
 | `pnpm test` | Build, then run all tests |
 | `pnpm example` | Build and run the terminal example |
+| `pnpm example:appkit` | Build and run the macOS example |
 | `pnpm test:release` | Run all tests in release mode |
 | `pnpm test:asan` | Run all tests with AddressSanitizer and UBSan |
 | `pnpm test:tsan` | Run all tests with ThreadSanitizer |

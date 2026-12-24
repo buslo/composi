@@ -1,0 +1,24 @@
+#pragma once
+
+#include "compose/layout/element.hpp"
+
+#import <AppKit/AppKit.h>
+#import <QuartzCore/QuartzCore.h>
+
+namespace compose::appkit {
+
+/// The part of an element that the user sees: a layer, or a view if the element has an event.
+/// An element without this class, such as a Row, exists only for the layout.
+class Visual {
+public:
+  virtual ~Visual() = default;
+
+  /// The view, or nil if the element is only a layer.
+  virtual NSView *view() const { return nil; }
+  virtual CALayer *layer() const = 0;
+
+  /// Runs when the light or dark appearance changes.
+  virtual void appearance_changed() {}
+};
+
+} // namespace compose::appkit

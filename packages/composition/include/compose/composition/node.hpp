@@ -69,6 +69,11 @@ struct NodeModifier : Node {
     }
     return inner->build_content();
   }
+
+  // A modifier around a grouping node, such as wrap_locals(), is a grouping node too.
+  bool is_grouping() const override { return inner && inner->is_grouping(); }
+  std::function<void()> const *recompose_body() const override { return inner ? inner->recompose_body() : nullptr; }
+  std::span<LocalValue const> provided_locals() const override { return inner ? inner->provided_locals() : std::span<LocalValue const>{}; }
 };
 
 } // namespace compose

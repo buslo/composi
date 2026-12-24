@@ -185,6 +185,12 @@ importers:
 
   .: {}
 
+  packages/appkit:
+    dependencies:
+      '@compose/layout':
+        specifier: workspace:*
+        version: link:../layout
+
   packages/composition:
     dependencies:
       '@compose/reactive':

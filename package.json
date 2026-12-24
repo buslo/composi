@@ -15,6 +15,7 @@
     "test:asan": "cmake --preset asan && cmake --build --preset asan && ctest --preset asan",
     "test:tsan": "cmake --preset tsan && cmake --build --preset tsan && ctest --preset tsan",
     "clean": "cmake -E rm -rf build",
-    "example": "pnpm run build && ./build/debug/examples/terminal/compose_example_terminal"
+    "example": "pnpm run build && ./build/debug/examples/terminal/compose_example_terminal",
+    "example:appkit": "pnpm run build && ./build/debug/examples/appkit/compose_example_appkit"
   }
 }

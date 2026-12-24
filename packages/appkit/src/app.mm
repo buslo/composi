@@ -1,0 +1,125 @@
+#include "app.hpp"
+
+#include "window.hpp"
+
+#include "compose/appkit/run.hpp"
+#include "compose/reactive/drain.hpp"
+
+#include <algorithm>
+#include <stdexcept>
+#include <utility>
+#include <vector>
+
+namespace compose::appkit {
+namespace {
+
+App *g_current = nullptr;
+
+/// Ends run() instead of the process, so that each effect gets its cleanup.
+void stop_loop() {
+  [NSApp stop:nil];
+  // The loop reads the stop flag only after an event.
+  [NSApp postEvent:[NSEvent otherEventWithType:NSEventTypeApplicationDefined location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:0 context:nil subtype:0 data1:0 data2:0] atStart:YES];
+}
+
+/// Updates the app that is alive when the main queue runs the block.
+void schedule_update() {
+  dispatch_async(dispatch_get_main_queue(), ^{
+    if (App *app = App::current()) {
+      app->update();
+    }
+  });
+}
+
+NSMenu *make_menu() {
+  NSMenu *app = [[NSMenu alloc] init];
+  [app addItemWithTitle:@"Close Window" action:@selector(performClose:) keyEquivalent:@"w"];
+  [app addItemWithTitle:@"Quit" action:@selector(terminate:) keyEquivalent:@"q"];
+  NSMenuItem *item = [[NSMenuItem alloc] init];
+  item.submenu = app;
+  NSMenu *menu = [[NSMenu alloc] init];
+  [menu addItem:item];
+  return menu;
+}
+
+} // namespace
+
+PlatformHandle App::WindowTree::create(Node const &node, PlatformHandle parent) {
+  PlatformHandle const handle = Tree::create(node, parent);
+  bool const is_window = dynamic_cast<WindowElement *>(static_cast<layout::Element *>(handle)) != nullptr;
+  if (is_window == (parent == nullptr)) {
+    return handle;
+  }
+  destroy(handle);
+  throw std::logic_error(is_window ? "compose: a Window cannot be inside another Window" : "compose: the content of run() can declare only a Window at the top");
+}
+
+App::App(NodeBuilder content) : composition_(std::move(content), tree_) {
+  composition_.mount();
+  g_current = this;
+  set_recompose_listener(schedule_update);
+}
+
+App::~App() {
+  set_recompose_listener({});
+  g_current = nullptr;
+}
+
+App *App::current() { return g_current; }
+
+std::vector<WindowElement *> App::windows() {
+  std::vector<WindowElement *> found;
+  for (layout::Element *child : tree_.root().children()) {
+    found.push_back(static_cast<WindowElement *>(child)); // WindowTree accepts nothing else here
+  }
+  return found;
+}
+
+void App::update() {
+  if (updating_) {
+    return;
+  }
+  updating_ = true;
+  drain();
+  auto const all = windows();
+  for (WindowElement *window : all) {
+    window->update_layout();
+    if (NSApp.running) {
+      window->show_once(next_place_);
+    }
+  }
+  updating_ = false;
+  if (NSApp.running && std::ranges::none_of(all, &WindowElement::is_open)) {
+    stop_loop();
+  }
+}
+
+} // namespace compose::appkit
+
+@interface ComposeAppDelegate : NSObject <NSApplicationDelegate>
+@end
+
+@implementation ComposeAppDelegate
+
+- (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *) __unused sender {
+  compose::appkit::stop_loop();
+  return NSTerminateCancel;
+}
+
+@end
+
+int compose::appkit::run(NodeBuilder content) {
+  @autoreleasepool {
+    NSApplication *app = [NSApplication sharedApplication];
+    app.activationPolicy = NSApplicationActivationPolicyRegular;
+    app.mainMenu = make_menu();
+    ComposeAppDelegate *delegate = [[ComposeAppDelegate alloc] init];
+    app.delegate = delegate;
+    App const composition(std::move(content));
+    schedule_update(); // shows the windows when the loop runs
+    [app activateIgnoringOtherApps:YES];
+    [app run];
+    app.delegate = nil;
+  }
+  return 0;
+}

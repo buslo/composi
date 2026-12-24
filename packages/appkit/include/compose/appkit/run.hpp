@@ -1,0 +1,32 @@
+#pragma once
+
+#include "compose/composition/chain.hpp"
+#include "compose/composition/node_builder.hpp"
+
+#include <functional>
+#include <string>
+
+namespace compose::appkit {
+
+struct WindowOptions {
+  std::string title = {};
+
+  /// The size of the content when the window opens. The user can change it. A new value here changes it again.
+  double width = 480;
+  double height = 320;
+
+  /// Runs when the user wants to close the window. The window stays open until the app no longer declares it:
+  ///   if (*open) { Window({.on_close = [=] { open = false; }}, [] { ... }); }
+  /// Without this function, the window closes immediately.
+  std::function<void()> on_close = {};
+};
+
+/// Declares a window. It is open while the content of run() declares it. A window cannot be inside another window.
+Chain Window(WindowOptions options, NodeBuilder content);
+
+/// Runs an app. `content` declares the windows, and it can have its own State:
+///   int main() { return run([] { Window({.title = "Counter"}, [] { counter(); }); }); }
+/// Call it on the main thread. It returns the exit code of the process after the last window closes.
+int run(NodeBuilder content);
+
+} // namespace compose::appkit

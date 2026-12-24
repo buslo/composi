@@ -1,7 +1,7 @@
 # compose_add_package(<name> [DEPS <target>...])
 #
 # Defines the library compose_<name> (alias compose::<name>) from include/ and src/, and the test
-# binary compose_<name>_tests from test/. CTest gives each test the label <name>.
+# binary compose_<name>_tests from test/. Objective-C++ files (.mm) use ARC. CTest gives each test the label <name>.
 
 if(BUILD_TESTING)
   include(FetchContent)
@@ -19,7 +19,7 @@ function(compose_add_package name)
   cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "DEPS")
   set(target compose_${name})
 
-  file(GLOB_RECURSE sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
+  file(GLOB_RECURSE sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/*.mm")
   add_library(${target} ${sources})
   add_library(compose::${name} ALIAS ${target})
   target_include_directories(${target} PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
@@ -28,7 +28,7 @@ function(compose_add_package name)
   compose_enable_warnings(${target})
 
   if(BUILD_TESTING)
-    file(GLOB_RECURSE tests CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/test/*.cpp")
+    file(GLOB_RECURSE tests CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/test/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/test/*.mm")
     add_executable(${target}_tests ${tests})
     target_include_directories(${target}_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/test")
     target_link_libraries(${target}_tests PRIVATE compose::${name} GTest::gtest_main)
@@ -41,6 +41,6 @@ function(compose_enable_warnings target)
   if(MSVC)
     target_compile_options(${target} PRIVATE /W4)
   else()
-    target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
   endif()
 endfunction()

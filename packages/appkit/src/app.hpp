@@ -1,0 +1,45 @@
+#pragma once
+
+#include "compose/composition/composition.hpp"
+#include "compose/composition/node_builder.hpp"
+#include "compose/layout/tree.hpp"
+
+#import <AppKit/AppKit.h>
+
+#include <vector>
+
+namespace compose::appkit {
+
+class WindowElement;
+
+/// The composition of a whole app. It drains on the main queue when a State changes, and then does the layout of each window.
+class App {
+public:
+  explicit App(NodeBuilder content);
+  ~App();
+  App(App const &) = delete;
+  App &operator=(App const &) = delete;
+
+  /// The app that is alive, or null.
+  static App *current();
+
+  /// Applies the pending changes and does the layout. If NSApp runs, it also shows the new windows,
+  /// and stops NSApp when no window is open.
+  void update();
+
+  std::vector<WindowElement *> windows();
+
+private:
+  /// Accepts a Window only at the top, and other elements only in a Window.
+  class WindowTree : public layout::Tree {
+  public:
+    PlatformHandle create(Node const &node, PlatformHandle parent) override;
+  };
+
+  WindowTree tree_;
+  Composition composition_;
+  NSPoint next_place_ = NSZeroPoint;
+  bool updating_ = false; // a new native window reports its size during an update
+};
+
+} // namespace compose::appkit

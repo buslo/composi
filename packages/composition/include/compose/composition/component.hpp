@@ -1,6 +1,7 @@
 #pragma once
 
 #include "compose/composition/build_context.hpp"
+#include "compose/composition/chain.hpp"
 #include "compose/composition/local.hpp"
 #include "compose/composition/node.hpp"
 #include "compose/composition/node_builder.hpp"
@@ -113,6 +114,16 @@ void ProvideLocal(Local<T> const &local, std::type_identity_t<T> value, NodeBuil
   auto node = std::make_shared<ComponentNode>(content.body(), content.identity());
   node->locals.push_back(local.with(std::move(value)));
   BuildContext::emit(std::move(node));
+}
+
+/// Sets `values` for the node of `chain` and for each node inside it. Use it to write a style modifier.
+/// The innermost value wins, so the modifier nearest to a node has priority.
+inline Chain wrap_locals(Chain chain, std::vector<LocalValue> values) {
+  NodePtr wrapped = std::move(chain).release();
+  auto node = std::make_shared<ComponentNode>([wrapped] { BuildContext::emit(wrapped); }, 0);
+  node->key = wrapped->key;
+  node->locals = std::move(values);
+  return Chain{std::move(node)};
 }
 
 } // namespace compose
