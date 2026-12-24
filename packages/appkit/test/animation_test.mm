@@ -115,6 +115,18 @@ TEST_F(AnimatedTest, ATextMovesButDoesNotStretch) {
     EXPECT_EQ(animations(layer, @"bounds.size.width").size(), 0u);
 }
 
+TEST_F(AnimatedTest, ANewTextInTheCenterStaysThere) {
+    State text{""};
+    Fixture f([=] { Text(*text) | Frame{100, 50} | Animated{*text} | kWindow; });
+    CALayer *layer = f.root().layer.sublayers[0];
+    text = "✓";
+    f.app.update();
+    EXPECT_EQ(layer.animationKeys.count, 0u); // the empty one was not visible
+    text = "a longer text";
+    f.app.update();
+    EXPECT_NEAR(distance(layer, @"position.x"), 0, 0.5); // half a pixel, because a frame is on whole pixels
+}
+
 TEST_F(AnimatedTest, AViewMovesWithItsContentOnlyOnce) {
     State on{false};
     Fixture f([=] {

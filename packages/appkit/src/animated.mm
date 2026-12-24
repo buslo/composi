@@ -1,5 +1,7 @@
 #include "animated.hpp"
 
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <memory>
 #include <optional>
@@ -37,6 +39,14 @@ std::size_t step_count(id path) {
         ++count;
     });
     return count;
+}
+
+/// The smallest distance between the starts, the centers, and the ends of two ranges.
+/// A text in the center thus stays there when it gets another length, and a text at the start does too.
+double aligned_distance(double old_start, double old_length, double start, double length) {
+    double const at_start = old_start - start;
+    double const at_end = at_start + old_length - length;
+    return std::ranges::min({at_start, (at_start + at_end) / 2, at_end}, {}, [](double value) { return std::abs(value); });
 }
 
 } // namespace
@@ -98,6 +108,13 @@ void OldLook::animate(Visual const &visual, AnimationOptions const &options) con
     }
 
     CGRect const frame = frame_of(visual);
+    if (visual.keeps_alignment()) {
+        if (!CGRectIsEmpty(frame_)) { // an empty text was not visible
+            add(@"position.x", aligned_distance(frame_.origin.x, frame_.size.width, frame.origin.x, frame.size.width));
+            add(@"position.y", aligned_distance(frame_.origin.y, frame_.size.height, frame.origin.y, frame.size.height));
+        }
+        return;
+    }
     double const width = visual.can_resize() ? frame_.size.width - frame.size.width : 0;
     double const height = visual.can_resize() ? frame_.size.height - frame.size.height : 0;
     // The position is the place of the anchor point, so a new size moves it too.

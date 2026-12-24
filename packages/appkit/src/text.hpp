@@ -39,6 +39,7 @@ public:
     NSAccessibilityRole native_role() const override { return NSAccessibilityStaticTextRole; }
 
     CALayer *layer() const override;
+    bool keeps_alignment() const override { return true; }
     void appearance_changed() override;
 
 protected:
