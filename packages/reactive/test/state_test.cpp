@@ -236,3 +236,13 @@ TEST(Reactive, RecomposeListenerFiresForAnyWrite) {
 
   set_recompose_listener({});
 }
+
+// Without a scope, as in an event handler, a read returns the newest value.
+TEST(State, TwoWritesInOneHandlerBuildOnEachOther) {
+  State count{0};
+  count = *count + 1;
+  count = *count + 1;
+  EXPECT_EQ(*count, 2);
+  drain();
+  EXPECT_EQ(*count, 2);
+}

@@ -29,9 +29,9 @@ Component const counter([] {
   State count{0};
 
   Row([=] {
-    Button("-", [=] { count -= 1; });
+    Button("-", [=] { count = *count - 1; });
     Text(std::to_string(*count));
-    Button("+", [=] { count += 1; });
+    Button("+", [=] { count = *count + 1; });
   });
   if (*count >= 10) {
     Text("That is a large number.") | Dim{};
@@ -42,7 +42,7 @@ Component const counter([] {
 Component const ticks([](bool fast) {
   State count{0};
   Effect(fast, [=] {
-    return every(std::chrono::milliseconds(fast ? 100 : 1000), [=] { count += 1; });
+    return every(std::chrono::milliseconds(fast ? 100 : 1000), [=] { count = *count + 1; });
   });
 
   Text(std::to_string(*count) + " ticks");
@@ -68,7 +68,7 @@ struct Todo {
   bool operator==(Todo const &) const = default;
 };
 
-/// A plain type. State<TodoList> makes it observable: `todos->add("...")` updates the UI.
+/// A plain type. To change the list, read it from its State, change the copy, and write it back.
 struct TodoList {
   std::vector<Todo> items;
   int next_id = 1;
@@ -87,13 +87,21 @@ struct TodoList {
 /// The parent owns the list. The row gets the State and writes to it, as with a SwiftUI binding.
 Component const todo_row([](Todo todo, State<TodoList> todos) {
   Row([=] {
-    Button(todo.done ? "x" : " ", [=] { todos->toggle(todo.id); });
+    Button(todo.done ? "x" : " ", [=] {
+      auto next = *todos;
+      next.toggle(todo.id);
+      todos = next;
+    });
     if (todo.done) {
       Text(todo.title) | Dim{};
     } else {
       Text(todo.title);
     }
-    Button("Delete", [=] { todos->remove(todo.id); });
+    Button("Delete", [=] {
+      auto next = *todos;
+      next.remove(todo.id);
+      todos = next;
+    });
   });
 });
 
@@ -102,10 +110,13 @@ Component const todo_list([] {
   State draft{""};
 
   TextField(draft, "Type a task, then press Enter", [=] {
-    if (!draft->empty()) {
-      todos->add(*draft);
-      draft = "";
+    if ((*draft).empty()) {
+      return;
     }
+    auto next = *todos;
+    next.add(*draft);
+    todos = next;
+    draft = "";
   });
   auto const items = (*todos).items;
   for (Todo const &todo : items) {

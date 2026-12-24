@@ -15,7 +15,7 @@ This document gives the reasons behind the code in `packages/reactive`. The head
 ```cpp
 Component const counter([] {
   State count{0}; // the component keeps the value between runs
-  Button("+", [=] { count += 1; });
+  Button("+", [=] { count = *count + 1; });
 });
 
 struct Settings {
@@ -25,17 +25,14 @@ struct Settings {
 
 ### Changes
 
-| Code | Result |
-| --- | --- |
-| `count = 5` | Writes a value |
-| `count += 1`, `count -= 1` | Changes the newest value |
-| `todos->push_back(todo)` | Calls a member on a copy, and writes the copy back at the end of the statement |
+`*` reads a state and `=` writes it. There is no other way, so a search for `=` finds each write.
+To change a part of a value, read it, change the copy, and write it back:
 
-A `->` that changes nothing writes nothing, so `draft->empty()` is a safe read. In a component body it also subscribes the component.
-In an effect, a change through `->` thus starts that effect again. Use `=` or `+=` there.
-
-**Warning:** each `->` makes a new copy that dies at the end of the statement. Do not keep an iterator, a pointer, or a reference from it.
-`find(todos->begin(), todos->end(), x)` compares iterators of two different copies. Read the value first: `auto items = *todos;`.
+```cpp
+auto next = *todos;
+next.push_back(todo);
+todos = next;
+```
 
 ### Lifetime
 
@@ -61,7 +58,7 @@ One thread, the UI thread, does all the work. A debug build asserts it.
 Another thread calls `post()`, and the next `drain()` runs the function on the UI thread:
 
 ```cpp
-post([=] { count += 1; });
+post([=] { count = *count + 1; });
 ```
 
 ## Effects
@@ -85,5 +82,6 @@ A `State` as a key compares its identity, not its value. The effect tracks the v
 
 ## Rejected designs
 
+- **`->`, `+=`, and an `update()` function on `State`.** `todos->add(x)` writes, but it looks the same as the read `todos->size()`. One syntax for a write is clearer than a short one.
 - **A `std::function<void()>` parameter for effects.** It accepts a function that returns a cleanup, and drops the cleanup without an error.
 - **A lock on each cell.** It makes each read slower, and it does not give an order to writes from two threads. `post()` gives an order.

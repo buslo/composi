@@ -7,9 +7,9 @@ Component const counter([] {
   State count{0};
 
   Row([=] {
-    Button("-", [=] { count -= 1; });
+    Button("-", [=] { count = *count - 1; });
     Text(std::to_string(*count));
-    Button("+", [=] { count += 1; });
+    Button("+", [=] { count = *count + 1; });
   });
 });
 ```
