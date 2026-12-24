@@ -6,9 +6,9 @@
 namespace compose {
 
 struct TopoResult {
-  std::vector<int> order;               // node indices, producers before consumers
-  std::vector<std::vector<int>> groups; // the connected components
-  bool has_cycle = false;               // if true, `order` is partial
+    std::vector<int> order;               // node indices, producers before consumers
+    std::vector<std::vector<int>> groups; // the connected components
+    bool has_cycle = false;               // if true, `order` is partial
 };
 
 /// Orders the nodes [0, n). An edge {from, to} means that `from` runs before `to`.

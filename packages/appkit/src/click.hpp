@@ -13,16 +13,16 @@ namespace compose::appkit {
 /// The element of OnClick: a view around the layers of its content.
 class ClickElement : public layout::WrapperElement, public Visual {
 public:
-  ClickElement();
-  ~ClickElement() override;
+    ClickElement();
+    ~ClickElement() override;
 
-  std::function<void()> action;
+    std::function<void()> action;
 
-  NSView *view() const override;
-  CALayer *layer() const override;
+    NSView *view() const override;
+    CALayer *layer() const override;
 
 private:
-  ComposeClickView *view_;
+    ComposeClickView *view_;
 };
 
 } // namespace compose::appkit

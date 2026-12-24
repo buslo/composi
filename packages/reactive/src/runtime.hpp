@@ -19,18 +19,18 @@ inline constexpr int kMaxPasses = 100;
 
 /// All members belong to the UI thread, except those that `mutex` guards.
 struct Runtime {
-  Scope *current = nullptr; // the scope that runs now
-  std::vector<Scope *> dirty;
-  std::vector<CellBase *> staged;
-  std::vector<std::vector<Scope *> *> active_batches; // more than one if a scope body calls drain()
-  DrainPolicy policy = DrainPolicy::Cascade;
-  bool draining = false;
+    Scope *current = nullptr; // the scope that runs now
+    std::vector<Scope *> dirty;
+    std::vector<CellBase *> staged;
+    std::vector<std::vector<Scope *> *> active_batches; // more than one if a scope body calls drain()
+    DrainPolicy policy = DrainPolicy::Cascade;
+    bool draining = false;
 
-  std::mutex mutex;
-  std::vector<std::function<void()>> posted;
-  std::function<void()> listener;
+    std::mutex mutex;
+    std::vector<std::function<void()>> posted;
+    std::function<void()> listener;
 
-  bool idle() const { return dirty.empty() && staged.empty(); }
+    bool idle() const { return dirty.empty() && staged.empty(); }
 };
 
 /// The one runtime. It is never destroyed, so a static State or Scope can die at any time.
@@ -51,12 +51,12 @@ void remove_from_all_queues(Scope *scope);
 /// Takes the dirty queue. If a scope dies during the batch, its entry becomes null.
 class ActiveBatch {
 public:
-  ActiveBatch();
-  ~ActiveBatch();
-  ActiveBatch(ActiveBatch const &) = delete;
-  ActiveBatch &operator=(ActiveBatch const &) = delete;
+    ActiveBatch();
+    ~ActiveBatch();
+    ActiveBatch(ActiveBatch const &) = delete;
+    ActiveBatch &operator=(ActiveBatch const &) = delete;
 
-  std::vector<Scope *> scopes;
+    std::vector<Scope *> scopes;
 };
 
 } // namespace detail

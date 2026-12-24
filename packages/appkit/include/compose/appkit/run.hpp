@@ -9,16 +9,16 @@
 namespace compose::appkit {
 
 struct WindowOptions {
-  std::string title = {};
+    std::string title = {};
 
-  /// The size of the content when the window opens. The user can change it. A new value here changes it again.
-  double width = 480;
-  double height = 320;
+    /// The size of the content when the window opens. The user can change it. A new value here changes it again.
+    double width = 480;
+    double height = 320;
 
-  /// Runs when the user wants to close the window. The window stays open until the app no longer declares it:
-  ///   if (*open) { Window({.on_close = [=] { open = false; }}, [] { ... }); }
-  /// Without this function, the window closes immediately.
-  std::function<void()> on_close = {};
+    /// Runs when the user wants to close the window. The window stays open until the app no longer declares it:
+    ///   if (*open) { Window({.on_close = [=] { open = false; }}, [] { ... }); }
+    /// Without this function, the window closes immediately.
+    std::function<void()> on_close = {};
 };
 
 /// Declares a window. It is open while the content of run() declares it. A window cannot be inside another window.

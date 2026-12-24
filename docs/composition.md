@@ -19,16 +19,16 @@ A node type derives from `Node`. A function returns it in a `Chain`, so that a u
 
 ```cpp
 struct WindowNode : Node {
-  std::string title;
-  NodeBuilder content;
-  WindowNode(std::string t, NodeBuilder c) : title(std::move(t)), content(std::move(c)) {}
-  void apply(PlatformHandle target) const override { /* set the title */ }
-  NodeList build_content() const override { return content_scope(content); }
-  std::size_t identity_salt() const override { return content.identity(); }
+    std::string title;
+    NodeBuilder content;
+    WindowNode(std::string t, NodeBuilder c) : title(std::move(t)), content(std::move(c)) {}
+    void apply(PlatformHandle target) const override { /* set the title */ }
+    NodeList build_content() const override { return content_scope(content); }
+    std::size_t identity_salt() const override { return content.identity(); }
 };
 
 Chain Window(std::string title, NodeBuilder content = {}) {
-  return Chain{std::make_shared<WindowNode>(std::move(title), std::move(content))};
+    return Chain{std::make_shared<WindowNode>(std::move(title), std::move(content))};
 }
 ```
 

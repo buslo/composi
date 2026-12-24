@@ -11,17 +11,17 @@ namespace compose::appkit {
 /// An element without this class, such as a Row, exists only for the layout.
 class Visual {
 public:
-  virtual ~Visual() = default;
+    virtual ~Visual() = default;
 
-  /// The view, or nil if the element is only a layer.
-  virtual NSView *view() const { return nil; }
-  virtual CALayer *layer() const = 0;
+    /// The view, or nil if the element is only a layer.
+    virtual NSView *view() const { return nil; }
+    virtual CALayer *layer() const = 0;
 
-  /// Runs after each layout, when the layer has its frame and its scale.
-  virtual void placed() {}
+    /// Runs after each layout, when the layer has its frame and its scale.
+    virtual void placed() {}
 
-  /// Runs when the light or dark appearance changes.
-  virtual void appearance_changed() {}
+    /// Runs when the light or dark appearance changes.
+    virtual void appearance_changed() {}
 };
 
 } // namespace compose::appkit

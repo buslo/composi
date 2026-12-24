@@ -4,13 +4,13 @@ A C++23 library for user interfaces. Components are functions, state is a value 
 
 ```cpp
 Component const counter([] {
-  State count{0};
+    State count{0};
 
-  Row([=] {
-    Button("-", [=] { count = *count - 1; });
-    Text(std::to_string(*count));
-    Button("+", [=] { count = *count + 1; });
-  });
+    Row([=] {
+        Button("-", [=] { count = *count - 1; });
+        Text(std::to_string(*count));
+        Button("+", [=] { count = *count + 1; });
+    });
 });
 ```
 

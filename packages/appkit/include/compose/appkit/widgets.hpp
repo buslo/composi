@@ -17,17 +17,17 @@ using namespace compose::layout;
 
 /// An sRGB color. Each component is between 0 and 1.
 struct Color {
-  double red = 0;
-  double green = 0;
-  double blue = 0;
-  double alpha = 1;
-  bool operator==(Color const &) const = default;
+    double red = 0;
+    double green = 0;
+    double blue = 0;
+    double alpha = 1;
+    bool operator==(Color const &) const = default;
 };
 
 /// A line on the inside of a shape. On a Path, its center is on the outline.
 struct Border {
-  Color color;
-  double width = 1;
+    Color color;
+    double width = 1;
 };
 
 /// Paints a shape in the space that the parent offers: `Fill(RoundedRectangle{6}, {1, 0, 0})`. A Circle takes a square.
@@ -57,25 +57,25 @@ enum class Weight { Regular,
 /// Sets the font of each text inside the element: `Column(...) | Font{.size = 13}`.
 /// The nearest Font wins, separately for each member. An empty member sets nothing.
 struct Font {
-  std::optional<double> size = {};
-  std::optional<Weight> weight = {};
+    std::optional<double> size = {};
+    std::optional<Weight> weight = {};
 };
 
 /// Sets the color of each text inside the element. The nearest one wins. The default follows the light or dark appearance.
 struct TextColor {
-  Color color;
+    Color color;
 };
 
 /// Runs `action` on a click, and on Space or Enter when the element has the focus.
 /// As for a system button, Tab reaches it only if keyboard navigation is on in the system settings.
 /// This makes the element an NSView. A click on a part without its own OnClick goes to the nearest one around it.
 struct OnClick {
-  std::function<void()> action;
+    std::function<void()> action;
 };
 
 /// Cuts the element and its clicks to a shape: `Image("me.png", Fit::Cover) | Frame{40, 40} | Clip{Circle{}}`.
 struct Clip {
-  Shape shape;
+    Shape shape;
 };
 
 Chain operator|(Chain chain, Font font);

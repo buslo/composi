@@ -6,8 +6,8 @@ namespace compose {
 
 /// The order in which drain() runs the queued scopes.
 enum class DrainPolicy {
-  Cascade,     // the queue order, until no scope is queued
-  Topological, // each producer before its consumers, so each scope runs once in a pass
+    Cascade,     // the queue order, until no scope is queued
+    Topological, // each producer before its consumers, so each scope runs once in a pass
 };
 
 /// Sets the policy. The default is Cascade.

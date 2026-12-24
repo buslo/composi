@@ -39,8 +39,8 @@ The modifier nearest to the element wins. A modifier farther away is thus a defa
 
 ```cpp
 Column([] {
-  Text("Title") | Font{24};   // 24
-  Text("Body");               // 13
+    Text("Title") | Font{24};   // 24
+    Text("Body");               // 13
 }) | Font{13};
 ```
 

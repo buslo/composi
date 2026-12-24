@@ -8,11 +8,11 @@ A `Window` is a node, so the state decides which windows are open and what their
 
 ```cpp
 run([] {
-  State help{false};
-  Window({.title = "Counter"}, [=] { counter(help); });
-  if (*help) {
-    Window({.title = "Help", .on_close = [=] { help = false; }}, [] { Text("..."); });
-  }
+    State help{false};
+    Window({.title = "Counter"}, [=] { counter(help); });
+    if (*help) {
+        Window({.title = "Help", .on_close = [=] { help = false; }}, [] { Text("..."); });
+    }
 });
 ```
 

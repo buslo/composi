@@ -9,8 +9,8 @@ namespace compose::layout {
 
 /// `spacing` goes between two children. `align` places a child across the direction of the stack.
 struct Stack {
-  double spacing = 0;
-  Align align = Align::Center;
+    double spacing = 0;
+    Align align = Align::Center;
 };
 
 /// Puts the children side by side: `Row({.spacing = 8}, [=] { ... })`.

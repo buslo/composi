@@ -14,9 +14,9 @@ thread_local PlatformHandle t_handle = nullptr;
 BuildContext *BuildContext::current() { return t_context; }
 
 void BuildContext::emit(NodePtr node) {
-  if (t_context != nullptr) {
-    t_context->add(std::move(node));
-  }
+    if (t_context != nullptr) {
+        t_context->add(std::move(node));
+    }
 }
 
 void BuildContext::add(NodePtr node) { nodes_.push_back(std::move(node)); }
@@ -27,12 +27,12 @@ BuildScope::BuildScope(BuildContext &context) : previous_(std::exchange(t_contex
 BuildScope::~BuildScope() { t_context = previous_; }
 
 NodeList collect_nodes(std::function<void()> const &body) {
-  BuildContext context;
-  BuildScope scope(context);
-  if (body) {
-    body();
-  }
-  return context.take();
+    BuildContext context;
+    BuildScope scope(context);
+    if (body) {
+        body();
+    }
+    return context.take();
 }
 
 PlatformHandle current_build_handle() { return t_handle; }

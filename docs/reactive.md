@@ -14,12 +14,12 @@ This document gives the reasons behind the code in `packages/reactive`. The head
 
 ```cpp
 Component const counter([] {
-  State count{0}; // the component keeps the value between runs
-  Button("+", [=] { count = *count + 1; });
+    State count{0}; // the component keeps the value between runs
+    Button("+", [=] { count = *count + 1; });
 });
 
 struct Settings {
-  State<bool> dark{false}; // a model owns its own state
+    State<bool> dark{false}; // a model owns its own state
 };
 ```
 

@@ -8,8 +8,8 @@ namespace compose {
 
 /// One value for one Local. The address of the Local is the key.
 struct LocalValue {
-  void const *local;
-  std::shared_ptr<void const> value;
+    void const *local;
+    std::shared_ptr<void const> value;
 };
 
 namespace detail {
@@ -18,8 +18,8 @@ namespace detail {
 struct LocalEntry;
 using Locals = std::shared_ptr<LocalEntry const>;
 struct LocalEntry {
-  LocalValue binding;
-  Locals outer;
+    LocalValue binding;
+    Locals outer;
 };
 
 /// The values that apply to the component that runs on this thread.
@@ -34,13 +34,13 @@ void const *find_local(void const *local);
 /// Sets current_locals() for the lifetime of this object.
 class LocalsScope {
 public:
-  explicit LocalsScope(Locals locals);
-  ~LocalsScope();
-  LocalsScope(LocalsScope const &) = delete;
-  LocalsScope &operator=(LocalsScope const &) = delete;
+    explicit LocalsScope(Locals locals);
+    ~LocalsScope();
+    LocalsScope(LocalsScope const &) = delete;
+    LocalsScope &operator=(LocalsScope const &) = delete;
 
 private:
-  Locals previous_;
+    Locals previous_;
 };
 
 } // namespace detail
@@ -50,25 +50,25 @@ private:
 template <class T>
 class Local {
 public:
-  explicit Local(T default_value) : default_(std::move(default_value)) {}
+    explicit Local(T default_value) : default_(std::move(default_value)) {}
 
-  Local(Local const &) = delete;
-  Local &operator=(Local const &) = delete;
+    Local(Local const &) = delete;
+    Local &operator=(Local const &) = delete;
 
-  /// Returns the nearest provided value, or the default.
-  /// Call it in a component body or in Applier::create(). An effect must capture the value instead.
-  T const &current() const {
-    if (void const *value = detail::find_local(this)) {
-      return *static_cast<T const *>(value);
+    /// Returns the nearest provided value, or the default.
+    /// Call it in a component body or in Applier::create(). An effect must capture the value instead.
+    T const &current() const {
+        if (void const *value = detail::find_local(this)) {
+            return *static_cast<T const *>(value);
+        }
+        return default_;
     }
-    return default_;
-  }
 
-  /// Pairs this Local with a value, for Node::provided_locals().
-  LocalValue with(T value) const { return {this, std::make_shared<T const>(std::move(value))}; }
+    /// Pairs this Local with a value, for Node::provided_locals().
+    LocalValue with(T value) const { return {this, std::make_shared<T const>(std::move(value))}; }
 
 private:
-  T default_;
+    T default_;
 };
 
 } // namespace compose

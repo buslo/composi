@@ -13,31 +13,31 @@
 namespace compose::appkit {
 
 struct TextStyle {
-  double size = 13;
-  Weight weight = Weight::Regular;
-  std::optional<Color> color;
-  bool operator==(TextStyle const &) const = default;
+    double size = 13;
+    Weight weight = Weight::Regular;
+    std::optional<Color> color;
+    bool operator==(TextStyle const &) const = default;
 };
 
 /// Measures and draws with the same Core Text data, so the frame always fits the text.
 class TextElement : public layout::Element, public Visual {
 public:
-  TextElement();
-  ~TextElement() override;
+    TextElement();
+    ~TextElement() override;
 
-  void set(std::string const &text, TextStyle const &style);
-  std::string const &text() const { return text_; }
+    void set(std::string const &text, TextStyle const &style);
+    std::string const &text() const { return text_; }
 
-  CALayer *layer() const override;
-  void appearance_changed() override;
+    CALayer *layer() const override;
+    void appearance_changed() override;
 
 protected:
-  Size pick_size(Proposal proposal) override;
+    Size pick_size(Proposal proposal) override;
 
 private:
-  std::string text_;
-  std::optional<TextStyle> style_;
-  ComposeTextLayer *layer_;
+    std::string text_;
+    std::optional<TextStyle> style_;
+    ComposeTextLayer *layer_;
 };
 
 } // namespace compose::appkit

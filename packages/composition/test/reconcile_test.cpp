@@ -22,110 +22,110 @@ namespace {
 // Records create/update/destroy ops and hands out distinct fake handles.
 
 struct NodeA : Node {
-  void apply(PlatformHandle) const override {}
+    void apply(PlatformHandle) const override {}
 };
 struct NodeB : Node {
-  void apply(PlatformHandle) const override {}
+    void apply(PlatformHandle) const override {}
 };
 struct GroupNode : Node {
-  bool is_grouping() const override { return true; }
-  void apply(PlatformHandle) const override {}
+    bool is_grouping() const override { return true; }
+    void apply(PlatformHandle) const override {}
 };
 
 std::shared_ptr<Node> a() { return std::make_shared<NodeA>(); }
 std::shared_ptr<Node> b() { return std::make_shared<NodeB>(); }
 std::shared_ptr<Node> group() { return std::make_shared<GroupNode>(); }
 std::shared_ptr<Node> keyed(std::shared_ptr<Node> n, std::size_t k) {
-  n->key = k;
-  return n;
+    n->key = k;
+    return n;
 }
 
 } // namespace
 
 TEST(Reconcile, CreatesNewChild) {
-  RecordingApplier ap;
-  Instance root{0};
-  reconcile({a()}, root, ap);
-  EXPECT_EQ(ap.count('c'), 1);
-  EXPECT_EQ(root.children.size(), 1u);
+    RecordingApplier ap;
+    Instance root{0};
+    reconcile({a()}, root, ap);
+    EXPECT_EQ(ap.count('c'), 1);
+    EXPECT_EQ(root.children.size(), 1u);
 }
 
 TEST(Reconcile, UpdatesMatchedChildSameHandle) {
-  RecordingApplier ap;
-  Instance root{0};
-  reconcile({a()}, root, ap);
-  PlatformHandle h = ap.ops.at(0).handle;
+    RecordingApplier ap;
+    Instance root{0};
+    reconcile({a()}, root, ap);
+    PlatformHandle h = ap.ops.at(0).handle;
 
-  ap.clear();
-  reconcile({a()}, root, ap); // positional + type match
-  EXPECT_EQ(ap.count('c'), 0);
-  EXPECT_EQ(ap.count('d'), 0);
-  ASSERT_EQ(ap.count('u'), 1);
-  EXPECT_EQ(ap.ops.at(0).handle, h); // same window reused
+    ap.clear();
+    reconcile({a()}, root, ap); // positional + type match
+    EXPECT_EQ(ap.count('c'), 0);
+    EXPECT_EQ(ap.count('d'), 0);
+    ASSERT_EQ(ap.count('u'), 1);
+    EXPECT_EQ(ap.ops.at(0).handle, h); // same window reused
 }
 
 TEST(Reconcile, DestroysRemovedChild) {
-  RecordingApplier ap;
-  Instance root{0};
-  reconcile({a()}, root, ap);
-  PlatformHandle h = ap.ops.at(0).handle;
+    RecordingApplier ap;
+    Instance root{0};
+    reconcile({a()}, root, ap);
+    PlatformHandle h = ap.ops.at(0).handle;
 
-  ap.clear();
-  reconcile({}, root, ap);
-  ASSERT_EQ(ap.count('d'), 1);
-  EXPECT_EQ(ap.ops.at(0).handle, h);
-  EXPECT_TRUE(root.children.empty());
+    ap.clear();
+    reconcile({}, root, ap);
+    ASSERT_EQ(ap.count('d'), 1);
+    EXPECT_EQ(ap.ops.at(0).handle, h);
+    EXPECT_TRUE(root.children.empty());
 }
 
 TEST(Reconcile, TypeChangeReplaces) {
-  RecordingApplier ap;
-  Instance root{0};
-  reconcile({a()}, root, ap);
+    RecordingApplier ap;
+    Instance root{0};
+    reconcile({a()}, root, ap);
 
-  ap.clear();
-  reconcile({b()}, root, ap); // same slot, different type -> destroy + create
-  EXPECT_EQ(ap.count('d'), 1);
-  EXPECT_EQ(ap.count('c'), 1);
+    ap.clear();
+    reconcile({b()}, root, ap); // same slot, different type -> destroy + create
+    EXPECT_EQ(ap.count('d'), 1);
+    EXPECT_EQ(ap.count('c'), 1);
 }
 
 TEST(Reconcile, KeyedReorderPreservesHandles) {
-  RecordingApplier ap;
-  Instance root{0};
-  reconcile({keyed(a(), 1), keyed(b(), 2)}, root, ap);
-  PlatformHandle h1 = ap.ops.at(0).handle;
-  PlatformHandle h2 = ap.ops.at(1).handle;
+    RecordingApplier ap;
+    Instance root{0};
+    reconcile({keyed(a(), 1), keyed(b(), 2)}, root, ap);
+    PlatformHandle h1 = ap.ops.at(0).handle;
+    PlatformHandle h2 = ap.ops.at(1).handle;
 
-  ap.clear();
-  reconcile({keyed(b(), 2), keyed(a(), 1)}, root, ap); // reordered by key
-  EXPECT_EQ(ap.count('c'), 0);
-  EXPECT_EQ(ap.count('d'), 0);
-  EXPECT_EQ(ap.count('u'), 2); // both matched by key, handles preserved
-  (void) h1;
-  (void) h2;
+    ap.clear();
+    reconcile({keyed(b(), 2), keyed(a(), 1)}, root, ap); // reordered by key
+    EXPECT_EQ(ap.count('c'), 0);
+    EXPECT_EQ(ap.count('d'), 0);
+    EXPECT_EQ(ap.count('u'), 2); // both matched by key, handles preserved
+    (void) h1;
+    (void) h2;
 }
 
 TEST(Reconcile, KeyedInsertCreatesOnlyNew) {
-  RecordingApplier ap;
-  Instance root{0};
-  reconcile({keyed(a(), 1)}, root, ap);
+    RecordingApplier ap;
+    Instance root{0};
+    reconcile({keyed(a(), 1)}, root, ap);
 
-  ap.clear();
-  reconcile({keyed(a(), 1), keyed(b(), 3)}, root, ap);
-  EXPECT_EQ(ap.count('u'), 1); // existing key updated
-  EXPECT_EQ(ap.count('c'), 1); // new key created
-  EXPECT_EQ(ap.count('d'), 0);
+    ap.clear();
+    reconcile({keyed(a(), 1), keyed(b(), 3)}, root, ap);
+    EXPECT_EQ(ap.count('u'), 1); // existing key updated
+    EXPECT_EQ(ap.count('c'), 1); // new key created
+    EXPECT_EQ(ap.count('d'), 0);
 }
 
 TEST(Reconcile, GroupingNodeHasNoPlatformOp) {
-  RecordingApplier ap;
-  Instance root{0};
-  reconcile({group()}, root, ap);
-  EXPECT_EQ(ap.count('c'), 0); // grouping node owns no platform object
-  ASSERT_EQ(root.children.size(), 1u);
-  EXPECT_EQ(root.children.at(0)->handle, nullptr);
+    RecordingApplier ap;
+    Instance root{0};
+    reconcile({group()}, root, ap);
+    EXPECT_EQ(ap.count('c'), 0); // grouping node owns no platform object
+    ASSERT_EQ(root.children.size(), 1u);
+    EXPECT_EQ(root.children.at(0)->handle, nullptr);
 
-  ap.clear();
-  reconcile({}, root, ap);
-  EXPECT_EQ(ap.count('d'), 0); // nothing to destroy (null handle)
-  EXPECT_TRUE(root.children.empty());
+    ap.clear();
+    reconcile({}, root, ap);
+    EXPECT_EQ(ap.count('d'), 0); // nothing to destroy (null handle)
+    EXPECT_TRUE(root.children.empty());
 }

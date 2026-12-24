@@ -12,36 +12,36 @@ namespace compose::appkit {
 /// The element of Window(). It is the root of its own layout, with the size of the native window.
 class WindowElement : public layout::Element {
 public:
-  WindowElement();
-  ~WindowElement() override;
+    WindowElement();
+    ~WindowElement() override;
 
-  void set(WindowOptions const &options);
+    void set(WindowOptions const &options);
 
-  /// Gives a frame to each layer and to each view in the window.
-  void update_layout();
+    /// Gives a frame to each layer and to each view in the window.
+    void update_layout();
 
-  /// Shows the window the first time. `next` is the place for the window after this one.
-  void show_once(NSPoint &next);
+    /// Shows the window the first time. `next` is the place for the window after this one.
+    void show_once(NSPoint &next);
 
-  /// Handles the close button. Returns true if the native window can close now.
-  bool request_close();
+    /// Handles the close button. Returns true if the native window can close now.
+    bool request_close();
 
-  /// False after the user closed a window that has no on_close.
-  bool is_open() const { return open_; }
+    /// False after the user closed a window that has no on_close.
+    bool is_open() const { return open_; }
 
-  void appearance_changed();
-  NSWindow *window() const { return window_; }
+    void appearance_changed();
+    NSWindow *window() const { return window_; }
 
 protected:
-  layout::Size pick_size(layout::Proposal proposal) override;
-  void place_children(layout::Proposal proposal, layout::Size size) override;
+    layout::Size pick_size(layout::Proposal proposal) override;
+    void place_children(layout::Proposal proposal, layout::Size size) override;
 
 private:
-  WindowOptions options_;
-  bool shown_ = false;
-  bool open_ = true;
-  NSWindow *window_;
-  ComposeWindowView *view_;
+    WindowOptions options_;
+    bool shown_ = false;
+    bool open_ = true;
+    NSWindow *window_;
+    ComposeWindowView *view_;
 };
 
 } // namespace compose::appkit

@@ -34,101 +34,101 @@ Local<int> depth{0};
 
 /// Records the theme that is current at each create.
 struct ThemeApplier : RecordingApplier {
-  std::vector<std::string> themes;
-  PlatformHandle create(Node const &node, PlatformHandle parent) override {
-    themes.push_back(theme.current());
-    return RecordingApplier::create(node, parent);
-  }
+    std::vector<std::string> themes;
+    PlatformHandle create(Node const &node, PlatformHandle parent) override {
+        themes.push_back(theme.current());
+        return RecordingApplier::create(node, parent);
+    }
 };
 
 } // namespace
 
 TEST(Local, ApplierSeesTheNearestValue) {
-  ThemeApplier ap;
-  Composition comp([] {
-    Box();
-    ProvideLocal(theme, "dark", [] {
-      Box();
-      ProvideLocal(theme, "contrast", [] { Box(); });
-      Box();
-    });
-    Box();
-  },
-                   ap);
-  comp.mount();
-  EXPECT_EQ(ap.themes, (std::vector<std::string>{"light", "dark", "contrast", "dark", "light"}));
+    ThemeApplier ap;
+    Composition comp([] {
+        Box();
+        ProvideLocal(theme, "dark", [] {
+            Box();
+            ProvideLocal(theme, "contrast", [] { Box(); });
+            Box();
+        });
+        Box();
+    },
+                     ap);
+    comp.mount();
+    EXPECT_EQ(ap.themes, (std::vector<std::string>{"light", "dark", "contrast", "dark", "light"}));
 }
 
 TEST(Local, PassesThroughContainersAndComponents) {
-  ThemeApplier ap;
-  Component leaf([] { Box(); });
-  Composition comp([&] { ProvideLocal(theme, "dark", [&] { Window("w", [&] { leaf(); }); }); }, ap);
-  comp.mount();
-  EXPECT_EQ(ap.themes, (std::vector<std::string>{"dark", "dark"}));
+    ThemeApplier ap;
+    Component leaf([] { Box(); });
+    Composition comp([&] { ProvideLocal(theme, "dark", [&] { Window("w", [&] { leaf(); }); }); }, ap);
+    comp.mount();
+    EXPECT_EQ(ap.themes, (std::vector<std::string>{"dark", "dark"}));
 }
 
 TEST(Local, DifferentLocalsDoNotAffectEachOther) {
-  RecordingApplier ap;
-  std::string seen_theme;
-  int seen_depth = -1;
-  Composition comp([&] {
-    ProvideLocal(theme, "dark", [&] {
-      ProvideLocal(depth, 2, [&] {
-        seen_theme = theme.current();
-        seen_depth = depth.current();
-      });
-    });
-  },
-                   ap);
-  comp.mount();
-  EXPECT_EQ(seen_theme, "dark");
-  EXPECT_EQ(seen_depth, 2);
+    RecordingApplier ap;
+    std::string seen_theme;
+    int seen_depth = -1;
+    Composition comp([&] {
+        ProvideLocal(theme, "dark", [&] {
+            ProvideLocal(depth, 2, [&] {
+                seen_theme = theme.current();
+                seen_depth = depth.current();
+            });
+        });
+    },
+                     ap);
+    comp.mount();
+    EXPECT_EQ(seen_theme, "dark");
+    EXPECT_EQ(seen_depth, 2);
 }
 
 // The drain runs the inner component alone, so its values must come from the Instance.
 TEST(Local, StaysWhenOnlyTheInnerComponentRunsAgain) {
-  ThemeApplier ap;
-  State<bool> show{false};
-  Component inner([&] {
-    if (*show) {
-      Box();
-    }
-  });
-  Composition comp([&] { ProvideLocal(theme, "dark", [&] { inner(); }); }, ap);
-  comp.mount();
-  ASSERT_TRUE(ap.themes.empty());
+    ThemeApplier ap;
+    State<bool> show{false};
+    Component inner([&] {
+        if (*show) {
+            Box();
+        }
+    });
+    Composition comp([&] { ProvideLocal(theme, "dark", [&] { inner(); }); }, ap);
+    comp.mount();
+    ASSERT_TRUE(ap.themes.empty());
 
-  show = true;
-  drain();
-  EXPECT_EQ(ap.themes, (std::vector<std::string>{"dark"}));
+    show = true;
+    drain();
+    EXPECT_EQ(ap.themes, (std::vector<std::string>{"dark"}));
 }
 
 // wrap_locals() is the modifier form. The nearest one wins, and an effect can follow it.
 TEST(Local, AModifierSetsAValueForItsNode) {
-  ThemeApplier ap;
-  int runs = 0;
-  auto const themed = [](compose::Chain chain, std::string value) { return compose::wrap_locals(std::move(chain), {theme.with(std::move(value))}); };
-  Composition comp([&] {
-    themed(themed(Box(), "near"), "far") | compose::effect([&] { ++runs; });
-    themed(Box([] { Box(); }), "outer");
-    Box();
-  },
-                   ap);
-  comp.mount();
-  EXPECT_EQ(ap.themes, (std::vector<std::string>{"near", "outer", "outer", "light"}));
-  EXPECT_EQ(runs, 1);
+    ThemeApplier ap;
+    int runs = 0;
+    auto const themed = [](compose::Chain chain, std::string value) { return compose::wrap_locals(std::move(chain), {theme.with(std::move(value))}); };
+    Composition comp([&] {
+        themed(themed(Box(), "near"), "far") | compose::effect([&] { ++runs; });
+        themed(Box([] { Box(); }), "outer");
+        Box();
+    },
+                     ap);
+    comp.mount();
+    EXPECT_EQ(ap.themes, (std::vector<std::string>{"near", "outer", "outer", "light"}));
+    EXPECT_EQ(runs, 1);
 }
 
 TEST(Local, NewValueReachesTheComponentsBelow) {
-  RecordingApplier ap;
-  State<std::string> value{"dark"};
-  std::vector<std::string> seen;
-  Component inner([&] { seen.push_back(theme.current()); });
-  Composition comp([&] { ProvideLocal(theme, *value, [&] { inner(); }); }, ap);
-  comp.mount();
+    RecordingApplier ap;
+    State<std::string> value{"dark"};
+    std::vector<std::string> seen;
+    Component inner([&] { seen.push_back(theme.current()); });
+    Composition comp([&] { ProvideLocal(theme, *value, [&] { inner(); }); }, ap);
+    comp.mount();
 
-  value = "contrast";
-  drain();
-  EXPECT_EQ(seen, (std::vector<std::string>{"dark", "contrast"}));
-  EXPECT_EQ(theme.current(), "light");
+    value = "contrast";
+    drain();
+    EXPECT_EQ(seen, (std::vector<std::string>{"dark", "contrast"}));
+    EXPECT_EQ(theme.current(), "light");
 }

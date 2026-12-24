@@ -13,17 +13,17 @@ namespace compose::appkit {
 /// It is a view only if its content has a view, because AppKit cannot put a view into a plain layer.
 class ClipElement : public layout::WrapperElement, public Visual {
 public:
-  ~ClipElement() override;
+    ~ClipElement() override;
 
-  Shape shape;
+    Shape shape;
 
-  NSView *view() const override;
-  CALayer *layer() const override;
-  void placed() override;
+    NSView *view() const override;
+    CALayer *layer() const override;
+    void placed() override;
 
 private:
-  CALayer *layer_ = [CALayer layer];
-  mutable ComposeClipView *view_ = nil; // view() makes it at the first use
+    CALayer *layer_ = [CALayer layer];
+    mutable ComposeClipView *view_ = nil; // view() makes it at the first use
 };
 
 } // namespace compose::appkit

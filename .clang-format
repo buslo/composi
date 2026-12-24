@@ -1,6 +1,11 @@
 # clangd reads this automatically (Zed + VSCode format through clangd).
 BasedOnStyle: LLVM
 
+# Four spaces per level.
+IndentWidth: 4
+AccessModifierOffset: -4
+ObjCBlockIndentWidth: 4
+
 # References/pointers hug the name: `int const *pointer`, `Object &ref`.
 PointerAlignment: Right
 ReferenceAlignment: Right
@@ -16,7 +21,10 @@ InsertBraces: true
 #       | WindowSize(...)
 #       | WindowPosition(...)
 BreakBeforeBinaryOperators: NonAssignment
-ContinuationIndentWidth: 2
+# Three, because clang-format keeps the first `|` on the line of a closing `})`. All pipes of the chain then align:
+#   }) | Padding{32}
+#      | Background{...}
+ContinuationIndentWidth: 3
 
 # ColumnLimit 0 disables width-based reflow: clang-format PRESERVES the manual
 # line breaks in the source. This is the only way to keep one pipe per line —

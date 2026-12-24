@@ -14,25 +14,25 @@ namespace compose {
 /// The applier must outlive this object.
 class Composition {
 public:
-  Composition(NodeBuilder content, Applier &applier)
-      : content_(std::move(content)), applier_(applier), root_(0), scope_([this] { reconcile(content_.build(), root_, applier_); }) {}
+    Composition(NodeBuilder content, Applier &applier)
+        : content_(std::move(content)), applier_(applier), root_(0), scope_([this] { reconcile(content_.build(), root_, applier_); }) {}
 
-  /// Destroys each platform object, and runs each effect cleanup.
-  ~Composition() { reconcile({}, root_, applier_); }
+    /// Destroys each platform object, and runs each effect cleanup.
+    ~Composition() { reconcile({}, root_, applier_); }
 
-  Composition(Composition const &) = delete;
-  Composition &operator=(Composition const &) = delete;
+    Composition(Composition const &) = delete;
+    Composition &operator=(Composition const &) = delete;
 
-  /// Builds the tree for the first time.
-  void mount() { scope_.run(); }
+    /// Builds the tree for the first time.
+    void mount() { scope_.run(); }
 
-  Instance &root() { return root_; }
+    Instance &root() { return root_; }
 
 private:
-  NodeBuilder content_;
-  Applier &applier_;
-  Instance root_;
-  Scope scope_; // last, because its body uses the members above
+    NodeBuilder content_;
+    Applier &applier_;
+    Instance root_;
+    Scope scope_; // last, because its body uses the members above
 };
 
 } // namespace compose
