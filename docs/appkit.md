@@ -19,6 +19,9 @@ run([] {
 The close button calls `on_close` and does not close the window, because the state must stay correct. The window goes away when the app no longer declares it.
 Without `on_close`, the window closes immediately. `run()` returns after the last window closes, and each effect gets its cleanup.
 
+`.title_bar = false` hides the bar and the title. The content then starts at the top edge, below the three window buttons, so keep the top left corner free.
+The title still names the window for Mission Control and VoiceOver.
+
 Each window is the root of its own layout. A `Window` inside another one is an error, because it has no place in that layout.
 
 ## Layers and views

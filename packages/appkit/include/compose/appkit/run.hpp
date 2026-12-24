@@ -15,6 +15,11 @@ struct WindowOptions {
     double width = 480;
     double height = 320;
 
+    /// False hides the bar and the title, and the content starts at the top edge of the window.
+    /// The close, minimize, and zoom buttons stay in the top left corner, in front of the content.
+    /// The user can still move the window by its top edge.
+    bool title_bar = true;
+
     /// Runs when the user wants to close the window. The window stays open until the app no longer declares it:
     ///   if (*open) { Window({.on_close = [=] { open = false; }}, [] { ... }); }
     /// Without this function, the window closes immediately.

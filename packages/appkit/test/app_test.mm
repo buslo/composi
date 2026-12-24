@@ -109,6 +109,33 @@ TEST(App, TheStateDecidesWhichWindowsAreOpen) {
     EXPECT_FALSE(app.windows()[0]->is_open());
 }
 
+TEST(App, AHiddenTitleBarGivesItsSpaceToTheContent) {
+    State bar{false};
+    int clicks = 0;
+    App app([=, &clicks] {
+        Window({.title = "a", .width = 200, .height = 100, .title_bar = *bar}, [&clicks] {
+            Fill(Rectangle{}, {}) | OnClick{[&clicks] { ++clicks; }};
+        });
+    });
+    app.update();
+    NSWindow *window = app.windows().at(0)->window();
+    EXPECT_TRUE(NSEqualSizes(window.contentView.frame.size, NSMakeSize(200, 100)));
+    EXPECT_EQ(window.frame.size.height, 100);
+    EXPECT_EQ(window.titleVisibility, NSWindowTitleHidden);
+    EXPECT_FALSE([window standardWindowButton:NSWindowCloseButton].hidden);
+
+    // The bar is transparent for a click too. The hit test starts at the frame of the window.
+    NSView *hit = [window.contentView.superview hitTest:NSMakePoint(150, 95)];
+    EXPECT_EQ(hit, window.contentView.subviews[0]);
+    EXPECT_FALSE(hit.mouseDownCanMoveWindow);
+
+    bar = true;
+    app.update();
+    EXPECT_TRUE(NSEqualSizes(window.contentView.frame.size, NSMakeSize(200, 100)));
+    EXPECT_GT(window.frame.size.height, 100);
+    EXPECT_EQ(window.titleVisibility, NSWindowTitleVisible);
+}
+
 TEST(App, AFontOnAWindowAppliesToItsContent) {
     App app([] { Window({}, [] { Text("x"); }) | Font{.size = 60}; });
     app.update();

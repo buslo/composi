@@ -164,6 +164,13 @@ WindowElement::~WindowElement() {
 }
 
 void WindowElement::set(WindowOptions const &options) {
+    if (options.title_bar != options_.title_bar) {
+        NSSize const size = view_.bounds.size;
+        window_.styleMask = options.title_bar ? window_.styleMask & ~NSWindowStyleMaskFullSizeContentView : window_.styleMask | NSWindowStyleMaskFullSizeContentView;
+        window_.titlebarAppearsTransparent = !options.title_bar;
+        window_.titleVisibility = options.title_bar ? NSWindowTitleVisible : NSWindowTitleHidden;
+        [window_ setContentSize:size]; // the bar is part of the content now, or it is not anymore
+    }
     if (options.width != options_.width || options.height != options_.height) {
         [window_ setContentSize:NSMakeSize(options.width, options.height)];
     }

@@ -71,6 +71,11 @@ void append_text(compose::layout::Element const &element, std::string &label) {
     [super keyDown:event];
 }
 
+/// A drag that starts on a button does not move the window. This matters below a hidden title bar.
+- (BOOL)mouseDownCanMoveWindow {
+    return NO;
+}
+
 /// Tab gives the focus, and a click does not, as for a system button.
 - (BOOL)acceptsFirstResponder {
     return NSApp.currentEvent.type != NSEventTypeLeftMouseDown;
