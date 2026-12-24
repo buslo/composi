@@ -175,6 +175,64 @@ TEST(Modifiers, PaddingAdds) {
     EXPECT_EQ(frames([] { Text("a", 1) | Padding{4} | Padding{1, 2, 3, 4} | kWindow; }), (Frames{{"a", {{5, 6}, {10, 20}}}}));
 }
 
+TEST(Frame, AMaximumKeepsAShortContentAndWrapsALongOne) {
+    EXPECT_EQ(frames([] { Text("a", 2) | Frame{.max_width = 50} | kWindow; }), (Frames{{"a", {{0, 0}, {20, 20}}}}));
+    EXPECT_EQ(frames([] { Text("a", 8) | Frame{.max_width = 50} | kWindow; }), (Frames{{"a", {{0, 0}, {50, 40}}}}));
+}
+
+TEST(Frame, AMinimumGivesMoreSpaceThanTheContent) {
+    auto const fill = [] { Fill("fill"); };
+    EXPECT_EQ(frames([=] { Text("a", 2) | Frame{.min_width = 60, .min_height = 40} | Background{fill} | kWindow; }),
+              (Frames{{"a", {{20, 10}, {20, 20}}}, {"fill", {{0, 0}, {60, 40}}}}));
+    EXPECT_EQ(frames([=] { Text("a", 8) | Frame{.min_width = 60} | Background{fill} | kWindow; }),
+              (Frames{{"a", {{0, 0}, {80, 20}}}, {"fill", {{0, 0}, {80, 20}}}}));
+}
+
+TEST(Frame, TheLimitsApplyToAContentThatFills) {
+    EXPECT_EQ(frames([] { Fill("a") | Frame{.min_height = 150, .max_width = 50} | kWindow; }), (Frames{{"a", {{0, 0}, {50, 150}}}}));
+    // Below the maximum, the offered space decides.
+    EXPECT_EQ(frames([] { Fill("a") | Frame{.max_width = 500} | kWindow; }), (Frames{{"a", {{0, 0}, {100, 100}}}}));
+}
+
+TEST(Frame, TheLimitsApplyToItsOwnSize) {
+    auto const fill = [] { Fill("fill"); };
+    EXPECT_EQ(frames([=] { Text("a", 2) | Frame{.width = kInfinity, .max_width = 60} | Background{fill} | kWindow; }),
+              (Frames{{"a", {{20, 0}, {20, 20}}}, {"fill", {{0, 0}, {60, 20}}}}));
+    EXPECT_EQ(frames([=] { Text("a", 2) | Frame{.width = 10, .min_width = 40, .max_width = 30} | Background{fill} | kWindow; }),
+              (Frames{{"a", {{10, 0}, {20, 20}}}, {"fill", {{0, 0}, {40, 20}}}}));
+}
+
+TEST(Frame, AStackGivesTheRestOfALimitedChildToTheOthers) {
+    EXPECT_EQ(frames([] {
+                  Row([] {
+                      Fill("a") | Frame{.max_width = 20};
+                      Fill("b");
+                      Fill("c") | Frame{.min_width = 60};
+                  });
+              }),
+              (Frames{{"a", {{0, 0}, {20, 100}}}, {"b", {{20, 0}, {20, 100}}}, {"c", {{40, 0}, {60, 100}}}}));
+}
+
+TEST(Frame, ATextLeavesTheMinimumOfTheNextChild) {
+    EXPECT_EQ(frames([] {
+                  Row([] {
+                      Text("a", 10);
+                      Fill("b") | Frame{.min_width = 80};
+                  }) | kWindow;
+              }),
+              (Frames{{"a", {{0, 0}, {20, 100}}}, {"b", {{20, 0}, {80, 100}}}}));
+}
+
+// A scroll view offers no height, and a row in it offers no width.
+TEST(Frame, TheLimitsApplyToTheIdealSize) {
+    Tree tree;
+    Composition composition([] { Text("a", 8) | Frame{.max_width = 50}; Fill("b") | Frame{.min_height = 30}; }, tree);
+    composition.mount();
+    auto const ideal = [&](std::size_t child) { return tree.root().children()[child]->measure({}); };
+    EXPECT_EQ(ideal(0), (Size{50, 40}));
+    EXPECT_EQ(ideal(1), (Size{10, 30}));
+}
+
 TEST(Modifiers, AnOverlayDoesNotChangeTheSize) {
     EXPECT_EQ(frames([] {
                   Row([] {

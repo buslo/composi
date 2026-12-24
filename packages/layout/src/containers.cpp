@@ -88,17 +88,15 @@ private:
         }
     }
 
-    /// The difference between the largest and the smallest size along the stack.
-    double flexibility(Element *child, std::optional<double> cross) const {
-        Item smallest{child};
-        Item largest{child};
-        measure(smallest, 0, cross);
-        measure(largest, kInfinity, cross);
-        return largest.main - smallest.main;
+    double main_size(Element *child, double main, std::optional<double> cross) const {
+        Item item{child};
+        measure(item, main, cross);
+        return item.main;
     }
 
     /// Divides the space. Each child gets an equal share of the rest, and the least flexible child picks first,
     /// so that the space that it does not use goes to the others. The spacers pick last.
+    /// A share is smaller if the children after it need more than the rest for their smallest sizes.
     std::vector<Item> offer(Proposal proposal) const {
         std::optional<double> const space = axis_ == Axis::Horizontal ? proposal.width : proposal.height;
         std::optional<double> const cross = axis_ == Axis::Horizontal ? proposal.height : proposal.width;
@@ -116,20 +114,25 @@ private:
 
         struct Turn {
             bool spacer;
-            double flexibility;
+            double flexibility; // the difference between the largest and the smallest size
+            double smallest;
             Item *item;
         };
         std::vector<Turn> turns;
         turns.reserve(items.size());
+        double reserved = 0; // the smallest sizes of the children that did not pick yet
         for (Item &item : items) {
-            turns.push_back({item.child->is_spacer(), flexibility(item.child, cross), &item});
+            double const smallest = main_size(item.child, 0, cross);
+            turns.push_back({item.child->is_spacer(), main_size(item.child, kInfinity, cross) - smallest, smallest, &item});
+            reserved += smallest;
         }
         std::ranges::stable_sort(turns, [](Turn const &a, Turn const &b) { return std::pair(a.spacer, a.flexibility) < std::pair(b.spacer, b.flexibility); });
 
         double rest = std::max(0.0, *space - gaps());
         for (std::size_t i = 0; i < turns.size(); ++i) {
             auto const same_group = std::count_if(turns.begin() + static_cast<std::ptrdiff_t>(i), turns.end(), [&](Turn const &turn) { return turn.spacer == turns[i].spacer; });
-            measure(*turns[i].item, rest / static_cast<double>(same_group), cross);
+            reserved -= turns[i].smallest;
+            measure(*turns[i].item, std::max(0.0, std::min(rest / static_cast<double>(same_group), rest - reserved)), cross);
             rest = std::max(0.0, rest - turns[i].item->main);
         }
         return items;

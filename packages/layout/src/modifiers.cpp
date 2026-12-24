@@ -48,7 +48,8 @@ protected:
     Size pick_size(Proposal proposal) override {
         Proposal const space = inside(proposal);
         Size const content = children()[0]->measure(space);
-        return {options.width ? space.width.value_or(content.width) : content.width, options.height ? space.height.value_or(content.height) : content.height};
+        return {limit_width(options.width ? space.width.value_or(content.width) : content.width),
+                limit_height(options.height ? space.height.value_or(content.height) : content.height)};
     }
     void place_children(Proposal proposal, Size size) override {
         Proposal const space = inside(proposal);
@@ -59,7 +60,31 @@ private:
     static std::optional<double> choose(std::optional<double> fixed, std::optional<double> offered) {
         return fixed.has_value() && *fixed != kInfinity ? fixed : offered;
     }
-    Proposal inside(Proposal proposal) const { return {choose(options.width, proposal.width), choose(options.height, proposal.height)}; }
+    static double limit(double value, std::optional<double> min, std::optional<double> max) {
+        return std::max(min.value_or(0), std::min(value, max.value_or(kInfinity)));
+    }
+    double limit_width(double value) const { return limit(value, options.min_width, options.max_width); }
+    double limit_height(double value) const { return limit(value, options.min_height, options.max_height); }
+
+    /// The space for the content. An empty offer stays empty while the ideal size is in the limits.
+    Proposal inside(Proposal proposal) const {
+        Proposal space{choose(options.width, proposal.width).transform([this](double value) { return limit_width(value); }),
+                       choose(options.height, proposal.height).transform([this](double value) { return limit_height(value); })};
+        if (!space.width.has_value() && (options.min_width || options.max_width)) {
+            double const ideal = children()[0]->measure(space).width;
+            if (limit_width(ideal) != ideal) {
+                space.width = limit_width(ideal);
+            }
+        }
+        // The width is first, because the height of a text depends on it.
+        if (!space.height.has_value() && (options.min_height || options.max_height)) {
+            double const ideal = children()[0]->measure(space).height;
+            if (limit_height(ideal) != ideal) {
+                space.height = limit_height(ideal);
+            }
+        }
+        return space;
+    }
 };
 
 struct FrameNode : WrapperNode {

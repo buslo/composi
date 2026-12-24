@@ -22,6 +22,7 @@ An offer can be empty on one axis. The child then picks its ideal size, such as 
 | `Spacer` | The space that the other children of a stack leave |
 
 A stack gives each child an equal share of the space. The least flexible child picks first, so the others get what it does not use.
+It leaves the smallest sizes of the others free, so a child with a minimum does not push the stack past its space.
 The spacers pick last. A text thus does not wrap next to an empty space.
 
 ## Modifiers
@@ -32,6 +33,14 @@ A layout modifier has no priority. Each one puts a new element around the elemen
 Text("a") | Padding{8} | Background{[] { Fill(Rectangle{}, gray); }}   // the background is behind the padding too
 Text("a") | Background{[] { Fill(Rectangle{}, gray); }} | Padding{8}   // the padding is outside the background
 Text("a") | Padding{4} | Padding{4}                                      // 8 in total
+```
+
+A `Frame` can have limits, such as `min_width` and `max_height`. They change the offer to the child, and then the size of the frame.
+A limit does not make the frame fill the space, because `kInfinity` does that:
+
+```cpp
+Text(message) | Frame{.max_width = 300}                        // as wide as the text, up to 300
+Text(message) | Frame{.width = kInfinity, .max_width = 300}    // as wide as the offer, up to 300
 ```
 
 A **style** modifier, such as a font or a text color, is different, because an element can have only one value.

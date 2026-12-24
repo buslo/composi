@@ -23,10 +23,16 @@ struct Padding {
 };
 
 /// Sets the size on one or both axes: `Frame{.width = 200}`. kInfinity takes all the space that the parent offers.
-/// `align` places the content in the frame.
+/// The limits apply to that size, or to the size that the content picks: `Frame{.max_width = 300}` is as wide as
+/// its content, up to 300. `Frame{.width = kInfinity, .max_width = 300}` fills the space, up to 300.
+/// A minimum wins over a smaller maximum. `align` places the content in the frame.
 struct Frame {
     std::optional<double> width = {};
     std::optional<double> height = {};
+    std::optional<double> min_width = {};
+    std::optional<double> min_height = {};
+    std::optional<double> max_width = {};
+    std::optional<double> max_height = {};
     Alignment align = {};
 };
 
