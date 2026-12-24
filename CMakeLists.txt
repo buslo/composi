@@ -15,6 +15,7 @@ include(ComposePackage)
 # Add a package after the packages that it depends on.
 add_subdirectory(packages/reactive)
 add_subdirectory(packages/composition)
+add_subdirectory(packages/layout)
 if(UNIX)
   add_subdirectory(packages/tui)
 endif()

@@ -30,9 +30,10 @@ This is a monorepo. pnpm runs the scripts. CMake and Ninja build the code.
 | --- | --- | --- |
 | [`@compose/reactive`](packages/reactive) | `compose::reactive` | `State`, `Derived`, `remember`, `Effect`, `post`, and the drain. See [the design](docs/reactive.md) |
 | [`@compose/composition`](packages/composition) | `compose::composition` | `Component`, `Local`, `effect`, the reconciler, and the `Applier` interface. See [the design](docs/composition.md) |
+| [`@compose/layout`](packages/layout) | `compose::layout` | `Row`, `Column`, `Box`, `Spacer`, `Padding`, `Frame`, `Background`, and `Overlay`. It has no platform code. See [the design](docs/layout.md) |
 | [`@compose/tui`](packages/tui) | `compose::tui` | The terminal platform for macOS and Linux: `Column`, `Row`, `Text`, `Button`, `TextField`, `run`, and `every` |
 
-Each package links the one above it in the table.
+`composition` links `reactive`. `layout` and `tui` link `composition`.
 
 ## Commands
 
