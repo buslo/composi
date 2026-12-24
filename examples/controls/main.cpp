@@ -44,9 +44,7 @@ Component const password_sheet([](State<bool> open) {
             Spacer();
             Button("Cancel", [=] { open = false; })
                | Shortcut{.key = kEscapeKey, .command = false};
-            Button("Save", [=] { open = false; }, ButtonStyle::Primary)
-               | Shortcut{.key = kReturnKey, .command = false}
-               | Disabled{(*password).size() < 8};
+            Button("Save", [=] { open = false; }, ButtonStyle::Primary) | Shortcut{.key = kReturnKey, .command = false} | Disabled{(*password).size() < 8};
         });
     }) | Frame{.width = 340};
 });
@@ -72,7 +70,8 @@ Component const color_strip([](State<double> hue) {
              hue = std::clamp(drag.at.x / drag.size.width, 0.0, 1.0);
          }}
        | OnKey{[=](KeyPress const &press) {
-             int const step = press.key == kRightKey ? 1 : press.key == kLeftKey ? -1 : 0;
+             int const step = press.key == kRightKey ? 1 : press.key == kLeftKey ? -1
+                                                                                 : 0;
              hue = std::clamp(*hue + step / 11.0, 0.0, 1.0);
              return step != 0;
          }}
@@ -116,12 +115,10 @@ Component const settings([](State<bool> locked) {
                         Text("Sound");
                         Spacer();
                         Button("Reset", [=] { volume = 40; })
-                           | Tooltip{"Sets the volume to 40"};
-                    },
+                           | Tooltip{"Sets the volume to 40"}; },
                     .footer = [] {
                         Text("The volume changes in steps of 5.");
-                        Link("More about sound", "https://support.apple.com/guide/mac-help/mchlp2256/mac");
-                    },
+                        Link("More about sound", "https://support.apple.com/guide/mac-help/mchlp2256/mac"); },
                 },
                 [=] {
                     Toggle("Microphone", microphone);
@@ -153,13 +150,12 @@ Component const settings([](State<bool> locked) {
                     MenuDivider();
                     MenuItem("Delete…", [=] { ask = true; });
                 });
-                Button("Delete", [=] { ask = true; }, ButtonStyle::Destructive)
-                   | Alert{
-                         .open = ask,
-                         .title = "Delete the index?",
-                         .message = "The next search will be slow.",
-                         .buttons = {{"Delete", [=] { loading = false; }, AlertRole::Destructive}, {"Cancel", {}, AlertRole::Cancel}},
-                     };
+                Button("Delete", [=] { ask = true; }, ButtonStyle::Destructive) | Alert{
+                    .open = ask,
+                    .title = "Delete the index?",
+                    .message = "The next search will be slow.",
+                    .buttons = {{"Delete", [=] { loading = false; }, AlertRole::Destructive}, {"Cancel", {}, AlertRole::Cancel}},
+                };
                 if (*loading) {
                     Spinner();
                 }
@@ -177,15 +173,29 @@ int main() {
         State locked{false};
 
         MenuBar([=] {
-            SubMenu("Profile", [=] {
-                MenuItem("Locked", [=] { locked = !*locked; }, {.shortcut = Shortcut{"l"}, .checked = *locked});
-            });
+            SubMenu("Profile",
+                    [=] {
+                        MenuItem("Locked",
+                                 [=] {
+                                     locked = !*locked;
+                                 },
+                                 {
+                                     .shortcut = Shortcut{"l"},
+                                     .checked = *locked,
+                                 });
+                    });
         });
 
-        Window({.title = "Controls", .width = 460, .height = 720, .min_width = 420}, [=] {
-            Scroll([=] {
-                settings(locked);
-            });
-        });
+        Window({
+                   .title = "Controls",
+                   .width = 460,
+                   .height = 720,
+                   .min_width = 420,
+               },
+               [=] {
+                   Scroll([=] {
+                       settings(locked);
+                   });
+               });
     });
 }
