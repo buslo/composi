@@ -18,6 +18,7 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 
 include(CTest)
 include(ComposePackage)
+include(ComposeAssets)
 
 # Add a package after the packages that it depends on.
 add_subdirectory(packages/reactive)

@@ -1,5 +1,7 @@
 // A chat window with servers, channels, messages, and members. Run it with `pnpm example:chat`.
 // It has no server, so nobody answers.
+#include "assets.hpp"
+
 #include "compose/appkit/run.hpp"
 #include "compose/appkit/widgets.hpp"
 
@@ -152,7 +154,7 @@ std::vector<ServerPtr> make_servers() {
                                                                                                                                                                                                                     {.author = 1, .time = "Today at 10:12", .text = "Good morning! The layout package has rows, columns, and boxes now."},
                                                                                                                                                                                                                     {.author = 1, .time = "Today at 10:12", .text = "A second message from the same person has no picture and no name."},
                                                                                                                                                                                                                     {.author = 2, .time = "Today at 10:20", .text = "Does a long message wrap correctly next to a picture? This one has enough words for more than one line, even in a wide window, and it changes its height when you change the width of the window or hide the list of members.", .reactions = {{"👍", 3, true}, {"🎉", 12}, {"👀", 1}}},
-                                                                                                                                                                                                                    {.author = 3, .time = "Today at 10:31", .text = "An image, cut to a shape:", .reactions = {{"🌅", 4}}, .image = "sunset.jpg"},
+                                                                                                                                                                                                                    {.author = 3, .time = "Today at 10:31", .text = "An image, cut to a shape:", .reactions = {{"🌅", 4}}, .image = assets::sunset},
                                                                                                                                                                                                                     {.author = 4, .time = "Today at 10:45", .text = "Line one\nLine two\nLine three 日本語 العربية é"},
                                                                                                                                                                                                                     {.author = 0, .time = "Today at 11:01", .text = "Write a message and press Enter, or press +100 to add many."},
                                                                                                                                                                                                                 }),
@@ -162,7 +164,7 @@ std::vector<ServerPtr> make_servers() {
                                                        {"VOICE CHANNELS", {make_channel("standup", "Every day at 10:00")}},
                                                    }),
         make_server("Terminal fans", "TF", kGreen, {{"TEXT CHANNELS", {make_channel("vt100", "80 x 24", 7, {{.author = 6, .time = "1978", .text = "It has a real bell."}})}}}),
-        make_server("Photos", "📷", rgb(0xe67e22), {{"TEXT CHANNELS", {make_channel("sunsets", "Only sunsets", 0, {{.author = 1, .time = "Today at 06:10", .text = "", .image = "sunset.jpg"}})}}}),
+        make_server("Photos", "📷", rgb(0xe67e22), {{"TEXT CHANNELS", {make_channel("sunsets", "Only sunsets", 0, {{.author = 1, .time = "Today at 06:10", .text = "", .image = assets::sunset}})}}}),
     };
 }
 
@@ -196,7 +198,7 @@ Component const avatar([](std::size_t person, double size, Color around) {
 });
 
 /// An icon from Lucide. It has the color of the text.
-Chain icon(std::string const &name, double size) { return Image("icons/" + name + ".svg", Fit::Contain) | Frame{size, size}; }
+Chain icon(char const *file, double size) { return Image(file, Fit::Contain) | Frame{size, size}; }
 
 Component const badge([](int count) {
     Text(count > 99 ? "99+" : std::to_string(count))
@@ -267,7 +269,7 @@ Component const channel_row([](ChannelPtr channel, State<ChannelPtr> open) {
     int const unread = *channel->unread;
 
     Row({.spacing = 6}, [=] {
-        icon("hash", 16)
+        icon(assets::icons::hash, 16)
            | TextColor{kMuted};
         Text(channel->name)
            | Font{.weight = unread > 0 ? Weight::Semibold : Weight::Medium}
@@ -295,7 +297,7 @@ Component const section_list([](Section section, State<ChannelPtr> open) {
 
     Column({.spacing = 2}, [=] {
         Row({.spacing = 4}, [=] {
-            icon(*folded ? "chevron-right" : "chevron-down", 12);
+            icon(*folded ? assets::icons::chevron_right : assets::icons::chevron_down, 12);
             Text(section.name)
                | Font{.size = 11, .weight = Weight::Semibold};
         }) | TextColor{kMuted}
@@ -324,7 +326,7 @@ Component const user_panel([] {
                | TextColor{kMuted};
         });
         Spacer();
-        icon(*muted ? "mic-off" : "mic", 18)
+        icon(*muted ? assets::icons::mic_off : assets::icons::mic, 18)
            | TextColor{*muted ? kRed : kMuted}
            | Frame{28, 28}
            | Background{[=] {
@@ -467,7 +469,7 @@ Component const composer([](ChannelPtr channel, State<bool> focused) {
     };
 
     Row({.spacing = 12}, [=] {
-        icon("smile", 20)
+        icon(assets::icons::smile, 20)
            | TextColor{kMuted}
            | OnClick{[=] {
                  channel->draft = *channel->draft + "🙂";
@@ -610,7 +612,7 @@ Component const member_list([] {
 
     Column([=] {
         Row({.spacing = 6}, [=] {
-            icon("search", 14)
+            icon(assets::icons::search, 14)
                | TextColor{kMuted};
             TextField(search, {.placeholder = "Find a member"});
         }) | Padding{8, 5}

@@ -85,6 +85,9 @@ An SVG or a PDF has no pixels, so it draws again for each new size.
 AppKit reads the SVG files, but it paints `currentColor` in black. `ImageElement` thus writes the `TextColor` into the source.
 An icon set such as [Lucide](https://lucide.dev) needs nothing else. An SVG with its own colors keeps them.
 
+`compose_add_assets(<target> assets)` in CMake copies the images of a folder and generates a key for each one: `Image(assets::icons::mic_off)`.
+A wrong name is thus an error of the compiler, and not an empty place in the window. The next build finds a new file by itself.
+
 A `Clip` also cuts the clicks. AppKit cannot put a view into a plain layer, so a `Clip` becomes a view when its content gets one.
 
 ## Scroll
