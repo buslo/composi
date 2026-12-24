@@ -76,6 +76,17 @@ NSFontWeight native(Weight weight) {
 
 } // namespace
 
+NSFont *native_font(TextStyle const &style) { return [NSFont systemFontOfSize:style.size weight:native(style.weight)]; }
+
+NSColor *native_color(TextStyle const &style) {
+    return style.color ? [NSColor colorWithSRGBRed:style.color->red green:style.color->green blue:style.color->blue alpha:style.color->alpha] : NSColor.labelColor;
+}
+
+NSString *native_string(std::string const &text) {
+    NSString *string = [[NSString alloc] initWithBytes:text.data() length:text.size() encoding:NSUTF8StringEncoding];
+    return string != nil ? string : @"";
+}
+
 TextElement::TextElement() : layer_([ComposeTextLayer layer]) { layer_.needsDisplayOnBoundsChange = YES; }
 TextElement::~TextElement() { [layer_ removeFromSuperlayer]; }
 
@@ -88,19 +99,18 @@ void TextElement::set(std::string const &text, TextStyle const &style) {
     }
     text_ = text;
     style_ = style;
-    NSString *string = [[NSString alloc] initWithBytes:text.data() length:text.size() encoding:NSUTF8StringEncoding];
     NSDictionary *attributes = @{
-        (__bridge NSString *) kCTFontAttributeName : [NSFont systemFontOfSize:style.size weight:native(style.weight)],
+        (__bridge NSString *) kCTFontAttributeName : native_font(style),
         (__bridge NSString *) kCTForegroundColorFromContextAttributeName : @YES,
     };
-    NSAttributedString *attributed = [[NSAttributedString alloc] initWithString:string != nil ? string : @"" attributes:attributes];
+    NSAttributedString *attributed = [[NSAttributedString alloc] initWithString:native_string(text) attributes:attributes];
     CTFramesetterRef framesetter = CTFramesetterCreateWithAttributedString((__bridge CFAttributedStringRef) attributed);
     layer_.framesetter = framesetter;
     ideal_.reset();
     smallest_.reset();
     last_.reset();
     CFRelease(framesetter);
-    layer_.color = style.color ? [NSColor colorWithSRGBRed:style.color->red green:style.color->green blue:style.color->blue alpha:style.color->alpha] : NSColor.labelColor;
+    layer_.color = native_color(style);
     [layer_ setNeedsDisplay];
 }
 

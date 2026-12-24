@@ -57,11 +57,11 @@ Chain Button(std::string label, std::function<void()> on_press) {
 Chain TextField(State<std::string> value, std::string placeholder, std::function<void()> on_submit) {
     std::string text = *value;
     return leaf({
-       .kind = Element::Kind::TextField,
-       .text = std::move(text),
-       .placeholder = std::move(placeholder),
-       .on_enter = std::move(on_submit),
-       .on_edit = [value](std::string next) { value = std::move(next); },
+        .kind = Element::Kind::TextField,
+        .text = std::move(text),
+        .placeholder = std::move(placeholder),
+        .on_enter = std::move(on_submit),
+        .on_edit = [value](std::string next) { value = std::move(next); },
     });
 }
 

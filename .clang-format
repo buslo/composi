@@ -25,6 +25,7 @@ BreakBeforeBinaryOperators: NonAssignment
 #   }) | Padding{32}
 #      | Background{...}
 ContinuationIndentWidth: 3
+BracedInitializerIndentWidth: 4
 
 # ColumnLimit 0 disables width-based reflow: clang-format PRESERVES the manual
 # line breaks in the source. This is the only way to keep one pipe per line —

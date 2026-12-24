@@ -19,6 +19,14 @@ struct TextStyle {
     bool operator==(TextStyle const &) const = default;
 };
 
+NSFont *native_font(TextStyle const &style);
+
+/// The color of the text. Without a color, it follows the light or dark appearance.
+NSColor *native_color(TextStyle const &style);
+
+/// An empty string if `text` is not UTF-8.
+NSString *native_string(std::string const &text);
+
 /// Measures and draws with the same Core Text data, so the frame always fits the text.
 class TextElement : public layout::Element, public Visual {
 public:

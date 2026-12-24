@@ -5,6 +5,7 @@
 #include "compose/layout/modifiers.hpp"  // IWYU pragma: export
 
 #include "compose/composition/chain.hpp"
+#include "compose/reactive/state.hpp"
 
 #include <functional>
 #include <optional>
@@ -48,6 +49,33 @@ Chain Text(std::string text);
 
 /// A label with a background that reacts to a click.
 Chain Button(std::string label, std::function<void()> on_click);
+
+struct TextFieldOptions {
+    std::string placeholder = {}; // visible while the text is empty
+
+    /// Runs on Enter. The field keeps the focus.
+    std::function<void()> on_submit = {};
+};
+
+/// A native input for one line. It writes each change to `text`, and it shows each change of `text`:
+///   State name{""};
+///   TextField(name, {.placeholder = "Name"}) | Padding{8} | Background{...};
+/// It has no border, no background, and no focus ring. Font and TextColor set its style. It takes the offered width.
+Chain TextField(State<std::string> text, TextFieldOptions options = {});
+
+struct TextEditorOptions {
+    std::string placeholder = {};
+
+    /// Runs on Enter, and then only Shift and Enter make a new line. Without this function, Enter makes a new line.
+    std::function<void()> on_submit = {};
+
+    /// With a value, the input is as high as its text, from one line to this number of lines. It scrolls after that.
+    /// Without a value, the input fills the space that the parent offers.
+    std::optional<int> max_lines = {};
+};
+
+/// The same as TextField, for more than one line.
+Chain TextEditor(State<std::string> text, TextEditorOptions options = {});
 
 struct ScrollOptions {
     /// The end that is visible first. With Align::End, the scroll also stays at the end when the content grows,

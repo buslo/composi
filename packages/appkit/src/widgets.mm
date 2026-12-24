@@ -6,6 +6,7 @@
 #include "image.hpp"
 #include "scroll.hpp"
 #include "text.hpp"
+#include "text_input.hpp"
 
 #include "compose/composition/component.hpp"
 #include "compose/composition/local.hpp"
@@ -24,6 +25,9 @@ namespace {
 Local<double> font_size{13};
 Local<Weight> font_weight{Weight::Regular};
 Local<std::optional<Color>> text_color{std::nullopt};
+
+/// The style that the modifiers around the current node set. Read it in update(), because a modifier on the right comes after the call.
+TextStyle current_style() { return {font_size.current(), font_weight.current(), text_color.current()}; }
 
 struct FillNode : LayoutNode {
     Shape shape;
@@ -46,12 +50,41 @@ struct TextNode : LayoutNode {
     std::string text;
     explicit TextNode(std::string t) : text(std::move(t)) {}
     std::unique_ptr<Element> make_element() const override { return std::make_unique<TextElement>(); }
+    void update(Element &element) const override { static_cast<TextElement &>(element).set(text, current_style()); }
+};
 
-    /// Reads the style here and not in Text(), because a Font on the right of the Text comes after that call.
+struct TextFieldNode : LayoutNode {
+    State<std::string> state;
+    std::string text; // the committed value
+    TextFieldOptions options;
+    TextFieldNode(State<std::string> s, TextFieldOptions o) : state(std::move(s)), text(*state), options(std::move(o)) {}
+    std::unique_ptr<Element> make_element() const override { return std::make_unique<TextFieldElement>(); }
     void update(Element &element) const override {
-        static_cast<TextElement &>(element).set(text, {font_size.current(), font_weight.current(), text_color.current()});
+        auto &field = static_cast<TextFieldElement &>(element);
+        field.set_style(options.placeholder, current_style());
+        field.set(state, text, options.on_submit);
     }
 };
+
+struct TextEditorNode : LayoutNode {
+    State<std::string> state;
+    std::string text; // the committed value
+    TextEditorOptions options;
+    TextEditorNode(State<std::string> s, TextEditorOptions o) : state(std::move(s)), text(*state), options(std::move(o)) {}
+    std::unique_ptr<Element> make_element() const override { return std::make_unique<TextEditorElement>(); }
+    void update(Element &element) const override {
+        auto &editor = static_cast<TextEditorElement &>(element);
+        editor.max_lines = options.max_lines;
+        editor.set_style(options.placeholder, current_style());
+        editor.set(state, text, options.on_submit);
+    }
+};
+
+/// Makes the node inside its own component, so that a change of the text does not run the caller again.
+template <class InputNode>
+Chain input(auto state, auto options) {
+    return Chain{std::make_shared<ComponentNode>([state, options] { BuildContext::emit(std::make_shared<InputNode>(state, options)); }, 0)};
+}
 
 struct ClickNode : WrapperNode {
     std::function<void()> action;
@@ -84,6 +117,9 @@ Chain Scroll(ScrollOptions options, NodeBuilder content) {
 }
 Chain Image(std::string file, Fit fit) { return Chain{std::make_shared<ImageNode>(std::move(file), fit)}; }
 Chain Text(std::string text) { return Chain{std::make_shared<TextNode>(std::move(text))}; }
+
+Chain TextField(State<std::string> text, TextFieldOptions options) { return input<TextFieldNode>(std::move(text), std::move(options)); }
+Chain TextEditor(State<std::string> text, TextEditorOptions options) { return input<TextEditorNode>(std::move(text), std::move(options)); }
 
 Chain Button(std::string label, std::function<void()> on_click) {
     // This gray is visible on a light and on a dark window.

@@ -1,0 +1,246 @@
+#include "text_input.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <functional>
+#include <string>
+#include <utility>
+
+namespace {
+
+/// The space that an NSTextField puts at the left and at the right of its text.
+constexpr double kFieldInset = 2;
+
+/// Replaces the whole text as if the user did it, so that Undo, the cursor, and the font stay correct.
+void replace_text(NSTextView *view, NSString *text) {
+    [view breakUndoCoalescing]; // Undo must not remove the text before this one too
+    [view insertText:text replacementRange:NSMakeRange(0, view.string.length)];
+    [view breakUndoCoalescing];
+}
+
+NSColor *placeholder_color(NSColor *text) { return [text colorWithAlphaComponent:text.alphaComponent * 0.45]; }
+
+} // namespace
+
+@interface ComposeTextField : NSTextField <NSTextFieldDelegate>
+@property(nonatomic) compose::appkit::TextFieldElement *element; // null after the element is gone
+@end
+
+@implementation ComposeTextField
+
+- (BOOL)becomeFirstResponder {
+    BOOL const accepted = [super becomeFirstResponder];
+    static_cast<NSTextView *>(self.currentEditor).insertionPointColor = self.textColor;
+    return accepted;
+}
+
+- (void)controlTextDidChange:(NSNotification *)__unused notification {
+    if (_element != nullptr) {
+        _element->changed(self.stringValue);
+    }
+}
+
+- (BOOL)control:(NSControl *)__unused control textView:(NSTextView *)__unused view doCommandBySelector:(SEL)command {
+    return command == @selector(insertNewline:) && _element != nullptr && _element->submit();
+}
+
+@end
+
+@interface ComposeTextView : NSTextView <NSTextViewDelegate>
+@property(nonatomic) compose::appkit::TextEditorElement *element; // null after the element is gone
+@property(nonatomic, copy) NSString *placeholder;
+@property(nonatomic, strong) NSUndoManager *history; // its own one, because the window shares one with all views
+@end
+
+@implementation ComposeTextView
+
+- (void)drawRect:(NSRect)rect {
+    [super drawRect:rect];
+    if (self.string.length == 0) {
+        [_placeholder drawInRect:self.bounds withAttributes:@{NSFontAttributeName : self.font, NSForegroundColorAttributeName : placeholder_color(self.textColor)}];
+    }
+}
+
+- (NSUndoManager *)undoManagerForTextView:(NSTextView *)__unused view {
+    return _history;
+}
+
+- (void)textDidChange:(NSNotification *)__unused notification {
+    self.needsDisplay = YES; // for the placeholder
+    if (_element != nullptr) {
+        _element->changed(self.string);
+    }
+}
+
+- (BOOL)textView:(NSTextView *)__unused view doCommandBySelector:(SEL)command {
+    if (command != @selector(insertNewline:) || _element == nullptr) {
+        return NO;
+    }
+    // Shift and Enter always make a new line.
+    return (NSApp.currentEvent.modifierFlags & NSEventModifierFlagShift) == 0 && _element->submit();
+}
+
+- (NSString *)accessibilityPlaceholderValue {
+    return _placeholder;
+}
+
+@end
+
+namespace compose::appkit {
+
+void TextInputElement::set(State<std::string> const &state, std::string const &text, std::function<void()> on_submit) {
+    bool const same = state_ && state_->cell() == state.cell();
+    state_.emplace(state);
+    on_submit_ = std::move(on_submit);
+    show_if_new(text, same);
+}
+
+void TextInputElement::changed(NSString *text) { *state_ = std::string(text.UTF8String); }
+
+bool TextInputElement::submit() {
+    if (!on_submit_) {
+        return false;
+    }
+    std::function<void()> const action = on_submit_; // a copy, because the action can replace the original
+    action();
+    // The action often clears the text. If the last change is not committed yet, the State sees no difference and sends no update.
+    show_if_new(state_->peek(), true);
+    return true;
+}
+
+void TextInputElement::show_if_new(std::string const &text, bool undo) {
+    NSString *string = native_string(text);
+    // An equal text must not move the cursor.
+    if (![string isEqualToString:shown()]) {
+        show(string, undo);
+    }
+}
+
+TextFieldElement::TextFieldElement() : view_([[ComposeTextField alloc] initWithFrame:NSZeroRect]) {
+    view_.wantsLayer = YES;
+    view_.bordered = NO;
+    view_.drawsBackground = NO;
+    view_.focusRingType = NSFocusRingTypeNone;
+    view_.usesSingleLineMode = YES;
+    view_.cell.wraps = NO;
+    view_.cell.scrollable = YES;
+    view_.delegate = view_;
+    view_.element = this;
+}
+
+TextFieldElement::~TextFieldElement() {
+    view_.element = nullptr;
+    [view_ removeFromSuperview];
+}
+
+void TextFieldElement::set_style(std::string const &placeholder, TextStyle const &style) {
+    view_.font = native_font(style);
+    view_.textColor = native_color(style);
+    view_.placeholderAttributedString = [[NSAttributedString alloc] initWithString:native_string(placeholder) attributes:@{NSFontAttributeName : view_.font, NSForegroundColorAttributeName : placeholder_color(view_.textColor)}];
+}
+
+NSView *TextFieldElement::view() const { return view_; }
+
+/// The text must start at the same place as a Text.
+void TextFieldElement::placed() { view_.frame = NSInsetRect(view_.frame, -kFieldInset, 0); }
+
+Size TextFieldElement::pick_size(Proposal proposal) { return {proposal.width.value_or(160), std::ceil(view_.cell.cellSize.height)}; }
+
+NSString *TextFieldElement::shown() const { return view_.stringValue; }
+
+void TextFieldElement::show(NSString *text, bool undo) {
+    auto *editor = static_cast<NSTextView *>(view_.currentEditor); // nil without the focus
+    if (undo && editor != nil) {
+        replace_text(editor, text);
+    } else {
+        view_.stringValue = text;
+    }
+}
+
+TextEditorElement::TextEditorElement() : scroll_([[NSScrollView alloc] initWithFrame:NSZeroRect]), view_([ComposeTextView textViewUsingTextLayoutManager:NO]) {
+    scroll_.wantsLayer = YES;
+    scroll_.drawsBackground = NO;
+    scroll_.hasVerticalScroller = YES;
+    scroll_.autohidesScrollers = YES;
+    scroll_.scrollerStyle = NSScrollerStyleOverlay;
+    scroll_.horizontalScrollElasticity = NSScrollElasticityNone;
+    scroll_.automaticallyAdjustsContentInsets = NO;
+    scroll_.documentView = view_;
+
+    view_.drawsBackground = NO;
+    view_.focusRingType = NSFocusRingTypeNone;
+    view_.richText = NO;
+    view_.usesFontPanel = NO;
+    view_.automaticQuoteSubstitutionEnabled = NO;
+    view_.automaticDashSubstitutionEnabled = NO;
+    view_.allowsUndo = YES;
+    view_.history = [[NSUndoManager alloc] init];
+    view_.textContainerInset = NSZeroSize;
+    view_.textContainer.lineFragmentPadding = 0;
+    view_.textContainer.widthTracksTextView = NO; // height_at() measures at other widths too
+    view_.verticallyResizable = YES;
+    view_.horizontallyResizable = NO;
+    view_.maxSize = NSMakeSize(CGFLOAT_MAX, CGFLOAT_MAX);
+    view_.delegate = view_;
+    view_.element = this;
+}
+
+TextEditorElement::~TextEditorElement() {
+    view_.element = nullptr;
+    [scroll_ removeFromSuperview];
+}
+
+void TextEditorElement::set_style(std::string const &placeholder, TextStyle const &style) {
+    view_.placeholder = native_string(placeholder);
+    view_.font = native_font(style);
+    view_.textColor = native_color(style);
+    view_.insertionPointColor = view_.textColor;
+    view_.needsDisplay = YES;
+}
+
+void TextEditorElement::set_text_width(double width) const {
+    if (view_.textContainer.size.width != width) {
+        view_.textContainer.size = NSMakeSize(width, CGFLOAT_MAX);
+    }
+}
+
+double TextEditorElement::height_at(double width) const {
+    set_text_width(width);
+    [view_.layoutManager ensureLayoutForTextContainer:view_.textContainer];
+    double const line = [view_.layoutManager defaultLineHeightForFont:view_.font];
+    double const text = std::max(line, NSHeight([view_.layoutManager usedRectForTextContainer:view_.textContainer]));
+    return std::ceil(std::min(text, line * *max_lines));
+}
+
+Size TextEditorElement::pick_size(Proposal proposal) {
+    double const width = proposal.width.value_or(160);
+    if (!max_lines) {
+        return {width, proposal.height.value_or(80)};
+    }
+    // A stack asks for the sizes at no width and at all the width only to compare the widths.
+    double const height = height_at(width > 0 && width != kInfinity ? width : CGFLOAT_MAX);
+    return {width, height};
+}
+
+void TextEditorElement::placed() {
+    NSSize const size = scroll_.contentSize;
+    set_text_width(size.width);
+    view_.minSize = size; // a click below the text goes to the text
+    [view_.layoutManager ensureLayoutForTextContainer:view_.textContainer];
+    double const text = std::ceil(NSHeight([view_.layoutManager usedRectForTextContainer:view_.textContainer]));
+    [view_ setFrameSize:NSMakeSize(size.width, std::max(size.height, text))];
+}
+
+NSString *TextEditorElement::shown() const { return view_.string; }
+
+void TextEditorElement::show(NSString *text, bool undo) {
+    if (undo) {
+        replace_text(view_, text);
+        return;
+    }
+    view_.string = text;
+    [view_.history removeAllActions]; // the old text belongs to another State
+    view_.needsDisplay = YES;
+}
+
+} // namespace compose::appkit

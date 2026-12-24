@@ -56,7 +56,7 @@ int main() {
         State help{false};
 
         Window({
-                  .title = "Counter",
+                   .title = "Counter",
                },
                [=] {
                    counter(help);
@@ -64,10 +64,10 @@ int main() {
 
         if (*help) {
             Window({
-                      .title = "Help",
-                      .width = 280,
-                      .height = 120,
-                      .on_close = [=] { help = false; },
+                       .title = "Help",
+                       .width = 280,
+                       .height = 120,
+                       .on_close = [=] { help = false; },
                    },
                    [] {
                        Text("Press Add or Remove. The number turns into a warning at ten.")

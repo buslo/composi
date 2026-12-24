@@ -1,5 +1,5 @@
 // A chat window with servers, channels, messages, and members. Run it with `pnpm example:chat`.
-// It has no server and no text input: Send adds one of a few fixed messages.
+// It has no server, so nobody answers.
 #include "compose/appkit/run.hpp"
 #include "compose/appkit/widgets.hpp"
 
@@ -72,6 +72,7 @@ struct Channel {
     std::string topic;
     State<std::vector<Message>> messages;
     State<int> unread;
+    State<std::string> draft; // each channel keeps the text that the user did not send yet
 
     void add(std::size_t author, std::string text) {
         std::vector<Message> all = messages.peek();
@@ -94,7 +95,7 @@ ChannelPtr make_channel(std::string name, std::string topic, int unread = 0, std
     for (std::size_t i = 0; i < messages.size(); ++i) {
         messages[i].id = static_cast<int>(i);
     }
-    return std::make_shared<Channel>(std::move(name), std::move(topic), State<std::vector<Message>>{std::move(messages)}, State<int>{unread});
+    return std::make_shared<Channel>(std::move(name), std::move(topic), State<std::vector<Message>>{std::move(messages)}, State<int>{unread}, State<std::string>{""});
 }
 
 struct Section {
@@ -118,41 +119,41 @@ ServerPtr make_server(std::string name, std::string initials, Color color, std::
 }
 
 std::vector<Person> const people{
-   {"You", "ME", kAccent, kGreen, "Online"},
-   {"Ada", "AD", rgb(0xeb459e), kGreen, "Reads a very long paper about the layout of flexible boxes"},
-   {"Linus", "LI", rgb(0xe67e22), kYellow, "Away"},
-   {"Grace", "GR", rgb(0x1abc9c), kGreen, "Finds a bug"},
-   {"Dennis", "DE", rgb(0x3498db), kRed, "Do not disturb"},
-   {"Barbara", "BA", rgb(0x9b59b6), kMuted, ""},
-   {"Ken", "KE", rgb(0x95a5a6), kMuted, ""},
+    {"You", "ME", kAccent, kGreen, "Online"},
+    {"Ada", "AD", rgb(0xeb459e), kGreen, "Reads a very long paper about the layout of flexible boxes"},
+    {"Linus", "LI", rgb(0xe67e22), kYellow, "Away"},
+    {"Grace", "GR", rgb(0x1abc9c), kGreen, "Finds a bug"},
+    {"Dennis", "DE", rgb(0x3498db), kRed, "Do not disturb"},
+    {"Barbara", "BA", rgb(0x9b59b6), kMuted, ""},
+    {"Ken", "KE", rgb(0x95a5a6), kMuted, ""},
 };
 
 std::vector<ServerPtr> make_servers() {
     return {
-       make_server("compose-cpp", "C++", kAccent, {
-                                                     {"TEXT CHANNELS", {
-                                                                          make_channel("general", "Talk about anything. The topic is long, so the header must cut it and keep its buttons on the right.", 0, {
-                                                                                                                                                                                                                {.author = 1, .time = "Today at 10:12", .text = "Good morning! The layout package has rows, columns, and boxes now."},
-                                                                                                                                                                                                                {.author = 1, .time = "Today at 10:12", .text = "A second message from the same person has no picture and no name."},
-                                                                                                                                                                                                                {.author = 2, .time = "Today at 10:20", .text = "Does a long message wrap correctly next to a picture? This one has enough words for more than one line, even in a wide window, and it changes its height when you change the width of the window or hide the list of members.", .reactions = {{"👍", 3, true}, {"🎉", 12}, {"👀", 1}}},
-                                                                                                                                                                                                                {.author = 3, .time = "Today at 10:31", .text = "An image, cut to a shape:", .reactions = {{"🌅", 4}}, .image = "sunset.jpg"},
-                                                                                                                                                                                                                {.author = 4, .time = "Today at 10:45", .text = "Line one\nLine two\nLine three 日本語 العربية é"},
-                                                                                                                                                                                                                {.author = 0, .time = "Today at 11:01", .text = "Press Send to add a message, or +100 to add many."},
-                                                                                                                                                                                                             }),
-                                                                          make_channel("layout", "Offers and sizes", 3, {{.author = 3, .time = "Yesterday at 17:40", .text = "The parent offers, and the child picks."}}),
-                                                                          make_channel("a-channel-with-a-name-that-is-too-long", "", 120),
-                                                                       }},
-                                                     {"VOICE CHANNELS", {make_channel("standup", "Every day at 10:00")}},
-                                                  }),
-       make_server("Terminal fans", "TF", kGreen, {{"TEXT CHANNELS", {make_channel("vt100", "80 x 24", 7, {{.author = 6, .time = "1978", .text = "It has a real bell."}})}}}),
-       make_server("Photos", "📷", rgb(0xe67e22), {{"TEXT CHANNELS", {make_channel("sunsets", "Only sunsets", 0, {{.author = 1, .time = "Today at 06:10", .text = "", .image = "sunset.jpg"}})}}}),
+        make_server("compose-cpp", "C++", kAccent, {
+                                                       {"TEXT CHANNELS", {
+                                                                             make_channel("general", "Talk about anything. The topic is long, so the header must cut it and keep its buttons on the right.", 0, {
+                                                                                                                                                                                                                    {.author = 1, .time = "Today at 10:12", .text = "Good morning! The layout package has rows, columns, and boxes now."},
+                                                                                                                                                                                                                    {.author = 1, .time = "Today at 10:12", .text = "A second message from the same person has no picture and no name."},
+                                                                                                                                                                                                                    {.author = 2, .time = "Today at 10:20", .text = "Does a long message wrap correctly next to a picture? This one has enough words for more than one line, even in a wide window, and it changes its height when you change the width of the window or hide the list of members.", .reactions = {{"👍", 3, true}, {"🎉", 12}, {"👀", 1}}},
+                                                                                                                                                                                                                    {.author = 3, .time = "Today at 10:31", .text = "An image, cut to a shape:", .reactions = {{"🌅", 4}}, .image = "sunset.jpg"},
+                                                                                                                                                                                                                    {.author = 4, .time = "Today at 10:45", .text = "Line one\nLine two\nLine three 日本語 العربية é"},
+                                                                                                                                                                                                                    {.author = 0, .time = "Today at 11:01", .text = "Write a message and press Enter, or press +100 to add many."},
+                                                                                                                                                                                                                }),
+                                                                             make_channel("layout", "Offers and sizes", 3, {{.author = 3, .time = "Yesterday at 17:40", .text = "The parent offers, and the child picks."}}),
+                                                                             make_channel("a-channel-with-a-name-that-is-too-long", "", 120),
+                                                                         }},
+                                                       {"VOICE CHANNELS", {make_channel("standup", "Every day at 10:00")}},
+                                                   }),
+        make_server("Terminal fans", "TF", kGreen, {{"TEXT CHANNELS", {make_channel("vt100", "80 x 24", 7, {{.author = 6, .time = "1978", .text = "It has a real bell."}})}}}),
+        make_server("Photos", "📷", rgb(0xe67e22), {{"TEXT CHANNELS", {make_channel("sunsets", "Only sunsets", 0, {{.author = 1, .time = "Today at 06:10", .text = "", .image = "sunset.jpg"}})}}}),
     };
 }
 
-std::vector<std::string> const kDrafts{
-   "Looks good to me.",
-   "Can you add a text input next? I want to write my own messages, and not only the ones in this list.",
-   "🚀",
+std::vector<std::string> const kSamples{
+    "Looks good to me.",
+    "This message is long enough for a second line when the window is narrow or when the list of members is open.",
+    "🚀",
 };
 
 // ---- Small parts ----
@@ -420,33 +421,30 @@ Component const message_list([](ChannelPtr channel) {
 });
 
 Component const composer([](ChannelPtr channel) {
-    State draft{std::size_t{0}};
+    auto const send = [=] {
+        std::string const text = *channel->draft;
+        if (!text.empty()) {
+            channel->add(0, text);
+            channel->draft = "";
+        }
+    };
 
     Row({.spacing = 12}, [=] {
-        Text("+")
-           | Font{.size = 18, .weight = Weight::Bold}
-           | TextColor{kField}
-           | Frame{24, 24}
-           | Background{[] {
-                 Fill(Circle{}, kMuted);
-             }}
+        Text("🙂")
+           | Font{.size = 18}
            | OnClick{[=] {
-                 draft = (*draft + 1) % kDrafts.size();
+                 channel->draft = *channel->draft + "🙂";
              }};
-        Text(kDrafts[*draft])
-           | Font{.size = 14}
-           | kLeft;
+        TextEditor(channel->draft, {.placeholder = "Message #" + channel->name, .on_submit = send, .max_lines = 8})
+           | Font{.size = 14};
         Text("Send")
            | Font{.weight = Weight::Semibold}
            | TextColor{kWhite}
            | Padding{14, 6}
-           | Background{[] {
-                 Fill(Capsule{}, kAccent);
+           | Background{[=] {
+                 Fill(Capsule{}, (*channel->draft).empty() ? kSelected : kAccent);
              }}
-           | OnClick{[=] {
-                 channel->add(0, kDrafts[*draft]);
-                 draft = (*draft + 1) % kDrafts.size();
-             }};
+           | OnClick{send};
     }) | Padding{12, 10}
        | Background{[] {
              Fill(RoundedRectangle{8}, kField);
@@ -470,7 +468,7 @@ Component const chat_header([](ChannelPtr channel, State<bool> members) {
             std::vector<Message> all = channel->messages.peek();
             for (int i = 0; i < 100; ++i) {
                 int const id = static_cast<int>(all.size());
-                all.push_back({.id = id, .author = static_cast<std::size_t>(id / 3) % people.size(), .time = "Today at 11:03", .text = "Message " + std::to_string(id) + ". " + kDrafts[static_cast<std::size_t>(id) % kDrafts.size()]});
+                all.push_back({.id = id, .author = static_cast<std::size_t>(id / 3) % people.size(), .time = "Today at 11:03", .text = "Message " + std::to_string(id) + ". " + kSamples[static_cast<std::size_t>(id) % kSamples.size()]});
             }
             channel->messages = std::move(all);
         });
@@ -506,10 +504,13 @@ Component const member_row([](std::size_t person) {
 });
 
 Component const member_list([] {
-    auto const group = [](std::string const &name, bool online) {
+    State search{""};
+    std::string const wanted = *search;
+
+    auto const group = [=](std::string const &name, bool online) {
         std::vector<std::size_t> found;
         for (std::size_t i = 0; i < people.size(); ++i) {
-            if ((people[i].status != kMuted) == online) {
+            if ((people[i].status != kMuted) == online && people[i].name.contains(wanted)) {
                 found.push_back(i);
             }
         }
@@ -523,11 +524,19 @@ Component const member_list([] {
         }
     };
 
-    Scroll([=] {
-        Column([=] {
-            group("ONLINE", true);
-            group("OFFLINE", false);
-        }) | Padding{8};
+    Column([=] {
+        TextField(search, {.placeholder = "Find a member"})
+           | Padding{8, 5}
+           | Background{[] {
+                 Fill(RoundedRectangle{4}, kRail);
+             }}
+           | Padding{12, 12, 12, 0};
+        Scroll([=] {
+            Column([=] {
+                group("ONLINE", true);
+                group("OFFLINE", false);
+            }) | Padding{8};
+        });
     })
        | Frame{.width = 220}
        | Background{paint(kSidebar)};
@@ -551,7 +560,7 @@ Component const chat([] {
             Row([=] {
                 Column([=] {
                     Keyed(channel->name, message_list, channel); // each channel starts at its end
-                    composer(channel);
+                    Keyed(channel->name, composer, channel);
                 });
                 if (*members) {
                     member_list();

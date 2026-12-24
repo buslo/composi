@@ -32,6 +32,7 @@ Each window is the root of its own layout. A `Window` inside another one is an e
 | `Text`, `Fill`, `Image` | A `CALayer` |
 | `Clip` | A `CALayer` around its content, or an `NSView` if the content has a view |
 | `Scroll` | An `NSScrollView` |
+| `TextField`, `TextEditor` | An `NSTextField`, or an `NSTextView` in an `NSScrollView` |
 | An element with an event, such as `OnClick` | An `NSView` |
 
 A layer is cheap, but it gets no events. A view is part of the responder chain, so AppKit finds it on a click, moves the focus to it, and shows it to VoiceOver.
@@ -87,6 +88,16 @@ To start a different list at its own position, give the component that contains 
 One Core Text framesetter measures the text and draws it, so the frame always fits.
 The layer has no animation. The default one fades the old text, and stretches it to the new frame when a line breaks.
 `Font` and `TextColor` are `Local` values. A `Text` reads them when the reconciler applies it, because the modifier is on the right of the `Text` call.
+
+## Text input
+
+The native views do the edit work: the cursor, the selection, the input methods, the spell check, and Undo. Their border, background, and focus ring are off.
+
+A `State` holds the text. A key press writes the `State`, and the next update compares it with the text in the view.
+An equal text changes nothing, so the cursor stays. A different one, for example after `draft = ""`, replaces the text, and Undo can bring the old one back.
+Each input is its own component. A key press thus runs only the components that read the `State`.
+
+If the same input gets another `State`, it starts a new Undo history. Give it a key if it must also start with a new scroll position.
 
 ## Source files of an app
 
