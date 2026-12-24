@@ -1,5 +1,6 @@
 #pragma once
 
+#include "compose/appkit/accessibility.hpp" // IWYU pragma: export
 #include "compose/appkit/controls.hpp"   // IWYU pragma: export
 #include "compose/appkit/effects.hpp"    // IWYU pragma: export
 #include "compose/appkit/input.hpp"      // IWYU pragma: export

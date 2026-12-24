@@ -1,5 +1,6 @@
 #include "input.hpp"
 
+#include "accessibility.hpp"
 #include "locals.hpp"
 #include "text.hpp"
 
@@ -34,6 +35,12 @@
 /// True for an OnKey of the app, and false for the keys of a control.
 - (BOOL)takesClicks {
     return _element != nullptr && _element->enabled && !_element->control;
+}
+
+/// In a menu, VoiceOver follows the highlight.
+- (id)accessibilityFocusedUIElement {
+    id const item = _element != nullptr ? compose::appkit::highlighted_item(*_element) : nil;
+    return item != nil ? item : [super accessibilityFocusedUIElement];
 }
 
 - (void)drawFocusRingMask {

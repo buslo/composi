@@ -1,6 +1,4 @@
 // Toggle, Slider, Stepper, Picker, ProgressView, and Spinner, from our own elements only.
-// TODO(accessibility): VoiceOver reads a Toggle as a button without its state, a Stepper and a Picker as plain buttons,
-// and a Slider, a ProgressView, and a Spinner not at all. They need a role and a value.
 // TODO: the controls do not animate a change of their value.
 #include "component.hpp"
 #include "drawn_controls.hpp"
@@ -16,6 +14,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <format>
 #include <functional>
 #include <memory>
 #include <numbers>
@@ -122,6 +121,8 @@ double allowed(double value, SliderOptions const &options) {
     return std::max(options.min, std::min(value, options.max));
 }
 
+std::string percent(double fraction) { return std::format("{:.0f} %", fraction * 100); }
+
 /// Returns 1 for the keys that go up, -1 for the ones that go down, and 0 for the others.
 int direction(KeyPress const &press) {
     return press.key == kRightKey || press.key == kUpKey ? 1 : press.key == kLeftKey || press.key == kDownKey ? -1
@@ -137,9 +138,9 @@ Chain segments(std::vector<std::string> const &labels, std::optional<std::size_t
                 if (on) {
                     Fill(RoundedRectangle{6}, accent_color());
                 }
-            }} | OnClick{[=] { select(i); }};
+            }} | OnClick{[=] { select(i); }} | Accessibility{.role = Role::RadioButton, .selected = on};
         }
-    }) | Background{[] { Fill(RoundedRectangle{6}, kButtonGray); }};
+    }) | Background{[] { Fill(RoundedRectangle{6}, kButtonGray); }} | Accessibility{.role = Role::Group};
     return control_keys(std::move(row), KeyFocus::Inside, [=](KeyPress const &press) {
         int const step = press.key == kRightKey ? 1 : press.key == kLeftKey ? -1 : 0;
         if (step == 0 || labels.empty()) {
@@ -180,7 +181,8 @@ Chain Toggle(State<bool> on) {
             Fill(Capsule{}, is_on ? accent_color() : kLineGray);
             Fill(Circle{}, kWhite, Border{{0, 0, 0, 0.1}}) | Frame{18, 18} | Padding{2, 0};
         }) | Frame{38, 22}
-           | OnClick{[=] { on = !*on; }};
+           | OnClick{[=] { on = !*on; }}
+           | Accessibility{.role = Role::Toggle, .selected = is_on};
     });
 }
 
@@ -192,13 +194,14 @@ Chain Slider(State<double> value, SliderOptions options) {
             double const space = std::max(1.0, drag.size.width - kKnob);
             value = allowed(options.min + std::clamp((drag.at.x - kKnob / 2) / space, 0.0, 1.0) * range, options);
         }} | Opacity{is_disabled.current() ? 0.4 : 1};
+        auto const change = [=](int steps) { value = allowed(*value + steps * options.step.value_or(range / 20), options); };
         control_keys(std::move(slider), KeyFocus::Control, [=](KeyPress const &press) {
             int const steps = direction(press);
             if (steps != 0) {
-                value = allowed(*value + steps * options.step.value_or(range / 20), options);
+                change(steps);
             }
             return steps != 0;
-        });
+        }) | Accessibility{.role = Role::Slider, .value = options.step ? std::format("{:g}", *value) : percent(fraction), .on_step = change};
     });
 }
 
@@ -219,11 +222,13 @@ Chain Stepper(State<double> value, StepperOptions options) {
                 change(steps);
             }
             return steps != 0;
-        });
+        }) | Accessibility{.role = Role::Stepper, .value = std::format("{:g}", now), .on_step = change};
     });
 }
 
-Chain ProgressView(std::optional<double> fraction) { return Chain{std::make_shared<BarNode>(fraction)} | Clip{Capsule{}}; }
+Chain ProgressView(std::optional<double> fraction) {
+    return Chain{std::make_shared<BarNode>(fraction)} | Clip{Capsule{}} | Accessibility{.role = Role::Progress, .value = fraction ? percent(std::clamp(*fraction, 0.0, 1.0)) : ""};
+}
 
 Chain Spinner(SpinnerSize size) {
     double const side = size == SpinnerSize::Small ? 16 : 32;
@@ -231,7 +236,7 @@ Chain Spinner(SpinnerSize size) {
         for (int i = 0; i < kSpokes; ++i) {
             Fill(spoke(i), Color{0.5, 0.5, 0.5, 0.2 + 0.8 * i / (kSpokes - 1)}); // the last spoke is the front of the turn
         }
-    }) | Frame{side, side} | Turn{kSpokes};
+    }) | Frame{side, side} | Turn{kSpokes} | Accessibility{.role = Role::Spinner};
 }
 
 Chain detail::picker(std::vector<std::string> labels, std::function<std::optional<std::size_t>()> selected, std::function<void(std::size_t)> select, PickerOptions options) {

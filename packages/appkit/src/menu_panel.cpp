@@ -1,5 +1,4 @@
 // The menus in a window. MenuBar is in menu.mm, because the system shows that one.
-// TODO(accessibility): VoiceOver reads an item as a button, and does not know the menu, the check mark, and the open state.
 #include "component.hpp"
 #include "drawn_controls.hpp"
 #include "look.hpp"
@@ -89,7 +88,16 @@ void menu_row(EntryNode const &entry, std::size_t i, bool has_checks, MenuState 
                           Fill(RoundedRectangle{5}, accent_color());
                       }
                   }} |
-                  OnClick{choose} | follow_pointer(state, i) | Disabled{!entry.can_choose()};
+                  OnClick{choose} |
+                  Accessibility{
+                      .role = Role::MenuItem,
+                      .label = entry.title,
+                      .value = entry.options.checked ? "✓" : "",
+                      .hint = entry.options.shortcut ? shortcut_label(*entry.options.shortcut) : "",
+                      .selected = lit,
+                      .expanded = entry.kind == EntryNode::Kind::SubMenu ? std::optional(*state.submenu == Index(i)) : std::nullopt,
+                  } |
+                  follow_pointer(state, i) | Disabled{!entry.can_choose()};
     if (entry.kind == EntryNode::Kind::SubMenu) {
         State<Index> const submenu = state.submenu;
         present(std::move(chain), OverlayKind::SubMenu, StateFlag(submenu, i), [=, content = entry.content] {
@@ -148,11 +156,13 @@ void menu_panel(NodeBuilder const &content, std::function<void()> const &close, 
         }};
 }
 
-/// Opens a menu on a click on a button. `face` is the content of the button.
-Chain menu_button(NodeBuilder face, NodeBuilder content) {
+/// Opens a menu on a click on a button. `face` is the content of the button, and `value` returns the choice of a Picker.
+Chain menu_button(NodeBuilder face, NodeBuilder content, std::function<std::string()> value = {}) {
     return component([=] {
         State<bool> const open{false};
-        present(button_around(Row({.spacing = 6}, face), [=] { open = true; }), OverlayKind::Menu, open, [=] { menu_panel(content, [=] { open = false; }, {}); });
+        Chain button = button_around(Row({.spacing = 6}, face), [=] { open = true; }) |
+                       Accessibility{.role = Role::MenuButton, .value = value ? value() : "", .expanded = *open};
+        present(std::move(button), OverlayKind::Menu, open, [=] { menu_panel(content, [=] { open = false; }, {}); });
     });
 }
 
@@ -190,6 +200,10 @@ Chain picker_menu(std::vector<std::string> labels, std::function<Index()> select
             for (std::size_t i = 0; i < labels.size(); ++i) {
                 MenuItem(labels[i], [=] { select(i); }, {.checked = current == Index(i)});
             }
+        },
+        [=] {
+            Index const current = selected();
+            return current && *current < labels.size() ? labels[*current] : std::string();
         });
 }
 

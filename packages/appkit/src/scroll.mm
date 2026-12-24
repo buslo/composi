@@ -1,5 +1,6 @@
 #include "scroll.hpp"
 
+#include "accessibility.hpp"
 #include "focus.hpp"
 #include "presentation.hpp"
 
@@ -9,6 +10,7 @@
 #include <vector>
 
 @interface ComposeDocumentView : NSView
+@property(nonatomic) compose::appkit::ScrollElement *element; // null after the element is gone
 @end
 
 @implementation ComposeDocumentView
@@ -19,6 +21,14 @@
 
 - (BOOL)mouseDownCanMoveWindow {
     return NO;
+}
+
+- (NSArray *)accessibilityChildren {
+    return _element != nullptr ? compose::appkit::accessibility_children(*_element, self) : @[];
+}
+
+- (id)accessibilityHitTest:(NSPoint)point {
+    return compose::appkit::accessibility_hit(self, point);
 }
 
 @end
@@ -33,6 +43,11 @@
 /// Without this, AppKit turns its smooth scroll off, because the class overrides scrollWheel:.
 + (BOOL)isCompatibleWithResponsiveScrolling {
     return YES;
+}
+
+/// The items of a menu are directly in the menu for VoiceOver.
+- (BOOL)isAccessibilityElement {
+    return !compose::appkit::OverlayElement::is_in_menu(self);
 }
 
 /// AppKit drops a scroll in the other direction. Here it goes to the scroll around this one.
@@ -77,6 +92,7 @@ std::vector<ScrollElement *> &elements() {
 ScrollElement::ScrollElement(Axis axis) : axis_(axis), view_([[ComposeScrollView alloc] initWithFrame:NSZeroRect]), document_([[ComposeDocumentView alloc] initWithFrame:NSZeroRect]) {
     view_.wantsLayer = YES;
     document_.wantsLayer = YES;
+    document_.element = this;
     view_.drawsBackground = NO;
     view_.hasVerticalScroller = axis == Axis::Vertical;
     view_.hasHorizontalScroller = axis == Axis::Horizontal;
@@ -94,8 +110,11 @@ ScrollElement::ScrollElement(Axis axis) : axis_(axis), view_([[ComposeScrollView
 
 ScrollElement::~ScrollElement() {
     std::erase(elements(), this);
+    document_.element = nullptr;
     [view_ removeFromSuperview];
 }
+
+NSView *ScrollElement::content_view() const { return document_; }
 
 bool ScrollElement::request_items() {
     bool requested = false;

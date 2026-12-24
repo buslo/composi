@@ -1,5 +1,6 @@
 #pragma once
 
+#include "accessibility.hpp"
 #include "visual.hpp"
 
 #include "compose/appkit/widgets.hpp"
@@ -11,7 +12,7 @@
 namespace compose::appkit {
 
 /// The element of Image(). The layer scales a bitmap. A vector image, such as an SVG, draws again for each new size.
-class ImageElement : public layout::Element, public Visual {
+class ImageElement : public layout::Element, public Visual, public LayerAccessibility {
 public:
     ImageElement();
     ~ImageElement() override;
@@ -20,6 +21,7 @@ public:
     void set(std::string const &file, Fit fit, std::optional<Color> color);
 
     CALayer *layer() const override { return layer_; }
+    NSAccessibilityRole native_role() const override { return NSAccessibilityImageRole; }
     void placed() override;
     void appearance_changed() override;
 

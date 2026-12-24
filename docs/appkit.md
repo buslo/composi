@@ -43,9 +43,9 @@ Each window is the root of its own layout. A `Window` inside another one is an e
 | `Scroll` | An `NSScrollView` |
 | `Toggle`, `Slider`, `Stepper`, `Picker`, `Menu` | Layers, and an `NSView` for each part with a click, a drag, or keys |
 | `DatePicker` | An `NSDatePicker` |
-| `Opacity`, `Shadow`, `Tooltip`, `Cursor`, `OnDrag`, `OnKey` | An `NSView` around the element |
+| `Opacity`, `Shadow`, `Tooltip`, `Cursor`, `OnDrag`, `OnKey`, `Accessibility` with a role | An `NSView` around the element |
 | `Popover`, `Sheet`, `Alert`, `ContextMenu` | The same, and an `NSView` in front of the window while it is open |
-| `ProgressView`, `Spinner` | A `CALayer` |
+| `ProgressView`, `Spinner` | A `CALayer` in an `NSView` for VoiceOver |
 | `TextField`, `SecureField`, `TextEditor` | An `NSTextField`, an `NSSecureTextField`, or an `NSTextView` in an `NSScrollView` |
 | An element with an event, such as `OnClick` | An `NSView` |
 
@@ -179,7 +179,6 @@ Their `.cpp` files have no AppKit code. `src/platform.hpp` has the two things th
 A `Spinner`, and a `ProgressView` without a value, also need `src/motion.hpp`. Core Animation moves their layers, so no update runs for them.
 `DatePicker` is still native, because it needs a calendar.
 
-TODO: the controls have no role and no value for VoiceOver. A `Toggle` is only a button with a name, and a `Slider`, a `ProgressView`, and a `Spinner` do not exist for it.
 TODO: the controls do not animate a change of their value.
 
 A `State` holds the value of a control, as for a text input. Each control is its own component, so a drag runs only the readers of the `State`.
@@ -227,8 +226,28 @@ The view of an overlay covers the whole window. It takes each click and each scr
 
 A new overlay takes the focus, and gives it back after it closes. Escape closes a popover or a menu. A dialog needs a button with that `Shortcut`.
 
-TODO: VoiceOver does not know that a dialog blocks the window. This comes with the accessibility modifiers.
 TODO: a panel appears and disappears without an animation.
+
+## Accessibility
+
+The controls and the texts work with VoiceOver by default. `Accessibility` gives a name to an element that has no text, or a role to your own control:
+
+```cpp
+Button([] { Image("x.svg"); }, close) | Accessibility{.label = "Close"};
+knob() | OnDrag{...} | Accessibility{.role = Role::Slider, .label = "Volume", .value = "40 %", .on_step = change};
+```
+
+Without a role, the label is a `Local`, and the text, the image, or the control inside takes it. An image without a label does not exist for VoiceOver.
+With a role, the modifier is an `NSView`, and everything inside it is one element. `Role::Group` keeps the elements inside it.
+
+AppKit finds only views, and a `Text` is a layer. The window, a `Scroll`, an overlay, and a group thus list their content themselves.
+`accessibility_children()` walks the elements for that, and an object stands for each text and each image. The walk runs only when VoiceOver asks.
+
+An open overlay hides the content behind it from VoiceOver. In a menu, the keyboard focus stays on the menu, and VoiceOver follows the highlight.
+
+AppKit gives VoiceOver the cell of a native field, and not its view. `name_native_view()` thus sets the label of both.
+
+TODO: VoiceOver reaches only the rows that a `LazyColumn` or a `LazyRow` created. The user must scroll to get the next ones.
 
 ## Pointer and keys
 

@@ -1,5 +1,6 @@
 #include "compose/appkit/widgets.hpp"
 
+#include "accessibility.hpp"
 #include "click.hpp"
 #include "clip.hpp"
 #include "drag_box.hpp"
@@ -57,14 +58,22 @@ struct ImageNode : LayoutNode {
     Fit fit;
     ImageNode(std::string f, Fit how) : file(std::move(f)), fit(how) {}
     std::unique_ptr<Element> make_element() const override { return std::make_unique<ImageElement>(); }
-    void update(Element &element) const override { static_cast<ImageElement &>(element).set(file, fit, current_color()); }
+    void update(Element &element) const override {
+        auto &image = static_cast<ImageElement &>(element);
+        image.label = accessibility_label.current();
+        image.set(file, fit, current_color());
+    }
 };
 
 struct TextNode : LayoutNode {
     std::string text;
     explicit TextNode(std::string t) : text(std::move(t)) {}
     std::unique_ptr<Element> make_element() const override { return std::make_unique<TextElement>(); }
-    void update(Element &element) const override { static_cast<TextElement &>(element).set(text, current_style(), max_lines.current()); }
+    void update(Element &element) const override {
+        auto &label = static_cast<TextElement &>(element);
+        label.label = accessibility_label.current();
+        label.set(text, current_style(), max_lines.current());
+    }
 };
 
 template <bool secure>
@@ -77,7 +86,7 @@ struct TextFieldNode : LayoutNode {
     void update(Element &element) const override {
         auto &field = static_cast<TextFieldElement &>(element);
         field.set_style(options.placeholder, current_style(), align_right.current());
-        field.view().accessibilityLabel = control_label.current().empty() ? nil : native_string(control_label.current());
+        name_native_view(field.view());
         field.set_enabled(!is_disabled.current());
         field.set(state, text, options.on_submit);
     }
@@ -93,6 +102,7 @@ struct TextEditorNode : LayoutNode {
         auto &editor = static_cast<TextEditorElement &>(element);
         editor.max_lines = options.max_lines;
         editor.set_style(options.placeholder, current_style());
+        name_native_view(editor.text_view());
         editor.set_enabled(!is_disabled.current());
         editor.set(state, text, options.on_submit);
     }
@@ -110,7 +120,9 @@ struct ClickNode : WrapperNode {
     std::unique_ptr<Element> make_element() const override { return std::make_unique<ClickElement>(); }
     void update(Element &element) const override {
         auto &click = static_cast<ClickElement &>(element);
-        click.label = control_label.current();
+        click.label = accessibility_label.current();
+        click.title = control_label.current();
+        click.hint = accessibility_hint.current();
         click.set(action, !is_disabled.current());
     }
 };
@@ -219,7 +231,9 @@ Chain operator|(Chain chain, Foreground style) { return wrap_locals(std::move(ch
 Chain operator|(Chain chain, MaxLines limit) { return wrap_locals(std::move(chain), {max_lines.with(limit.lines)}); }
 
 Chain operator|(Chain chain, OnClick on_click) {
-    return Chain{std::make_shared<ClickNode>(std::move(chain).release(), std::move(on_click.action))};
+    // A label from outside is for this element, and not for a button inside it.
+    Chain content = wrap_locals(std::move(chain), {accessibility_label.with(""), accessibility_hint.with("")});
+    return Chain{std::make_shared<ClickNode>(std::move(content).release(), std::move(on_click.action))};
 }
 
 Chain operator|(Chain chain, Clip clip) { return Chain{std::make_shared<ClipNode>(std::move(chain).release(), std::move(clip.shape))}; }

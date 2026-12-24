@@ -10,6 +10,8 @@
 #include <optional>
 #include <vector>
 
+@class ComposeDocumentView;
+
 namespace compose::appkit {
 
 /// The element of Scroll: an NSScrollView, and a document view with the content in it.
@@ -21,7 +23,7 @@ public:
     Align start = Align::Start;
 
     NSView *view() const override { return view_; }
-    NSView *content_view() const override { return document_; }
+    NSView *content_view() const override;
     CALayer *layer() const override { return view_.layer; }
     NSView *scroll_view() const override { return view_; }
     bool accepts_insets() const override { return axis_ == Axis::Vertical; }
@@ -56,7 +58,7 @@ private:
 
     Axis axis_;
     NSScrollView *view_;
-    NSView *document_;
+    ComposeDocumentView *document_;
     Size viewport_;          // the size of the visible part
     Size content_;           // the size of the document view
     Insets placed_insets_;   // the insets of the native view

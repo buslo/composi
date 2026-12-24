@@ -1,5 +1,6 @@
 #pragma once
 
+#include "accessibility.hpp"
 #include "visual.hpp"
 
 #include "compose/appkit/widgets.hpp"
@@ -28,21 +29,22 @@ NSColor *native_color(TextStyle const &style);
 NSString *native_string(std::string const &text);
 
 /// Measures and draws with the same Core Text data, so the frame always fits the text.
-class TextElement : public layout::Element, public Visual {
+class TextElement : public layout::Element, public Visual, public LayerAccessibility {
 public:
     TextElement();
     ~TextElement() override;
 
     void set(std::string const &text, TextStyle const &style, int max_lines);
-    std::string const &text() const { return text_; }
 
-    /// False for a text that only takes space.
-    bool is_visible() const { return !style_ || !style_->color || style_->color->alpha > 0; }
+    NSAccessibilityRole native_role() const override { return NSAccessibilityStaticTextRole; }
 
     CALayer *layer() const override;
     void appearance_changed() override;
 
 protected:
+    /// Empty for a text that only takes space.
+    std::string own_text() const override { return !style_ || !style_->color || style_->color->alpha > 0 ? text_ : ""; }
+
     Size pick_size(Proposal proposal) override;
 
 private:

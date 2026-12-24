@@ -57,9 +57,10 @@ TEST(Toggle, TheStateAndTheKnobAreTheSame) {
 TEST(Toggle, GoesToTheRightEdgeOnlyInASection) {
     State on{false};
     Fixture plain([=] { Toggle("a", on) | kWindow; });
-    EXPECT_LT(NSMaxX(button(plain.root()).frame), 100);
+    auto const right = [](Fixture &f) { return NSMaxX([f.root() convertRect:button(f.root()).bounds fromView:button(f.root())]); };
+    EXPECT_LT(right(plain), 100);
     Fixture f([=] { Section([=] { Toggle("a", on); }); });
-    EXPECT_NEAR(NSMaxX(button(f.root()).frame), 200 - 12, 1);
+    EXPECT_NEAR(right(f), 200 - 12, 1);
 }
 
 namespace {
@@ -119,7 +120,7 @@ TEST(Slider, DoesNotTakeTheFocusOnAClick) {
 TEST(ProgressView, ShowsAFractionOrMoves) {
     State<std::optional<double>> done{0.25};
     Fixture f([=] { ProgressView(*done); });
-    auto const filled = [&] { return f.root().layer.sublayers[0].sublayers[1]; };
+    auto const filled = [&] { return f.root().subviews[0].layer.sublayers[0].sublayers[1]; };
     EXPECT_EQ(filled().superlayer.frame.size.width, 200);
     EXPECT_EQ(filled().frame.size.width, 50);
     EXPECT_EQ(filled().animationKeys.count, 0u);
@@ -143,7 +144,7 @@ TEST(ProgressView, ShowsAFractionOrMoves) {
 TEST(Spinner, HasTwoSizesAndTurns) {
     State size{SpinnerSize::Small};
     Fixture f([=] { Spinner(*size); });
-    auto const wheel = [&] { return f.root().layer.sublayers[0]; };
+    auto const wheel = [&] { return f.root().subviews[0].layer.sublayers[0]; };
     EXPECT_EQ(wheel().frame.size.width, 16);
     EXPECT_EQ(wheel().sublayers.count, 8u);
     auto *animation = static_cast<CAKeyframeAnimation *>([wheel() animationForKey:@"motion"]);

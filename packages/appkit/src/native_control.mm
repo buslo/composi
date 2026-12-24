@@ -26,7 +26,6 @@ namespace compose::appkit {
 /// The frame of a native control can be larger than the part that the user sees.
 void NativeControlElement::placed() { view().frame = [view() frameForAlignmentRect:view().frame]; }
 
-void NativeControlElement::set_label(std::string const &label) const { view().accessibilityLabel = label.empty() ? nil : native_string(label); }
 
 layout::Size NativeControlElement::pick_size(layout::Proposal proposal) {
     NSSize const size = view().intrinsicContentSize;

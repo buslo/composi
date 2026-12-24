@@ -1,5 +1,6 @@
 #include "compose/appkit/controls.hpp"
 
+#include "accessibility.hpp"
 #include "component.hpp"
 #include "locals.hpp"
 #include "look.hpp"
@@ -29,7 +30,7 @@ constexpr Color kLink{0.2, 0.5, 0.95};
 
 /// Sets what each control takes from the elements around it.
 void set_surroundings(NativeControlElement const &control) {
-    control.set_label(control_label.current());
+    name_native_view(control.view());
     control.set_enabled(!is_disabled.current());
 }
 
@@ -72,7 +73,7 @@ Chain Link(std::string label, std::string url) {
             NSLog(@"compose: not a URL: %s", url.c_str());
         }
     };
-    return Text(std::move(label)) | Foreground{kLink} | OnClick{open} | Cursor{CursorShape::Hand};
+    return Text(std::move(label)) | Foreground{kLink} | OnClick{open} | Accessibility{.role = Role::Link} | Cursor{CursorShape::Hand};
 }
 
 Chain Divider(Axis axis) {

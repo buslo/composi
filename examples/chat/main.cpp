@@ -361,7 +361,8 @@ Component const user_panel([] {
              }}
            | OnClick{[=] {
                  muted = !*muted;
-             }};
+             }}
+           | Accessibility{.role = Role::Toggle, .label = "Mute", .selected = *muted};
     }) | Padding{8}
        | Background{background::panel};
 });
@@ -499,7 +500,8 @@ Component const composer([](ChannelPtr channel, State<bool> focused) {
            | OnClick{[=] {
                  channel->draft = *channel->draft + "🙂";
                  focused = true;
-             }};
+             }}
+           | Accessibility{.label = "Add a smile"};
         TextEditor(channel->draft, {.placeholder = "Message #" + channel->name, .on_submit = send, .max_lines = 8})
            | Font{.size = 14}
            | Focused{focused};

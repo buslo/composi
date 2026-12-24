@@ -1,5 +1,6 @@
 #include "click.hpp"
 
+#include "accessibility.hpp"
 #include "text.hpp"
 
 #include <functional>
@@ -10,20 +11,6 @@
 @property(nonatomic) compose::appkit::ClickElement *element; // null after the element is gone
 @property(nonatomic) BOOL enabled;
 @end
-
-namespace {
-
-/// Joins the texts below an element, for VoiceOver.
-void append_text(compose::layout::Element const &element, std::string &label) {
-    if (auto const *text = dynamic_cast<compose::appkit::TextElement const *>(&element); text != nullptr && text->is_visible()) {
-        label += (label.empty() ? "" : " ") + text->text();
-    }
-    for (auto const *child : element.children()) {
-        append_text(*child, label);
-    }
-}
-
-} // namespace
 
 @implementation ComposeClickView {
     BOOL _pressed;
@@ -104,8 +91,9 @@ void append_text(compose::layout::Element const &element, std::string &label) {
     return self.bounds;
 }
 
+/// With an Accessibility around it, that one is the element.
 - (BOOL)isAccessibilityElement {
-    return YES;
+    return !compose::appkit::is_in_role(self);
 }
 
 - (BOOL)isAccessibilityEnabled {
@@ -117,12 +105,24 @@ void append_text(compose::layout::Element const &element, std::string &label) {
 }
 
 - (NSString *)accessibilityLabel {
-    std::string label;
-    if (_element != nullptr) {
-        append_text(*_element, label);
-        label = label.empty() ? _element->label : label;
+    if (_element == nullptr) {
+        return @"";
     }
-    return @(label.c_str());
+    std::string const text = _element->label.empty() ? compose::appkit::accessibility_text(*_element) : _element->label;
+    return compose::appkit::native_string(text.empty() ? _element->title : text);
+}
+
+- (NSString *)accessibilityHelp {
+    return _element != nullptr && !_element->hint.empty() ? compose::appkit::native_string(_element->hint) : nil;
+}
+
+/// The label has the texts already.
+- (NSArray *)accessibilityChildren {
+    return _element != nullptr ? compose::appkit::accessibility_children(*_element, self, true) : @[];
+}
+
+- (id)accessibilityHitTest:(NSPoint)point {
+    return compose::appkit::accessibility_hit(self, point);
 }
 
 - (BOOL)accessibilityPerformPress {

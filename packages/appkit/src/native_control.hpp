@@ -21,8 +21,6 @@ public:
     NSView *focus_view() const override;
     void placed() override;
 
-    /// An empty label removes the label.
-    void set_label(std::string const &label) const;
     void set_enabled(bool enabled) const;
 
 protected:

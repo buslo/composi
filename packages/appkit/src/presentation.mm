@@ -1,5 +1,6 @@
 #include "presentation.hpp"
 
+#include "accessibility.hpp"
 #include "component.hpp"
 #include "focus.hpp"
 #include "locals.hpp"
@@ -17,7 +18,6 @@
 #include <vector>
 
 /// Takes each click, scroll, and key that the panel does not use.
-/// TODO(accessibility): VoiceOver still reaches the content behind a dialog.
 @interface ComposeOverlayView : NSView
 @property(nonatomic) compose::appkit::OverlayElement *element; // null after the element is gone
 @end
@@ -52,6 +52,35 @@
 }
 
 - (void)scrollWheel:(NSEvent *)__unused event {
+}
+
+- (BOOL)isAccessibilityElement {
+    return _element != nullptr;
+}
+
+- (BOOL)isAccessibilityModal {
+    return YES;
+}
+
+- (NSAccessibilityRole)accessibilityRole {
+    return _element != nullptr ? _element->native_role() : NSAccessibilityUnknownRole;
+}
+
+- (NSRect)accessibilityFrame {
+    if (_element == nullptr || self.window == nil) {
+        return NSZeroRect;
+    }
+    compose::layout::Rect const &panel = _element->children()[0]->frame();
+    NSRect const frame = NSMakeRect(panel.origin.x, panel.origin.y, panel.size.width, panel.size.height);
+    return [self.window convertRectToScreen:[self convertRect:frame toView:nil]];
+}
+
+- (NSArray *)accessibilityChildren {
+    return _element != nullptr ? compose::appkit::accessibility_children(*_element, self) : @[];
+}
+
+- (id)accessibilityHitTest:(NSPoint)point {
+    return compose::appkit::accessibility_hit(self, point);
 }
 
 @end
@@ -129,6 +158,14 @@ OverlayElement *OverlayElement::front(NSWindow *window) {
         }
     }
     return nullptr;
+}
+
+bool OverlayElement::is_in_menu(NSView *view) {
+    return std::ranges::any_of(elements(), [=](OverlayElement const *element) { return element->is_menu() && [view isDescendantOf:element->view_]; });
+}
+
+NSAccessibilityRole OverlayElement::native_role() const {
+    return is_menu() ? NSAccessibilityMenuRole : kind_ == OverlayKind::Popover ? NSAccessibilityPopoverRole : NSAccessibilitySheetRole;
 }
 
 bool OverlayElement::covers(NSView *view) {
@@ -262,7 +299,7 @@ struct OverlayNode : layout::LayoutNode {
         Chain panel = Box([content = content] {
             // The content is not a part of the row or of the control around the anchor.
             auto inside = std::make_shared<ComponentNode>(content.body(), content.identity());
-            inside->locals = {control_label.with(""), align_right.with(false), in_section.with(false), is_disabled.with(false)};
+            inside->locals = {control_label.with(""), align_right.with(false), in_section.with(false), is_disabled.with(false), accessibility_label.with(""), accessibility_hint.with("")};
             BuildContext::emit(std::move(inside));
         }) | Background{[=] { Fill(RoundedRectangle{radius}, material, Border{{0.5, 0.5, 0.5, 0.3}}); }} | Shadow{.color = {0, 0, 0, 0.35}, .radius = 16, .offset = {0, 6}};
         return {std::move(panel).release()};

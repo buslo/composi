@@ -285,6 +285,8 @@ void TextEditorElement::placed() {
     [view_ setFrameSize:NSMakeSize(size.width, std::max(size.height, text))];
 }
 
+NSView *TextEditorElement::text_view() const { return view_; }
+
 NSString *TextEditorElement::shown() const { return view_.string; }
 
 void TextEditorElement::show(NSString *text, bool undo) {

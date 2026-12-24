@@ -17,7 +17,10 @@ public:
     ClickElement();
     ~ClickElement() override;
 
-    std::string label; // for VoiceOver, if the element has no text
+    // For VoiceOver.
+    std::string label; // replaces the texts inside
+    std::string title; // if the element has no text
+    std::string hint;
 
     /// Without `enabled`, the element is pale and ignores a click.
     void set(std::function<void()> action, bool enabled);

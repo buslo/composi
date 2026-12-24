@@ -1,5 +1,6 @@
 #include "window.hpp"
 
+#include "accessibility.hpp"
 #include "app.hpp"
 #include "drag_box.hpp"
 #include "focus.hpp"
@@ -265,6 +266,19 @@
 
 - (void)windowWillClose:(NSNotification *)__unused notification {
     [self updateApp];
+}
+
+/// The front overlay blocks everything behind it, for VoiceOver too.
+- (NSArray *)accessibilityChildren {
+    if (_element == nullptr) {
+        return @[];
+    }
+    compose::appkit::OverlayElement const *overlay = compose::appkit::OverlayElement::front(self.window);
+    return overlay != nullptr ? @[ overlay->view() ] : compose::appkit::accessibility_children(*_element, self);
+}
+
+- (id)accessibilityHitTest:(NSPoint)point {
+    return compose::appkit::accessibility_hit(self, point);
 }
 
 - (void)updateApp {

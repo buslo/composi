@@ -73,6 +73,7 @@ public:
     std::optional<int> max_lines;
 
     void set_style(std::string const &placeholder, TextStyle const &style);
+    NSView *text_view() const;
     NSView *view() const override { return scroll_; }
     NSView *focus_view() const override;
     void set_enabled(bool enabled);

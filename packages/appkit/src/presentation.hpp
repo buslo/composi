@@ -49,6 +49,11 @@ public:
     /// True if a view is behind the front overlay of its window. It then gets no click, no key, and no hover.
     static bool covers(NSView *view);
 
+    /// True if a view is inside a menu.
+    static bool is_in_menu(NSView *view);
+
+    NSAccessibilityRole native_role() const;
+
     /// Moves the focus into each new overlay, and back to its old place after an overlay is gone.
     static void move_focus();
 
