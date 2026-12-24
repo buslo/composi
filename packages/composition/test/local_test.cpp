@@ -1,0 +1,116 @@
+#include "compose/composition/component.hpp"
+#include "compose/composition/composition.hpp"
+#include "compose/composition/local.hpp"
+#include "compose/composition/node.hpp"
+#include "compose/reactive/drain.hpp"
+#include "compose/reactive/state.hpp"
+
+#include "support/recording_applier.hpp"
+#include "support/widgets.hpp"
+
+#include <gtest/gtest.h>
+
+#include <string>
+#include <vector>
+
+using compose::Component;
+using compose::Composition;
+using compose::drain;
+using compose::Local;
+using compose::Node;
+using compose::PlatformHandle;
+using compose::Provide;
+using compose::State;
+using compose::test_support::Box;
+using compose::test_support::RecordingApplier;
+using compose::test_support::Window;
+
+namespace {
+
+Local<std::string> theme{"light"};
+Local<int> depth{0};
+
+/// Records the theme that is current at each create.
+struct ThemeApplier : RecordingApplier {
+  std::vector<std::string> themes;
+  PlatformHandle create(Node const &node, PlatformHandle parent) override {
+    themes.push_back(theme.current());
+    return RecordingApplier::create(node, parent);
+  }
+};
+
+} // namespace
+
+TEST(Local, ApplierSeesTheNearestValue) {
+  ThemeApplier ap;
+  Composition comp([] {
+    Box();
+    Provide(theme, "dark", [] {
+      Box();
+      Provide(theme, "contrast", [] { Box(); });
+      Box();
+    });
+    Box();
+  },
+                   ap);
+  comp.mount();
+  EXPECT_EQ(ap.themes, (std::vector<std::string>{"light", "dark", "contrast", "dark", "light"}));
+}
+
+TEST(Local, PassesThroughContainersAndComponents) {
+  ThemeApplier ap;
+  Component leaf([] { Box(); });
+  Composition comp([&] { Provide(theme, "dark", [&] { Window("w", [&] { leaf(); }); }); }, ap);
+  comp.mount();
+  EXPECT_EQ(ap.themes, (std::vector<std::string>{"dark", "dark"}));
+}
+
+TEST(Local, DifferentLocalsDoNotAffectEachOther) {
+  RecordingApplier ap;
+  std::string seen_theme;
+  int seen_depth = -1;
+  Composition comp([&] {
+    Provide(theme, "dark", [&] {
+      Provide(depth, 2, [&] {
+        seen_theme = theme.current();
+        seen_depth = depth.current();
+      });
+    });
+  },
+                   ap);
+  comp.mount();
+  EXPECT_EQ(seen_theme, "dark");
+  EXPECT_EQ(seen_depth, 2);
+}
+
+// The drain runs the inner component alone, so its values must come from the Instance.
+TEST(Local, StaysWhenOnlyTheInnerComponentRunsAgain) {
+  ThemeApplier ap;
+  State<bool> show{false};
+  Component inner([&] {
+    if (*show) {
+      Box();
+    }
+  });
+  Composition comp([&] { Provide(theme, "dark", [&] { inner(); }); }, ap);
+  comp.mount();
+  ASSERT_TRUE(ap.themes.empty());
+
+  show = true;
+  drain();
+  EXPECT_EQ(ap.themes, (std::vector<std::string>{"dark"}));
+}
+
+TEST(Local, NewValueReachesTheComponentsBelow) {
+  RecordingApplier ap;
+  State<std::string> value{"dark"};
+  std::vector<std::string> seen;
+  Component inner([&] { seen.push_back(theme.current()); });
+  Composition comp([&] { Provide(theme, *value, [&] { inner(); }); }, ap);
+  comp.mount();
+
+  value = "contrast";
+  drain();
+  EXPECT_EQ(seen, (std::vector<std::string>{"dark", "contrast"}));
+  EXPECT_EQ(theme.current(), "light");
+}

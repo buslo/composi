@@ -1,0 +1,59 @@
+# compose-cpp
+
+A C++23 library for user interfaces. Components are functions, state is a value with a handle, and children are plain calls in a lambda.
+
+```cpp
+Component const counter([] {
+  State count{0};
+
+  Row([=] {
+    Button("-", [=] { count -= 1; });
+    Text(std::to_string(*count));
+    Button("+", [=] { count += 1; });
+  });
+});
+```
+
+The library has no widgets of its own. [The terminal example](examples/terminal) supplies `Row`, `Text`, and `Button` through an `Applier`. Run it with `pnpm example`.
+
+This is a monorepo. pnpm runs the scripts. CMake and Ninja build the code.
+
+## Three rules
+
+1. Capture with `[=]`. The content of a container runs after the component body returns.
+2. Use `Keyed()` for a component in a loop.
+3. Give each parameter that an effect captures as a key: `Effect(id, [=] { ... })`.
+
+## Packages
+
+| Package | CMake target | Content |
+| --- | --- | --- |
+| [`@compose/reactive`](packages/reactive) | `compose::reactive` | `State`, `Derived`, `remember`, `Effect`, `post`, and the drain. See [the design](docs/reactive.md) |
+| [`@compose/composition`](packages/composition) | `compose::composition` | `Component`, `Local`, `effect`, the reconciler, and the `Applier` interface. See [the design](docs/composition.md) |
+
+`composition` links `reactive`.
+
+## Commands
+
+You need CMake 3.25 or later, Ninja, pnpm, and a C++23 compiler. The first configure downloads GoogleTest.
+
+| Command | Result |
+| --- | --- |
+| `pnpm build` | Build all packages in debug mode |
+| `pnpm test` | Build, then run all tests |
+| `pnpm example` | Build and run the terminal example |
+| `pnpm test:release` | Run all tests in release mode |
+| `pnpm test:asan` | Run all tests with AddressSanitizer and UBSan |
+| `pnpm test:tsan` | Run all tests with ThreadSanitizer |
+| `pnpm --filter @compose/reactive test` | Run the tests of one package |
+
+## Add a package
+
+1. Create `packages/<name>` with `include/compose/<name>/`, `src/`, and `test/`.
+2. Add a `CMakeLists.txt` with `compose_add_package(<name> DEPS compose::<dependency>)`.
+3. Copy a `package.json` from another package, and change the name in it.
+4. Add the directory to the root `CMakeLists.txt`, after its dependencies.
+
+## Source
+
+The code comes from `package/core` in the `snowowl` repository, at commit `a827fca2`. This repository removed the game thread and the worker pool.

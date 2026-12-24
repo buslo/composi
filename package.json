@@ -1,0 +1,20 @@
+{
+  "name": "compose-cpp",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "configure": "cmake --preset debug",
+    "build": "cmake --preset debug && cmake --build --preset debug",
+    "build:release": "cmake --preset release && cmake --build --preset release",
+    "test": "pnpm run build && ctest --preset debug",
+    "test:release": "pnpm run build:release && ctest --preset release",
+    "test:asan": "cmake --preset asan && cmake --build --preset asan && ctest --preset asan",
+    "test:tsan": "cmake --preset tsan && cmake --build --preset tsan && ctest --preset tsan",
+    "clean": "cmake -E rm -rf build",
+    "example": "pnpm run build && ./build/debug/examples/terminal/compose_example_terminal"
+  }
+}

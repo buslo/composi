@@ -1,0 +1,12 @@
+{
+  "name": "@compose/composition",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "pnpm -w run configure && cmake --build ../../build/debug --target compose_composition",
+    "test": "pnpm -w run configure && cmake --build ../../build/debug --target compose_composition_tests && ctest --test-dir ../../build/debug -L '^composition$' --output-on-failure --no-tests=error"
+  },
+  "dependencies": {
+    "@compose/reactive": "workspace:*"
+  }
+}

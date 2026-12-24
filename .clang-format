@@ -1,0 +1,29 @@
+# clangd reads this automatically (Zed + VSCode format through clangd).
+BasedOnStyle: LLVM
+
+# References/pointers hug the name: `int const *pointer`, `Object &ref`.
+PointerAlignment: Right
+ReferenceAlignment: Right
+
+# Space after a C-style cast: `(int) x`, `(__bridge NSWindow *) target`.
+SpaceAfterCStyleCast: true
+
+# if/for/while always get braces, even single-statement bodies.
+InsertBraces: true
+
+# Break BEFORE the operator so `|` leads the line when a chain is wrapped:
+#   Window(...)
+#       | WindowSize(...)
+#       | WindowPosition(...)
+BreakBeforeBinaryOperators: NonAssignment
+ContinuationIndentWidth: 2
+
+# ColumnLimit 0 disables width-based reflow: clang-format PRESERVES the manual
+# line breaks in the source. This is the only way to keep one pipe per line —
+# clang-format has no option to force a break per binary operator. Trade-off:
+# nothing auto-wraps; long lines are managed by hand.
+ColumnLimit: 0
+
+# Attached braces with a space before: `if (x) {`.
+BreakBeforeBraces: Attach
+SpaceBeforeParens: ControlStatements

@@ -1,0 +1,5 @@
+packages:
+  - packages/*
+
+# All packages share one CMake build tree, so package scripts must not run at the same time.
+workspaceConcurrency: 1
