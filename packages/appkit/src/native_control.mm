@@ -72,27 +72,4 @@ void DatePickerElement::set(State<Date> const &state, Date value, DatePickerOpti
     }
 }
 
-ProgressElement::ProgressElement(NSProgressIndicatorStyle style) {
-    view_.wantsLayer = YES;
-    view_.style = style;
-    view_.minValue = 0;
-    view_.maxValue = 1;
-}
-
-ProgressElement::~ProgressElement() {
-    [view_ stopAnimation:nil];
-    [view_ removeFromSuperview];
-}
-
-void ProgressElement::set(std::optional<double> fraction, NSControlSize size) {
-    view_.controlSize = size;
-    view_.indeterminate = !fraction.has_value();
-    if (fraction) {
-        [view_ stopAnimation:nil];
-        view_.doubleValue = *fraction;
-    } else {
-        [view_ startAnimation:nil];
-    }
-}
-
 } // namespace compose::appkit

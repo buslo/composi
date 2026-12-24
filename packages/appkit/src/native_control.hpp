@@ -52,19 +52,4 @@ private:
     NSDatePicker *view_ = [[NSDatePicker alloc] initWithFrame:NSZeroRect];
 };
 
-/// The element of ProgressView() and of Spinner().
-class ProgressElement : public NativeControlElement {
-public:
-    explicit ProgressElement(NSProgressIndicatorStyle style);
-    ~ProgressElement() override;
-
-    /// Without a fraction, the indicator moves all the time.
-    void set(std::optional<double> fraction, NSControlSize size);
-
-    NSView *view() const override { return view_; }
-
-private:
-    NSProgressIndicator *view_ = [[NSProgressIndicator alloc] initWithFrame:NSZeroRect];
-};
-
 } // namespace compose::appkit

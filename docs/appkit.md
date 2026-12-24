@@ -45,7 +45,7 @@ Each window is the root of its own layout. A `Window` inside another one is an e
 | `DatePicker` | An `NSDatePicker` |
 | `Opacity`, `Shadow`, `Tooltip`, `Cursor`, `OnDrag`, `OnKey` | An `NSView` around the element |
 | `Popover`, `Sheet`, `Alert`, `ContextMenu` | The same, and an `NSView` in front of the window while it is open |
-| `ProgressView`, `Spinner` | An `NSProgressIndicator` |
+| `ProgressView`, `Spinner` | A `CALayer` |
 | `TextField`, `SecureField`, `TextEditor` | An `NSTextField`, an `NSSecureTextField`, or an `NSTextView` in an `NSScrollView` |
 | An element with an event, such as `OnClick` | An `NSView` |
 
@@ -174,12 +174,13 @@ If the same input gets another `State`, it starts a new Undo history. Give it a 
 
 ## Controls and forms
 
-`Toggle`, `Slider`, `Stepper`, `Picker`, and `Menu` use only our own elements, so another platform can show the same ones.
+`Toggle`, `Slider`, `Stepper`, `Picker`, `Menu`, `ProgressView`, and `Spinner` use only our own elements, so another platform can show the same ones.
 Their `.cpp` files have no AppKit code. `src/platform.hpp` has the two things that they need from the system: the accent color, and the symbols of the keys.
-`DatePicker`, `ProgressView`, and `Spinner` are still native. The first one needs a calendar, and the others need an animation.
+A `Spinner`, and a `ProgressView` without a value, also need `src/motion.hpp`. Core Animation moves their layers, so no update runs for them.
+`DatePicker` is still native, because it needs a calendar.
 
-TODO: the controls have no role and no value for VoiceOver. A `Toggle` is only a button with a name, and a `Slider` does not exist for it.
-TODO: the controls have no animation.
+TODO: the controls have no role and no value for VoiceOver. A `Toggle` is only a button with a name, and a `Slider`, a `ProgressView`, and a `Spinner` do not exist for it.
+TODO: the controls do not animate a change of their value.
 
 A `State` holds the value of a control, as for a text input. Each control is its own component, so a drag runs only the readers of the `State`.
 

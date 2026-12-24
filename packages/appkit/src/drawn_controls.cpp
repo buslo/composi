@@ -1,11 +1,12 @@
-// Toggle, Slider, Stepper, and Picker, from our own elements only.
+// Toggle, Slider, Stepper, Picker, ProgressView, and Spinner, from our own elements only.
 // TODO(accessibility): VoiceOver reads a Toggle as a button without its state, a Stepper and a Picker as plain buttons,
-// and a Slider not at all. They need a role and a value.
-// TODO: no control has an animation.
+// and a Slider, a ProgressView, and a Spinner not at all. They need a role and a value.
+// TODO: the controls do not animate a change of their value.
 #include "component.hpp"
 #include "drawn_controls.hpp"
 #include "locals.hpp"
 #include "look.hpp"
+#include "motion.hpp"
 #include "platform.hpp"
 
 #include "compose/appkit/widgets.hpp"
@@ -17,6 +18,7 @@
 #include <cstddef>
 #include <functional>
 #include <memory>
+#include <numbers>
 #include <optional>
 #include <string>
 #include <utility>
@@ -27,6 +29,8 @@ namespace {
 
 constexpr double kKnob = 18;
 constexpr double kTrack = 4;
+constexpr double kBar = 6;
+constexpr int kSpokes = 8;
 
 /// Places the three children of a slider: the track, its filled part, and the knob.
 class SliderElement : public Element {
@@ -57,6 +61,58 @@ struct SliderNode : LayoutNode {
     std::unique_ptr<Element> make_element() const override { return std::make_unique<SliderElement>(); }
     void update(Element &element) const override { static_cast<SliderElement &>(element).fraction = fraction; }
 };
+
+/// Places the two children of a progress bar: the track, and its filled part.
+class BarElement : public Element {
+public:
+    double fraction = 0;
+
+protected:
+    Size pick_size(Proposal proposal) override { return {proposal.width.value_or(160), kBar}; }
+    void place_children(Proposal, Size size) override {
+        children()[0]->place({}, size);
+        children()[1]->place({}, Size{size.width * fraction, size.height});
+    }
+};
+
+struct BarNode : LayoutNode {
+    std::optional<double> fraction;
+    explicit BarNode(std::optional<double> f) : fraction(f) {}
+    NodeList build_content() const override {
+        return collect_nodes([this] {
+            Fill(Rectangle{}, kLineGray);
+            Chain filled = Fill(Capsule{}, accent_color());
+            if (!fraction) {
+                std::move(filled) | Slide{};
+            }
+        });
+    }
+    std::unique_ptr<Element> make_element() const override { return std::make_unique<BarElement>(); }
+    void update(Element &element) const override {
+        static_cast<BarElement &>(element).fraction = fraction ? std::clamp(*fraction, 0.0, 1.0) : 0.4; // the length of the part that moves
+    }
+};
+
+/// One spoke of a spinner: a line with round ends, from near the center to the edge.
+Path spoke(int index) {
+    return {[=](Outline &line, Size size) {
+        double const angle = 2 * std::numbers::pi * index / kSpokes;
+        double const half = size.width / 20; // of the thickness
+        double const start = size.width * 0.27;
+        double const end = size.width / 2 - half;
+        double const curve = half * 4 / 3; // makes the ends round
+        auto const at = [=](double along, double across) {
+            return Point{size.width / 2 + along * std::cos(angle) - across * std::sin(angle),
+                         size.height / 2 + along * std::sin(angle) + across * std::cos(angle)};
+        };
+        line.move_to(at(start, -half))
+            .line_to(at(end, -half))
+            .curve_to(at(end + curve, -half), at(end + curve, half), at(end, half))
+            .line_to(at(start, half))
+            .curve_to(at(start - curve, half), at(start - curve, -half), at(start, -half))
+            .close();
+    }};
+}
 
 /// The nearest value that the options allow.
 double allowed(double value, SliderOptions const &options) {
@@ -165,6 +221,17 @@ Chain Stepper(State<double> value, StepperOptions options) {
             return steps != 0;
         });
     });
+}
+
+Chain ProgressView(std::optional<double> fraction) { return Chain{std::make_shared<BarNode>(fraction)} | Clip{Capsule{}}; }
+
+Chain Spinner(SpinnerSize size) {
+    double const side = size == SpinnerSize::Small ? 16 : 32;
+    return Box([] {
+        for (int i = 0; i < kSpokes; ++i) {
+            Fill(spoke(i), Color{0.5, 0.5, 0.5, 0.2 + 0.8 * i / (kSpokes - 1)}); // the last spoke is the front of the turn
+        }
+    }) | Frame{side, side} | Turn{kSpokes};
 }
 
 Chain detail::picker(std::vector<std::string> labels, std::function<std::optional<std::size_t>()> selected, std::function<void(std::size_t)> select, PickerOptions options) {

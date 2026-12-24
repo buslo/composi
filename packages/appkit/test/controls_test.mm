@@ -13,9 +13,6 @@
 namespace compose::appkit {
 namespace {
 
-/// The part of a control that the user sees, in the window.
-NSRect visible(NSView *view) { return [view alignmentRectForFrame:view.frame]; }
-
 /// Runs the action of a control, as after a change of the user.
 void send(NSControl *control) { [control sendAction:control.action to:control.target]; }
 
@@ -120,24 +117,42 @@ TEST(Slider, DoesNotTakeTheFocusOnAClick) {
 }
 
 TEST(ProgressView, ShowsAFractionOrMoves) {
-    State<std::optional<double>> done{std::nullopt};
+    State<std::optional<double>> done{0.25};
     Fixture f([=] { ProgressView(*done); });
-    NSProgressIndicator *bar = find<NSProgressIndicator>(f.root());
-    EXPECT_TRUE(bar.indeterminate);
-    EXPECT_NEAR(visible(bar).size.width, 200, 1);
-    done = 0.25;
+    auto const filled = [&] { return f.root().layer.sublayers[0].sublayers[1]; };
+    EXPECT_EQ(filled().superlayer.frame.size.width, 200);
+    EXPECT_EQ(filled().frame.size.width, 50);
+    EXPECT_EQ(filled().animationKeys.count, 0u);
+    done = 7;
     f.app.update();
-    EXPECT_FALSE(bar.indeterminate);
-    EXPECT_EQ(bar.doubleValue, 0.25);
+    EXPECT_EQ(filled().frame.size.width, 200);
+
+    done = std::nullopt;
+    f.app.update();
+    auto *animation = static_cast<CABasicAnimation *>([filled() animationForKey:@"motion"]);
+    ASSERT_NE(animation, nil);
+    EXPECT_EQ([animation.fromValue doubleValue], -80); // it starts and ends outside of the bar
+    EXPECT_EQ([animation.toValue doubleValue], 200);
+    f.app.update();
+    EXPECT_EQ([filled() animationForKey:@"motion"], animation); // an update does not start it again
+    done = 0.5;
+    f.app.update();
+    EXPECT_EQ(filled().animationKeys.count, 0u);
 }
 
-TEST(Spinner, HasTwoSizes) {
-    auto const width = [](SpinnerSize size) {
-        Fixture f([=] { Spinner(size); });
-        return visible(find<NSProgressIndicator>(f.root())).size.width;
-    };
-    EXPECT_GT(width(SpinnerSize::Small), 0);
-    EXPECT_GT(width(SpinnerSize::Regular), width(SpinnerSize::Small));
+TEST(Spinner, HasTwoSizesAndTurns) {
+    State size{SpinnerSize::Small};
+    Fixture f([=] { Spinner(*size); });
+    auto const wheel = [&] { return f.root().layer.sublayers[0]; };
+    EXPECT_EQ(wheel().frame.size.width, 16);
+    EXPECT_EQ(wheel().sublayers.count, 8u);
+    auto *animation = static_cast<CAKeyframeAnimation *>([wheel() animationForKey:@"motion"]);
+    ASSERT_NE(animation, nil);
+    EXPECT_EQ(animation.values.count, 8u);
+    size = SpinnerSize::Regular;
+    f.app.update();
+    EXPECT_EQ(wheel().frame.size.width, 32);
+    EXPECT_EQ([wheel() animationForKey:@"motion"], animation); // an update does not start it again
 }
 
 TEST(LabeledContent, NamesItsControlAndAlignsItToTheRight) {

@@ -33,19 +33,6 @@ void set_surroundings(NativeControlElement const &control) {
     control.set_enabled(!is_disabled.current());
 }
 
-template <NSProgressIndicatorStyle style>
-struct ProgressNode : LayoutNode {
-    std::optional<double> fraction;
-    NSControlSize size;
-    ProgressNode(std::optional<double> f, NSControlSize s) : fraction(f), size(s) {}
-    std::unique_ptr<Element> make_element() const override { return std::make_unique<ProgressElement>(style); }
-    void update(Element &element) const override {
-        auto &progress = static_cast<ProgressElement &>(element);
-        progress.set(fraction, size);
-        progress.set_label(control_label.current());
-    }
-};
-
 struct DatePickerNode : LayoutNode {
     State<std::chrono::sys_seconds> state;
     std::chrono::sys_seconds value; // the committed value
@@ -120,12 +107,6 @@ Chain detail::labeled(std::string label, std::function<void()> control) {
 
 Chain DatePicker(State<std::chrono::sys_seconds> date, DatePickerOptions options) {
     return component([=] { BuildContext::emit(std::make_shared<DatePickerNode>(date, options)); });
-}
-
-Chain ProgressView(std::optional<double> fraction) { return Chain{std::make_shared<ProgressNode<NSProgressIndicatorStyleBar>>(fraction, NSControlSizeRegular)}; }
-
-Chain Spinner(SpinnerSize size) {
-    return Chain{std::make_shared<ProgressNode<NSProgressIndicatorStyleSpinning>>(std::nullopt, size == SpinnerSize::Small ? NSControlSizeSmall : NSControlSizeRegular)};
 }
 
 Chain LabeledContent(std::string title, NodeBuilder content) {
