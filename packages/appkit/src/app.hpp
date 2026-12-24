@@ -39,7 +39,7 @@ private:
     void update_layout();
     bool request_items();
 
-    /// Accepts a Window only at the top, and other elements only in a Window.
+    /// Accepts a Window and a MenuBar only at the top, and other elements only in a Window.
     class WindowTree : public layout::Tree {
     public:
         PlatformHandle create(Node const &node, PlatformHandle parent) override;

@@ -1,6 +1,9 @@
 #include "app.hpp"
 
 #include "focus.hpp"
+#include "input.hpp"
+#include "menu.hpp"
+#include "presentation.hpp"
 #include "scroll.hpp"
 #include "window.hpp"
 
@@ -41,7 +44,14 @@ void schedule_update() {
     });
 }
 
-NSMenu *make_menu() {
+/// An input method uses Escape for its marked text.
+bool is_escape(NSEvent *event) {
+    NSResponder *focused = event.window.firstResponder;
+    bool const marked = [focused isKindOfClass:NSTextView.class] && static_cast<NSTextView *>(focused).hasMarkedText;
+    return !marked && key_press(event) == KeyPress{.key = kEscapeKey};
+}
+
+NSMenu *make_main_menu() {
     NSMenu *app = [[NSMenu alloc] init];
     [app addItemWithTitle:@"Close Window" action:@selector(performClose:) keyEquivalent:@"w"];
     [app addItemWithTitle:@"Quit" action:@selector(terminate:) keyEquivalent:@"q"];
@@ -69,12 +79,15 @@ NSMenu *make_menu() {
 
 PlatformHandle App::WindowTree::create(Node const &node, PlatformHandle parent) {
     PlatformHandle const handle = Tree::create(node, parent);
-    bool const is_window = dynamic_cast<WindowElement *>(static_cast<layout::Element *>(handle)) != nullptr;
-    if (is_window == (parent == nullptr)) {
+    auto *element = static_cast<layout::Element *>(handle);
+    bool const is_window = dynamic_cast<WindowElement *>(element) != nullptr;
+    bool const at_top = is_window || dynamic_cast<MenuBarElement *>(element) != nullptr;
+    if (at_top == (parent == nullptr)) {
         return handle;
     }
     destroy(handle);
-    throw std::logic_error(is_window ? "compose: a Window cannot be inside another Window" : "compose: the content of run() can declare only a Window at the top");
+    throw std::logic_error(is_window ? "compose: a Window cannot be inside another Window" : at_top ? "compose: a MenuBar cannot be inside a Window"
+                                                                                                    : "compose: the content of run() can declare only a Window or a MenuBar at the top");
 }
 
 App::App(NodeBuilder content) : composition_(std::move(content), tree_) {
@@ -93,7 +106,9 @@ App *App::current() { return g_current; }
 std::vector<WindowElement *> App::windows() {
     std::vector<WindowElement *> found;
     for (layout::Element *child : tree_.root().children()) {
-        found.push_back(static_cast<WindowElement *>(child)); // WindowTree accepts nothing else here
+        if (auto *window = dynamic_cast<WindowElement *>(child)) {
+            found.push_back(window);
+        }
     }
     return found;
 }
@@ -129,6 +144,7 @@ void App::update() {
             window->show_once(next_place_);
         }
     }
+    OverlayElement::move_focus(); // before the State of a Focused, because that one wins
     FocusElement::apply_all();
     FocusElement::report_all();
     ScrollElement::request_items(); // the focus can be in another item now, and then one more update follows
@@ -160,13 +176,22 @@ int compose::appkit::run(NodeBuilder content) {
     @autoreleasepool {
         NSApplication *app = [NSApplication sharedApplication];
         app.activationPolicy = NSApplicationActivationPolicyRegular;
-        app.mainMenu = make_menu();
+        app.mainMenu = make_main_menu();
         ComposeAppDelegate *delegate = [[ComposeAppDelegate alloc] init];
         app.delegate = delegate;
         App const composition(std::move(content));
+        // Before the menus and the views, for all windows and popovers.
+        id const keys = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown handler:^NSEvent *(NSEvent *event) {
+            if (ShortcutElement::perform(event, event.window) || (is_escape(event) && OverlayElement::escape(event.window))) {
+                return nil;
+            }
+            MenuBarElement::refresh_all();
+            return event;
+        }];
         schedule_update(); // shows the windows when the loop runs
         [app activateIgnoringOtherApps:YES];
         [app run];
+        [NSEvent removeMonitor:keys];
         app.delegate = nil;
     }
     return 0;

@@ -1,6 +1,7 @@
 #include "scroll.hpp"
 
 #include "focus.hpp"
+#include "presentation.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -123,7 +124,7 @@ void ScrollElement::find_lazy(layout::Element &element, double offset) {
             lazy_.push_back({stack, offset});
             stack->connect();
         }
-    } else if (dynamic_cast<ScrollElement *>(&element) == nullptr) { // a scroll inside this one has its own visible part
+    } else if (dynamic_cast<ScrollElement *>(&element) == nullptr && dynamic_cast<OverlayElement *>(&element) == nullptr) { // these have their own visible part
         for (layout::Element *child : element.children()) {
             find_lazy(*child, offset);
         }

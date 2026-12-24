@@ -23,6 +23,9 @@ public:
     /// The view that gets the layers and the views of the children. A scroll view has its own view for them.
     virtual NSView *content_view() const { return view(); }
 
+    /// Does the same as a click, for a Shortcut. Returns false if the element has no click or is disabled.
+    virtual bool activate() { return false; }
+
     /// Runs after each layout, when the layer has its frame and its scale.
     virtual void placed() {}
 

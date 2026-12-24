@@ -4,6 +4,7 @@
 #include "drag_box.hpp"
 #include "focus.hpp"
 #include "hover.hpp"
+#include "presentation.hpp"
 #include "scroll.hpp"
 #include "visual.hpp"
 
@@ -108,7 +109,61 @@
     [self placeButtons];
 }
 
+/// Finds the next stop of Tab. An overlay keeps the focus inside it.
+- (void)selectFrom:(NSView *)view step:(NSView * (^)(NSView *) )step {
+    NSView *next = view;
+    for (int i = 0; i < 1000 && next != nil; ++i) {
+        next = step(next);
+        if (next == view) {
+            return;
+        }
+        if (next != nil && !compose::appkit::OverlayElement::covers(next)) {
+            [self makeFirstResponder:next];
+            return;
+        }
+    }
+}
+
+- (void)selectKeyViewFollowingView:(NSView *)view {
+    if (compose::appkit::OverlayElement::front(self) == nullptr) {
+        [super selectKeyViewFollowingView:view];
+        return;
+    }
+    [self selectFrom:view step:^(NSView *from) { return from.nextValidKeyView; }];
+}
+
+- (void)selectKeyViewPrecedingView:(NSView *)view {
+    if (compose::appkit::OverlayElement::front(self) == nullptr) {
+        [super selectKeyViewPrecedingView:view];
+        return;
+    }
+    [self selectFrom:view step:^(NSView *from) { return from.previousValidKeyView; }];
+}
+
+- (void)selectNextKeyView:(id)sender {
+    NSResponder *focused = compose::appkit::FocusElement::focused_view(self);
+    if (compose::appkit::OverlayElement::front(self) == nullptr || ![focused isKindOfClass:NSView.class]) {
+        [super selectNextKeyView:sender];
+        return;
+    }
+    [self selectKeyViewFollowingView:static_cast<NSView *>(focused)];
+}
+
+- (void)selectPreviousKeyView:(id)sender {
+    NSResponder *focused = compose::appkit::FocusElement::focused_view(self);
+    if (compose::appkit::OverlayElement::front(self) == nullptr || ![focused isKindOfClass:NSView.class]) {
+        [super selectPreviousKeyView:sender];
+        return;
+    }
+    [self selectKeyViewPrecedingView:static_cast<NSView *>(focused)];
+}
+
 - (BOOL)makeFirstResponder:(NSResponder *)responder {
+    // The editor of a text field comes after the field itself, so it needs no check.
+    BOOL const editor = [responder isKindOfClass:NSTextView.class] && static_cast<NSTextView *>(responder).fieldEditor;
+    if (!editor && [responder isKindOfClass:NSView.class] && compose::appkit::OverlayElement::covers(static_cast<NSView *>(responder))) {
+        return NO;
+    }
     BOOL const accepted = [super makeFirstResponder:responder];
     // An update that replaces the focused view takes its focus away. The update reports the result at its end.
     compose::appkit::App const *app = compose::appkit::App::current();
@@ -241,10 +296,16 @@ public:
     explicit Placer(double scale) : scale_(scale) {}
 
     /// `origin` is the place of `element` in `parent`. `view` is the view of that layer, or nil for a plain layer.
-    void place_all(Element const &element, Point origin, CALayer *parent, NSView *view) const {
+    /// `front` goes in front of the children. Only the root has it.
+    void place_all(Element const &element, Point origin, CALayer *parent, NSView *view, std::vector<OverlayElement *> const &front = {}) const {
         NSMutableArray<NSView *> *views = [NSMutableArray array];
         double depth = 0;
         place(element, origin, parent, views, depth);
+        for (OverlayElement const *overlay : front) {
+            [views addObject:overlay->view()];
+            overlay->view().frame = view.bounds;
+            overlay->view().layer.zPosition = depth++;
+        }
         // AppKit finds the view for a click by this order, and not by zPosition.
         if (view != nil && ![view.subviews isEqualToArray:views]) {
             view.subviews = views;
@@ -254,6 +315,9 @@ public:
 private:
     void place(Element const &element, Point origin, CALayer *parent, NSMutableArray<NSView *> *views, double &depth) const {
         for (Element *child : element.children()) {
+            if (dynamic_cast<OverlayElement const *>(child) != nullptr) {
+                continue; // the window places it in front of everything
+            }
             Rect const &frame = child->frame();
             Point const at{origin.x + frame.origin.x, origin.y + frame.origin.y};
             auto *visual = dynamic_cast<Visual *>(child);
@@ -361,7 +425,14 @@ void WindowElement::update_layout() {
     NSSize const size = view_.bounds.size;
     reset();
     place({}, layout::Size{size.width, size.height});
-    Placer(window_.backingScaleFactor).place_all(*this, {}, view_.layer, view_);
+    auto const overlays = OverlayElement::find_all(*this);
+    Placer const placer(window_.backingScaleFactor);
+    placer.place_all(*this, {}, view_.layer, view_, overlays);
+    // One after the other, because the anchor of a popover can be in the overlay before it.
+    for (OverlayElement *overlay : overlays) {
+        overlay->update_layout({size.width, size.height});
+        placer.place_all(*overlay, {}, overlay->view().layer, overlay->view());
+    }
     [window_ placeButtons];
 }
 

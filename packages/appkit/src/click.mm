@@ -4,16 +4,18 @@
 
 #include <functional>
 #include <string>
+#include <utility>
 
 @interface ComposeClickView : NSView
 @property(nonatomic) compose::appkit::ClickElement *element; // null after the element is gone
+@property(nonatomic) BOOL enabled;
 @end
 
 namespace {
 
 /// Joins the texts below an element, for VoiceOver.
 void append_text(compose::layout::Element const &element, std::string &label) {
-    if (auto const *text = dynamic_cast<compose::appkit::TextElement const *>(&element)) {
+    if (auto const *text = dynamic_cast<compose::appkit::TextElement const *>(&element); text != nullptr && text->is_visible()) {
         label += (label.empty() ? "" : " ") + text->text();
     }
     for (auto const *child : element.children()) {
@@ -33,26 +35,34 @@ void append_text(compose::layout::Element const &element, std::string &label) {
 
 - (void)click {
     if (_element != nullptr) {
-        std::function<void()> const action = _element->action; // a copy, because the action can replace the original
-        action();
+        _element->activate();
     }
+}
+
+- (void)setEnabled:(BOOL)enabled {
+    _enabled = enabled;
+    [self showPressed:_pressed && enabled];
 }
 
 - (void)showPressed:(BOOL)pressed {
     _pressed = pressed;
-    self.alphaValue = pressed ? 0.6 : 1;
+    self.alphaValue = !_enabled ? 0.4 : pressed ? 0.6 : 1;
 }
 
 - (BOOL)contains:(NSEvent *)event {
     return NSPointInRect([self convertPoint:event.locationInWindow fromView:nil], self.bounds);
 }
 
-- (void)mouseDown:(NSEvent *)__unused event {
-    [self showPressed:YES];
+- (void)mouseDown:(NSEvent *)event {
+    if ((event.modifierFlags & NSEventModifierFlagControl) != 0) {
+        [super mouseDown:event]; // for a ContextMenu around this view
+        return;
+    }
+    [self showPressed:_enabled];
 }
 
 - (void)mouseDragged:(NSEvent *)event {
-    [self showPressed:[self contains:event]];
+    [self showPressed:_enabled && [self contains:event]];
 }
 
 - (void)mouseUp:(NSEvent *)event {
@@ -78,7 +88,7 @@ void append_text(compose::layout::Element const &element, std::string &label) {
 
 /// Tab gives the focus, and a click does not, as for a system button.
 - (BOOL)acceptsFirstResponder {
-    return NSApp.currentEvent.type != NSEventTypeLeftMouseDown;
+    return _enabled && NSApp.currentEvent.type != NSEventTypeLeftMouseDown;
 }
 
 /// Tab stops at a button only if the user turned on "Keyboard navigation" in the system settings.
@@ -98,6 +108,10 @@ void append_text(compose::layout::Element const &element, std::string &label) {
     return YES;
 }
 
+- (BOOL)isAccessibilityEnabled {
+    return _enabled;
+}
+
 - (NSAccessibilityRole)accessibilityRole {
     return NSAccessibilityButtonRole;
 }
@@ -106,6 +120,7 @@ void append_text(compose::layout::Element const &element, std::string &label) {
     std::string label;
     if (_element != nullptr) {
         append_text(*_element, label);
+        label = label.empty() ? _element->label : label;
     }
     return @(label.c_str());
 }
@@ -122,11 +137,31 @@ namespace compose::appkit {
 ClickElement::ClickElement() : view_([[ComposeClickView alloc] initWithFrame:NSZeroRect]) {
     view_.wantsLayer = YES;
     view_.element = this;
+    view_.enabled = YES;
 }
 
 ClickElement::~ClickElement() {
     view_.element = nullptr;
     [view_ removeFromSuperview];
+}
+
+void ClickElement::set(std::function<void()> action, bool enabled) {
+    action_ = std::move(action);
+    enabled_ = enabled;
+    if (view_.enabled != enabled) {
+        view_.enabled = enabled;
+    }
+}
+
+bool ClickElement::activate() {
+    if (!enabled_) {
+        return false;
+    }
+    std::function<void()> const action = action_; // a copy, because the action can replace the original
+    if (action) {
+        action();
+    }
+    return true;
 }
 
 NSView *ClickElement::view() const { return view_; }

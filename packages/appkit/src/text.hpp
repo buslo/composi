@@ -36,6 +36,9 @@ public:
     void set(std::string const &text, TextStyle const &style, int max_lines);
     std::string const &text() const { return text_; }
 
+    /// False for a text that only takes space.
+    bool is_visible() const { return !style_ || !style_->color || style_->color->alpha > 0; }
+
     CALayer *layer() const override;
     void appearance_changed() override;
 

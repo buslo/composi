@@ -41,7 +41,12 @@ Each window is the root of its own layout. A `Window` inside another one is an e
 | `Clip` | A `CALayer` around its content, or an `NSView` if the content has a view |
 | `Hovered` | An `NSView` that lets the clicks through |
 | `Scroll` | An `NSScrollView` |
-| `TextField`, `TextEditor` | An `NSTextField`, or an `NSTextView` in an `NSScrollView` |
+| `Toggle`, `Slider`, `Stepper`, `Picker`, `Menu` | Layers, and an `NSView` for each part with a click, a drag, or keys |
+| `DatePicker` | An `NSDatePicker` |
+| `Opacity`, `Shadow`, `Tooltip`, `Cursor`, `OnDrag`, `OnKey` | An `NSView` around the element |
+| `Popover`, `Sheet`, `Alert`, `ContextMenu` | The same, and an `NSView` in front of the window while it is open |
+| `ProgressView`, `Spinner` | An `NSProgressIndicator` |
+| `TextField`, `SecureField`, `TextEditor` | An `NSTextField`, an `NSSecureTextField`, or an `NSTextView` in an `NSScrollView` |
 | An element with an event, such as `OnClick` | An `NSView` |
 
 A layer is cheap, but it gets no events. A view is part of the responder chain, so AppKit finds it on a click, moves the focus to it, and shows it to VoiceOver.
@@ -166,6 +171,85 @@ An equal text changes nothing, so the cursor stays. A different one, for example
 Each input is its own component. A key press thus runs only the components that read the `State`.
 
 If the same input gets another `State`, it starts a new Undo history. Give it a key if it must also start with a new scroll position.
+
+## Controls and forms
+
+`Toggle`, `Slider`, `Stepper`, `Picker`, and `Menu` use only our own elements, so another platform can show the same ones.
+Their `.cpp` files have no AppKit code. `src/platform.hpp` has the two things that they need from the system: the accent color, and the symbols of the keys.
+`DatePicker`, `ProgressView`, and `Spinner` are still native. The first one needs a calendar, and the others need an animation.
+
+TODO: the controls have no role and no value for VoiceOver. A `Toggle` is only a button with a name, and a `Slider` does not exist for it.
+TODO: the controls have no animation.
+
+A `State` holds the value of a control, as for a text input. Each control is its own component, so a drag runs only the readers of the `State`.
+
+The others are made of the layout elements, `Text`, and `Fill`:
+
+```cpp
+Form([=] {
+    Section("Sound", [=] {
+        Toggle("Microphone", microphone);
+        LabeledContent("Volume", [=] { Slider(volume, {.max = 100, .step = 5}); });
+    });
+});
+```
+
+`Local` values connect them. A `Section` tells a `Toggle` and a `Picker` to go to the right edge.
+A `LabeledContent` gives its title to the control inside it for VoiceOver, and aligns a `TextField` to the right.
+
+A `Section` draws a line between two rows. Only the layout knows the rows, because a component can declare none or many.
+`RowsElement` thus places the rows first, and then gives the places of the lines to one layer.
+
+The header and the footer of a `Section` take a text or any content: `.header = [=] { Text("Sound"); Spacer(); Button("Reset", reset); }`.
+
+`Disabled` is a `Local` too, but the outer one wins: `Disabled{false}` inside a disabled form changes nothing.
+
+A `Form` does not scroll, so it also fits into a `Scroll` with other content. `GroupBox` has no lines, and is only as large as its content.
+
+## Popovers, sheets, and alerts
+
+Each one is a modifier with a `State<bool>` that says if it is open. They are panels in the same window, and not native windows.
+They use only our own elements, so another platform can show the same ones. A panel cannot go past the edge of the window.
+
+The window is the provider, so an app declares nothing for it. The content is a child of the element in the composition, and thus has its theme and its `Font`.
+In the layout it is the root of its own tree, an `OverlayElement`. The layout and `Placer` ignore it at its element.
+`WindowElement` places the content of the window first, and then each overlay in front of it, in the order in which they opened.
+A popover needs this order, because a scroll view decides the place of its element.
+
+The view of an overlay covers the whole window. It takes each click and each scroll outside of the panel:
+
+| Behind the front overlay | Result |
+| --- | --- |
+| A click | Closes a popover or a menu. A dialog ignores it |
+| Tab, or a `Focused` with a `State` of `true` | The focus stays in the overlay |
+| `Shortcut`, `Hovered` | They do nothing |
+
+A new overlay takes the focus, and gives it back after it closes. Escape closes a popover or a menu. A dialog needs a button with that `Shortcut`.
+
+TODO: VoiceOver does not know that a dialog blocks the window. This comes with the accessibility modifiers.
+TODO: a panel appears and disappears without an animation.
+
+## Pointer and keys
+
+`OnDrag` and `OnKey` are for your own controls. AppKit sends each move to the view that got the press, so a drag continues outside of its element.
+A `Drag` counts from the corner that the element has at the press, because the drag itself can move the element.
+
+`OnKey` gets a key from the view with the focus, or from a view inside it. A key that it does not use goes to the next `OnKey` around it.
+The keys have names of our own, such as `kLeftKey`, and `src/input.mm` has the AppKit codes.
+The order is: a `Shortcut`, Escape for a popover or a menu, the view with the focus, and then the `OnKey` around it.
+
+## Menus and shortcuts
+
+A `Menu`, a `ContextMenu`, and a `Picker` open the same panel, in an overlay. The content of the menu runs as a component while the menu is open.
+A `SubMenu` opens on a click or on the right arrow key, and not on hover, because its overlay covers the first level.
+A click outside closes all levels. A click in the first level closes only the second one.
+The pointer and the arrow keys share one highlight. The pointer changes it only when it enters or leaves a row.
+
+A `MenuBar` is native, because the system owns the bar. Its content runs when the menu opens, and it needs no update.
+AppKit looks for a key only in the items that a menu already has. The app thus fills the menus before it gives them a key.
+
+A `Shortcut` clicks the element inside it. `run()` sees each key before the views and the menus do.
+A key without cmd or control stays with a text input. Only a `TextField` gives Return and Escape away, and not while an input method uses them.
 
 ## Focus
 

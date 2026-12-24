@@ -23,6 +23,12 @@ public:
     /// Writes each change of the focus to its State.
     static void report_all();
 
+    /// The view that has the focus in `window`. For a text field, that is the field and not its editor.
+    static NSResponder *focused_view(NSWindow *window);
+
+    /// The first view below `element` that Tab can reach, or nil.
+    static NSView *first_key_view(layout::Element const &element);
+
     /// True if `view`, or a view inside it, has the focus. This is cheap.
     static bool is_in(NSView *view);
 

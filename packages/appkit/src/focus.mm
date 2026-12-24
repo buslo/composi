@@ -16,15 +16,6 @@ std::vector<FocusElement *> &elements() {
     return all;
 }
 
-/// The view that has the focus in `window`. A text field gives the keys to an editor that the window owns.
-NSResponder *focused_view(NSWindow *window) {
-    NSResponder *responder = window.firstResponder;
-    if ([responder isKindOfClass:NSTextView.class] && static_cast<NSTextView *>(responder).fieldEditor) {
-        return static_cast<NSResponder *>(static_cast<NSTextView *>(responder).delegate);
-    }
-    return responder;
-}
-
 /// Returns the first view below `element` that accepts the focus and for which `test` is true, or nil.
 NSView *find_view(layout::Element const &element, bool (*test)(NSView *)) {
     if (auto const *visual = dynamic_cast<Visual const *>(&element)) {
@@ -40,9 +31,21 @@ NSView *find_view(layout::Element const &element, bool (*test)(NSView *)) {
     return nil;
 }
 
-bool has_focus(NSView *view) { return view.window != nil && focused_view(view.window) == view; }
+bool has_focus(NSView *view) { return view.window != nil && FocusElement::focused_view(view.window) == view; }
 
 } // namespace
+
+NSResponder *FocusElement::focused_view(NSWindow *window) {
+    NSResponder *responder = window.firstResponder;
+    if ([responder isKindOfClass:NSTextView.class] && static_cast<NSTextView *>(responder).fieldEditor) {
+        return static_cast<NSResponder *>(static_cast<NSTextView *>(responder).delegate);
+    }
+    return responder;
+}
+
+NSView *FocusElement::first_key_view(layout::Element const &element) {
+    return find_view(element, [](NSView *view) { return static_cast<bool>(view.canBecomeKeyView); });
+}
 
 bool FocusElement::is_in(NSView *view) {
     NSResponder *focused = focused_view(view.window);

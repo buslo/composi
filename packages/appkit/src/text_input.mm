@@ -18,25 +18,58 @@ void replace_text(NSTextView *view, NSString *text) {
     [view breakUndoCoalescing];
 }
 
-NSColor *placeholder_color(NSColor *text) { return [text colorWithAlphaComponent:text.alphaComponent * 0.45]; }
+/// Gives the cursor the color of the text. The field must have the focus.
+void color_cursor(NSTextField *field) { static_cast<NSTextView *>(field.currentEditor).insertionPointColor = field.textColor; }
+
+/// colorWithAlphaComponent: keeps the color of one appearance, so this asks again for each one.
+NSColor *placeholder_color(NSColor *text) {
+    return [NSColor colorWithName:nil
+                  dynamicProvider:^NSColor *(NSAppearance *appearance) {
+                      __block NSColor *color = nil;
+                      [appearance performAsCurrentDrawingAppearance:^{
+                          color = [text colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+                      }];
+                      return [color colorWithAlphaComponent:color.alphaComponent * 0.45];
+                  }];
+}
 
 } // namespace
 
-@interface ComposeTextField : NSTextField <NSTextFieldDelegate>
-@property(nonatomic) compose::appkit::TextFieldElement *element; // null after the element is gone
+@interface ComposeTextField : NSTextField
 @end
 
 @implementation ComposeTextField
 
 - (BOOL)becomeFirstResponder {
     BOOL const accepted = [super becomeFirstResponder];
-    static_cast<NSTextView *>(self.currentEditor).insertionPointColor = self.textColor;
+    color_cursor(self);
     return accepted;
 }
 
-- (void)controlTextDidChange:(NSNotification *)__unused notification {
+@end
+
+@interface ComposeSecureField : NSSecureTextField
+@end
+
+@implementation ComposeSecureField
+
+- (BOOL)becomeFirstResponder {
+    BOOL const accepted = [super becomeFirstResponder];
+    color_cursor(self);
+    return accepted;
+}
+
+@end
+
+@interface ComposeFieldDelegate : NSObject <NSTextFieldDelegate>
+@property(nonatomic) compose::appkit::TextFieldElement *element; // null after the element is gone
+@end
+
+@implementation ComposeFieldDelegate
+
+- (void)controlTextDidChange:(NSNotification *)notification {
     if (_element != nullptr) {
-        _element->changed(self.stringValue);
+        _element->changed(static_cast<NSTextField *>(notification.object).stringValue);
     }
 }
 
@@ -116,7 +149,7 @@ void TextInputElement::show_if_new(std::string const &text, bool undo) {
     }
 }
 
-TextFieldElement::TextFieldElement() : view_([[ComposeTextField alloc] initWithFrame:NSZeroRect]) {
+TextFieldElement::TextFieldElement(bool secure) : view_([secure ? [ComposeSecureField alloc] : [ComposeTextField alloc] initWithFrame:NSZeroRect]), delegate_([[ComposeFieldDelegate alloc] init]) {
     view_.wantsLayer = YES;
     view_.bordered = NO;
     view_.drawsBackground = NO;
@@ -124,19 +157,30 @@ TextFieldElement::TextFieldElement() : view_([[ComposeTextField alloc] initWithF
     view_.usesSingleLineMode = YES;
     view_.cell.wraps = NO;
     view_.cell.scrollable = YES;
-    view_.delegate = view_;
-    view_.element = this;
+    view_.delegate = delegate_;
+    delegate_.element = this;
 }
 
 TextFieldElement::~TextFieldElement() {
-    view_.element = nullptr;
+    delegate_.element = nullptr;
     [view_ removeFromSuperview];
 }
 
-void TextFieldElement::set_style(std::string const &placeholder, TextStyle const &style) {
+void TextFieldElement::set_style(std::string const &placeholder, TextStyle const &style, bool align_right) {
     view_.font = native_font(style);
     view_.textColor = native_color(style);
-    view_.placeholderAttributedString = [[NSAttributedString alloc] initWithString:native_string(placeholder) attributes:@{NSFontAttributeName : view_.font, NSForegroundColorAttributeName : placeholder_color(view_.textColor)}];
+    view_.alignment = align_right ? NSTextAlignmentRight : NSTextAlignmentNatural;
+    NSMutableParagraphStyle *paragraph = [[NSMutableParagraphStyle alloc] init];
+    paragraph.alignment = view_.alignment;
+    NSDictionary *attributes = @{NSFontAttributeName : view_.font, NSForegroundColorAttributeName : placeholder_color(view_.textColor), NSParagraphStyleAttributeName : paragraph};
+    view_.placeholderAttributedString = [[NSAttributedString alloc] initWithString:native_string(placeholder) attributes:attributes];
+}
+
+void TextFieldElement::set_enabled(bool enabled) {
+    if (view_.enabled != enabled) {
+        view_.enabled = enabled;
+        view_.alphaValue = enabled ? 1 : 0.4;
+    }
 }
 
 NSView *TextFieldElement::view() const { return view_; }
@@ -198,7 +242,15 @@ void TextEditorElement::set_style(std::string const &placeholder, TextStyle cons
     view_.needsDisplay = YES;
 }
 
-NSView *TextEditorElement::focus_view() const { return view_; }
+NSView *TextEditorElement::focus_view() const { return view_.selectable ? view_ : nil; }
+
+void TextEditorElement::set_enabled(bool enabled) {
+    if (view_.selectable != enabled) {
+        view_.editable = enabled;
+        view_.selectable = enabled;
+        scroll_.alphaValue = enabled ? 1 : 0.4;
+    }
+}
 
 void TextEditorElement::set_text_width(double width) const {
     if (view_.textContainer.size.width != width) {

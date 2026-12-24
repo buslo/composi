@@ -1,0 +1,54 @@
+#include "pass_view.hpp"
+
+#include <functional>
+
+@implementation ComposePassView
+
+- (instancetype)initWithFrame:(NSRect)frame {
+    self = [super initWithFrame:frame];
+    self.wantsLayer = YES;
+    return self;
+}
+
+- (BOOL)isFlipped {
+    return YES;
+}
+
+- (NSView *)hitTest:(NSPoint)point {
+    NSView *hit = [super hitTest:point];
+    return hit == self && !_catches ? nil : hit;
+}
+
+- (BOOL)clickAt:(NSEvent *)event {
+    std::function<void(compose::layout::Point)> const action = _secondaryClick; // a copy, because the action can replace the original
+    if (action) {
+        NSPoint const at = [self convertPoint:event.locationInWindow fromView:nil];
+        action({at.x, at.y});
+    }
+    return static_cast<bool>(action);
+}
+
+- (void)rightMouseDown:(NSEvent *)event {
+    if (![self clickAt:event]) {
+        [super rightMouseDown:event];
+    }
+}
+
+- (void)mouseDown:(NSEvent *)event {
+    if ((event.modifierFlags & NSEventModifierFlagControl) == 0 || ![self clickAt:event]) {
+        [super mouseDown:event];
+    }
+}
+
+- (void)setPointer:(NSCursor *)pointer {
+    _pointer = pointer;
+    [self.window invalidateCursorRectsForView:self];
+}
+
+- (void)resetCursorRects {
+    if (_pointer != nil) {
+        [self addCursorRect:self.bounds cursor:_pointer];
+    }
+}
+
+@end

@@ -17,6 +17,7 @@
     "clean": "cmake -E rm -rf build",
     "example": "pnpm run build && ./build/debug/examples/terminal/compose_example_terminal",
     "example:appkit": "pnpm run build && ./build/debug/examples/appkit/compose_example_appkit",
-    "example:chat": "pnpm run build && ./build/debug/examples/chat/compose_example_chat"
+    "example:chat": "pnpm run build && ./build/debug/examples/chat/compose_example_chat",
+    "example:controls": "pnpm run build && ./build/debug/examples/controls/compose_example_controls"
   }
 }

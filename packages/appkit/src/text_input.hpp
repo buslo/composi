@@ -10,7 +10,7 @@
 #include <optional>
 #include <string>
 
-@class ComposeTextField;
+@class ComposeFieldDelegate;
 @class ComposeTextView;
 
 namespace compose::appkit {
@@ -42,15 +42,16 @@ private:
     std::function<void()> on_submit_;
 };
 
-/// An NSTextField without a border, a background, and a focus ring.
+/// An NSTextField, or an NSSecureTextField, without a border, a background, and a focus ring.
 class TextFieldElement : public TextInputElement {
 public:
-    TextFieldElement();
+    explicit TextFieldElement(bool secure);
     ~TextFieldElement() override;
 
-    void set_style(std::string const &placeholder, TextStyle const &style);
+    void set_style(std::string const &placeholder, TextStyle const &style, bool align_right);
     NSView *view() const override;
-    NSView *focus_view() const override { return view(); }
+    NSView *focus_view() const override { return view_.enabled ? view_ : nil; }
+    void set_enabled(bool enabled);
     void placed() override;
 
 protected:
@@ -59,7 +60,8 @@ protected:
     void show(NSString *text, bool undo) override;
 
 private:
-    ComposeTextField *view_;
+    NSTextField *view_;
+    ComposeFieldDelegate *delegate_;
 };
 
 /// An NSTextView in an NSScrollView, without a border, a background, and a focus ring.
@@ -73,6 +75,7 @@ public:
     void set_style(std::string const &placeholder, TextStyle const &style);
     NSView *view() const override { return scroll_; }
     NSView *focus_view() const override;
+    void set_enabled(bool enabled);
     void placed() override;
 
 protected:

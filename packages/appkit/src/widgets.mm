@@ -7,6 +7,7 @@
 #include "focus.hpp"
 #include "hover.hpp"
 #include "image.hpp"
+#include "locals.hpp"
 #include "safe_area.hpp"
 #include "scroll.hpp"
 #include "text.hpp"
@@ -26,7 +27,6 @@
 namespace compose::appkit {
 namespace {
 
-Local<double> font_size{13};
 Local<Weight> font_weight{Weight::Regular};
 Local<std::optional<ColorStyle>> foreground{std::nullopt};
 Local<int> max_lines{kUnlimited};
@@ -67,15 +67,18 @@ struct TextNode : LayoutNode {
     void update(Element &element) const override { static_cast<TextElement &>(element).set(text, current_style(), max_lines.current()); }
 };
 
+template <bool secure>
 struct TextFieldNode : LayoutNode {
     State<std::string> state;
     std::string text; // the committed value
     TextFieldOptions options;
     TextFieldNode(State<std::string> s, TextFieldOptions o) : state(std::move(s)), text(*state), options(std::move(o)) {}
-    std::unique_ptr<Element> make_element() const override { return std::make_unique<TextFieldElement>(); }
+    std::unique_ptr<Element> make_element() const override { return std::make_unique<TextFieldElement>(secure); }
     void update(Element &element) const override {
         auto &field = static_cast<TextFieldElement &>(element);
-        field.set_style(options.placeholder, current_style());
+        field.set_style(options.placeholder, current_style(), align_right.current());
+        field.view().accessibilityLabel = control_label.current().empty() ? nil : native_string(control_label.current());
+        field.set_enabled(!is_disabled.current());
         field.set(state, text, options.on_submit);
     }
 };
@@ -90,6 +93,7 @@ struct TextEditorNode : LayoutNode {
         auto &editor = static_cast<TextEditorElement &>(element);
         editor.max_lines = options.max_lines;
         editor.set_style(options.placeholder, current_style());
+        editor.set_enabled(!is_disabled.current());
         editor.set(state, text, options.on_submit);
     }
 };
@@ -104,7 +108,11 @@ struct ClickNode : WrapperNode {
     std::function<void()> action;
     ClickNode(NodePtr node, std::function<void()> a) : WrapperNode(std::move(node)), action(std::move(a)) {}
     std::unique_ptr<Element> make_element() const override { return std::make_unique<ClickElement>(); }
-    void update(Element &element) const override { static_cast<ClickElement &>(element).action = action; }
+    void update(Element &element) const override {
+        auto &click = static_cast<ClickElement &>(element);
+        click.label = control_label.current();
+        click.set(action, !is_disabled.current());
+    }
 };
 
 struct DragBoxNode : WrapperNode {
@@ -191,13 +199,9 @@ Chain operator|(Chain chain, SafeAreaInset inset) { return Chain{std::make_share
 Chain Image(std::string file, Fit fit) { return Chain{std::make_shared<ImageNode>(std::move(file), fit)}; }
 Chain Text(std::string text) { return Chain{std::make_shared<TextNode>(std::move(text))}; }
 
-Chain TextField(State<std::string> text, TextFieldOptions options) { return input<TextFieldNode>(std::move(text), std::move(options)); }
+Chain TextField(State<std::string> text, TextFieldOptions options) { return input<TextFieldNode<false>>(std::move(text), std::move(options)); }
+Chain SecureField(State<std::string> text, TextFieldOptions options) { return input<TextFieldNode<true>>(std::move(text), std::move(options)); }
 Chain TextEditor(State<std::string> text, TextEditorOptions options) { return input<TextEditorNode>(std::move(text), std::move(options)); }
-
-Chain Button(std::string label, std::function<void()> on_click) {
-    // This gray is visible on a light and on a dark window.
-    return Text(std::move(label)) | Padding{12, 5} | Background{[] { Fill(RoundedRectangle{6}, {0.5, 0.5, 0.5, 0.25}); }} | OnClick{std::move(on_click)};
-}
 
 Chain operator|(Chain chain, Font font) {
     std::vector<LocalValue> values;

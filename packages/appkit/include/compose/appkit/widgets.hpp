@@ -1,5 +1,10 @@
 #pragma once
 
+#include "compose/appkit/controls.hpp"   // IWYU pragma: export
+#include "compose/appkit/effects.hpp"    // IWYU pragma: export
+#include "compose/appkit/input.hpp"      // IWYU pragma: export
+#include "compose/appkit/menu.hpp"       // IWYU pragma: export
+#include "compose/appkit/presentation.hpp" // IWYU pragma: export
 #include "compose/appkit/shape.hpp"      // IWYU pragma: export
 #include "compose/appkit/style.hpp"      // IWYU pragma: export
 #include "compose/layout/containers.hpp" // IWYU pragma: export
@@ -48,9 +53,6 @@ Chain Image(std::string file, Fit fit = Fit::ScaleDown);
 /// A text that wraps at the offered width. Font and Foreground set its style, and MaxLines limits its lines.
 Chain Text(std::string text);
 
-/// A label with a background that reacts to a click.
-Chain Button(std::string label, std::function<void()> on_click);
-
 struct WindowDragBoxOptions {
     /// The place of the close, minimize, and zoom buttons in the box. With std::nullopt, the box only moves the window.
     /// If more than one box of a window has a place, the oldest box gets the buttons.
@@ -79,6 +81,9 @@ struct TextFieldOptions {
 ///   TextField(name, {.placeholder = "Name"}) | Padding{8} | Background{...};
 /// It has no border, no background, and no focus ring. Font and Foreground set its style. It takes the offered width.
 Chain TextField(State<std::string> text, TextFieldOptions options = {});
+
+/// The same as TextField for a password. It hides the text, and the user cannot copy it.
+Chain SecureField(State<std::string> text, TextFieldOptions options = {});
 
 struct TextEditorOptions {
     std::string placeholder = {};
