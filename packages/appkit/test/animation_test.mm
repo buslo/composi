@@ -131,6 +131,31 @@ TEST_F(AnimatedTest, AViewMovesWithItsContentOnlyOnce) {
     EXPECT_EQ(view.subviews[0].layer.animationKeys.count, 0u);
 }
 
+TEST_F(AnimatedTest, TheLinesOfASectionMoveWithTheirRows) {
+    State more{false};
+    Fixture f([=] {
+        Section([=] {
+            Fill(Rectangle{}, kRed) | Frame{20, 10};
+            if (*more) {
+                Fill(Rectangle{}, kRed) | Frame{20, 10} | Transition{}; // another type, so the last row stays the same element
+            }
+            Fill(Rectangle{}, kRed) | Frame{20, 10};
+        }) | Animated{*more} |
+            kWindow;
+    });
+    CALayer *lines = nil;
+    for (CALayer *layer in f.root().layer.sublayers) {
+        lines = layer.sublayers.count > 0 ? layer : lines;
+    }
+    ASSERT_EQ(lines.sublayers.count, 1u);
+    CALayer *line = lines.sublayers[0];
+    more = true;
+    f.app.update();
+    EXPECT_EQ(lines.sublayers.count, 2u);
+    EXPECT_EQ(line.superlayer, lines);
+    EXPECT_EQ(distance(line, @"position.y"), -(10 + 2 * 8)); // the same as its row
+}
+
 TEST_F(AnimatedTest, AToggleMovesItsKnob) {
     State on{false};
     Fixture f([=] { Toggle(on) | kWindow; });

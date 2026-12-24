@@ -185,7 +185,7 @@ Component const settings([](State<bool> locked) {
                         LabeledContent("Volume", [=] {
                             Slider(volume, {.max = 100, .step = 5});
                             number(*volume);
-                        });
+                        }) | Transition{};
                     }
                     Picker("Quality", quality, {{Quality::Low, "Low"}, {Quality::High, "High"}}) | PickerStyle::Segments;
                     LabeledContent("Copies", [=] {
@@ -238,7 +238,7 @@ Component const settings([](State<bool> locked) {
         }) | ContextMenu{[=] {
             MenuItem(*loading ? "Stop" : "Start", [=] { loading = !*loading; });
         }};
-    });
+    }) | Animated{*microphone}; // the rows and the sections below the volume move too
 });
 
 } // namespace

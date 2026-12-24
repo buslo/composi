@@ -6,6 +6,8 @@
 #include "compose/layout/node.hpp"
 
 #include <optional>
+#include <utility>
+#include <vector>
 
 namespace compose::appkit {
 
@@ -40,6 +42,7 @@ private:
     double border_width_;
     id path_;
     NSDictionary<NSString *, id> *colors_; // as the user sees them now
+    std::vector<std::pair<CALayer *, CGPoint>> parts_; // with their old places
 };
 
 } // namespace compose::appkit

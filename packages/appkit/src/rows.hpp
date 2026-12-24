@@ -6,25 +6,32 @@
 #include "compose/layout/node.hpp"
 
 #include <memory>
+#include <unordered_map>
 #include <vector>
 
 namespace compose::appkit {
 
-/// The lines between the rows of a Section, in one layer.
+/// The lines between the rows of a Section. Each one has a layer, so that it can move with its row.
 class RowLinesElement : public layout::Element, public Visual {
 public:
     ~RowLinesElement() override;
 
-    std::vector<double> places; // from the top edge
+    struct Line {
+        layout::Element const *row; // the one below the line
+        double place;               // from the top edge
+    };
+    std::vector<Line> lines;
 
     CALayer *layer() const override { return layer_; }
+    NSArray<CALayer *> *parts() const override { return layer_.sublayers; }
     void placed() override;
 
 protected:
     layout::Size pick_size(layout::Proposal proposal) override;
 
 private:
-    CAShapeLayer *layer_ = [CAShapeLayer layer];
+    CALayer *layer_ = [CALayer layer];
+    std::unordered_map<layout::Element const *, CALayer *> layers_; // by row
 };
 
 /// The element of the box of a Section. Its children are a RowLinesElement and a Column with the rows.

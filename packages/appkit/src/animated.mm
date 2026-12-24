@@ -62,6 +62,9 @@ OldLook::OldLook(Visual const &visual)
         colors[key] = [shown valueForKey:key];
     }
     colors_ = colors;
+    for (CALayer *part in visual.parts()) {
+        parts_.emplace_back(part, part.frame.origin);
+    }
 }
 
 void OldLook::animate(Visual const &visual, AnimationOptions const &options) const {
@@ -69,7 +72,7 @@ void OldLook::animate(Visual const &visual, AnimationOptions const &options) con
     if (!was_visible_ || layer != layer_ || options.duration <= 0) {
         return;
     }
-    auto const start = [&](NSString *key_path, id from, id to, bool adds) {
+    auto const start_on = [&](CALayer *target, NSString *key_path, id from, id to, bool adds) {
         CABasicAnimation *animation = [CABasicAnimation animationWithKeyPath:key_path];
         animation.fromValue = from;
         animation.toValue = to;
@@ -78,13 +81,21 @@ void OldLook::animate(Visual const &visual, AnimationOptions const &options) con
         animation.timingFunction = [CAMediaTimingFunction functionWithName:native(options.curve)];
         // The ones that add run together, so each one needs its own key.
         static std::size_t count = 0;
-        [layer addAnimation:animation forKey:adds ? [NSString stringWithFormat:@"%@ %zu", key_path, ++count] : key_path];
+        [target addAnimation:animation forKey:adds ? [NSString stringWithFormat:@"%@ %zu", key_path, ++count] : key_path];
     };
+    auto const start = [&](NSString *key_path, id from, id to, bool adds) { start_on(layer, key_path, from, to, adds); };
     auto const add = [&](NSString *key_path, double distance) {
         if (distance != 0) {
             start(key_path, @(distance), @0, true);
         }
     };
+
+    for (auto const &[part, origin] : parts_) {
+        double const distance = origin.y - part.frame.origin.y;
+        if (part.superlayer != nil && distance != 0) {
+            start_on(part, @"position.y", @(distance), @0, true);
+        }
+    }
 
     CGRect const frame = frame_of(visual);
     double const width = visual.can_resize() ? frame_.size.width - frame.size.width : 0;

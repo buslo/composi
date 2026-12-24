@@ -44,6 +44,9 @@ public:
     /// True if the layer can have a size between two others, for an animation. A text cannot, because it would stretch.
     virtual bool can_resize() const { return false; }
 
+    /// The layers inside this one that the element places by itself, or nil. An animation moves each one from its old place.
+    virtual NSArray<CALayer *> *parts() const { return nil; }
+
     /// Runs after each layout, when the layer has its frame and its scale.
     virtual void placed() {}
 
