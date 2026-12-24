@@ -101,7 +101,7 @@ void App::update() {
 
 @implementation ComposeAppDelegate
 
-- (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *) __unused sender {
+- (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)__unused sender {
   compose::appkit::stop_loop();
   return NSTerminateCancel;
 }

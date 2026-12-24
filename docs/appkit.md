@@ -26,7 +26,8 @@ Each window is the root of its own layout. A `Window` inside another one is an e
 | Element | On the screen |
 | --- | --- |
 | `Row`, `Column`, `Box`, `Padding`, `Frame`, ... | Nothing. It exists only for the layout |
-| `Rectangle`, `Text` | A `CALayer` |
+| `Text`, `Fill`, `Image` | A `CALayer` |
+| `Clip` | A `CALayer` around its content, or an `NSView` if the content has a view |
 | An element with an event, such as `OnClick` | An `NSView` |
 
 A layer is cheap, but it gets no events. A view is part of the responder chain, so AppKit finds it on a click, moves the focus to it, and shows it to VoiceOver.
@@ -50,6 +51,24 @@ An update runs when a `State` changes, when the size of the window changes, or w
 Layers and views are siblings below one parent layer. `zPosition` has the paint order for both, so an `Overlay` can cover a view.
 A click ignores layers, and goes to the view behind them.
 `renderInContext` ignores `zPosition`, so do not use it for a picture of a window.
+
+## Shapes, images, and clips
+
+A shape is a value: `Rectangle`, `RoundedRectangle`, `Circle`, `Capsule`, or `Path`. It has no size and no color.
+`Fill` paints a shape and `Clip` cuts to a shape, so both take the same ones:
+
+```cpp
+Text("3") | Padding{8} | Background{[] { Fill(Circle{}, {0.9, 0.2, 0.2}); }};
+Image("me.png", Fit::Cover) | Frame{40, 40} | Clip{Circle{}};
+```
+
+A rectangle with round corners needs only the corner radius of the layer, and Core Animation draws that without a path.
+A square `Circle` is such a rectangle. Only a `Path`, or a `Circle` clip that is not square, uses a `CAShapeLayer`.
+
+An `Image` is an element and not a type of fill, because it has its own size. `Background` accepts any element, so an image works there too.
+The layer scales the image, so a change of the size does not decode the file again. The file loads on the UI thread.
+
+A `Clip` also cuts the clicks. AppKit cannot put a view into a plain layer, so a `Clip` becomes a view when its content gets one.
 
 ## Text
 

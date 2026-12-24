@@ -1,5 +1,6 @@
 #pragma once
 
+#include "compose/appkit/shape.hpp"      // IWYU pragma: export
 #include "compose/layout/containers.hpp" // IWYU pragma: export
 #include "compose/layout/modifiers.hpp"  // IWYU pragma: export
 
@@ -23,16 +24,24 @@ struct Color {
   bool operator==(Color const &) const = default;
 };
 
-struct Shape {
-  Color fill = {};
-  double radius = 0;
-  Color border = {};
-  double border_width = 0;
-  bool operator==(Shape const &) const = default;
+/// A line on the inside of a shape. On a Path, its center is on the outline.
+struct Border {
+  Color color;
+  double width = 1;
 };
 
-/// Fills the space that the parent offers: `Rectangle({.fill = {1, 0, 0}, .radius = 6})`.
-Chain Rectangle(Shape shape);
+/// Paints a shape in the space that the parent offers: `Fill(RoundedRectangle{6}, {1, 0, 0})`. A Circle takes a square.
+Chain Fill(Shape shape, Color color, std::optional<Border> border = {});
+
+/// How an image uses the space that the parent offers.
+enum class Fit { ScaleDown, // its own size, or smaller if the space is smaller
+                 Contain,   // the largest size at which the whole image fits
+                 Cover,     // fills the space, and cuts the part that does not fit
+                 Stretch }; // fills the space, and changes the proportions
+
+/// An image file, such as a PNG, a JPEG, or a PDF. A relative path starts in the resource folder of the app bundle.
+/// Without a bundle, that is the folder of the program. A missing file takes no space and writes a line to the log.
+Chain Image(std::string file, Fit fit = Fit::ScaleDown);
 
 /// A text that wraps at the offered width. Font and TextColor set its style.
 Chain Text(std::string text);
@@ -64,8 +73,14 @@ struct OnClick {
   std::function<void()> action;
 };
 
+/// Cuts the element and its clicks to a shape: `Image("me.png", Fit::Cover) | Frame{40, 40} | Clip{Circle{}}`.
+struct Clip {
+  Shape shape;
+};
+
 Chain operator|(Chain chain, Font font);
 Chain operator|(Chain chain, TextColor color);
 Chain operator|(Chain chain, OnClick on_click);
+Chain operator|(Chain chain, Clip clip);
 
 } // namespace compose::appkit

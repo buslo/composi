@@ -1,8 +1,10 @@
 #include "compose/appkit/widgets.hpp"
 
 #include "click.hpp"
+#include "clip.hpp"
+#include "fill.hpp"
+#include "image.hpp"
 #include "text.hpp"
-#include "visual.hpp"
 
 #include "compose/composition/component.hpp"
 #include "compose/composition/local.hpp"
@@ -22,37 +24,21 @@ Local<double> font_size{13};
 Local<Weight> font_weight{Weight::Regular};
 Local<std::optional<Color>> text_color{std::nullopt};
 
-void set_color(Color const &color, void (^set)(CGColorRef)) {
-  CGColorRef const native = CGColorCreateSRGB(color.red, color.green, color.blue, color.alpha);
-  set(native);
-  CGColorRelease(native);
-}
-
-class RectangleElement : public Element, public Visual {
-public:
-  ~RectangleElement() override { [layer_ removeFromSuperlayer]; }
-
-  void set(Shape const &shape) {
-    CALayer *layer = layer_;
-    set_color(shape.fill, ^(CGColorRef color) { layer.backgroundColor = color; });
-    set_color(shape.border, ^(CGColorRef color) { layer.borderColor = color; });
-    layer.cornerRadius = shape.radius;
-    layer.borderWidth = shape.border_width;
-  }
-  CALayer *layer() const override { return layer_; }
-
-protected:
-  Size pick_size(Proposal proposal) override { return {proposal.width.value_or(10), proposal.height.value_or(10)}; }
-
-private:
-  CALayer *layer_ = [CALayer layer];
+struct FillNode : LayoutNode {
+  Shape shape;
+  Color color;
+  std::optional<Border> border;
+  FillNode(Shape s, Color c, std::optional<Border> b) : shape(std::move(s)), color(c), border(b) {}
+  std::unique_ptr<Element> make_element() const override { return std::make_unique<FillElement>(); }
+  void update(Element &element) const override { static_cast<FillElement &>(element).set(shape, color, border); }
 };
 
-struct RectangleNode : LayoutNode {
-  Shape shape;
-  explicit RectangleNode(Shape s) : shape(s) {}
-  std::unique_ptr<Element> make_element() const override { return std::make_unique<RectangleElement>(); }
-  void update(Element &element) const override { static_cast<RectangleElement &>(element).set(shape); }
+struct ImageNode : LayoutNode {
+  std::string file;
+  Fit fit;
+  ImageNode(std::string f, Fit how) : file(std::move(f)), fit(how) {}
+  std::unique_ptr<Element> make_element() const override { return std::make_unique<ImageElement>(); }
+  void update(Element &element) const override { static_cast<ImageElement &>(element).set(file, fit); }
 };
 
 struct TextNode : LayoutNode {
@@ -73,14 +59,22 @@ struct ClickNode : WrapperNode {
   void update(Element &element) const override { static_cast<ClickElement &>(element).action = action; }
 };
 
+struct ClipNode : WrapperNode {
+  Shape shape;
+  ClipNode(NodePtr node, Shape s) : WrapperNode(std::move(node)), shape(std::move(s)) {}
+  std::unique_ptr<Element> make_element() const override { return std::make_unique<ClipElement>(); }
+  void update(Element &element) const override { static_cast<ClipElement &>(element).shape = shape; }
+};
+
 } // namespace
 
-Chain Rectangle(Shape shape) { return Chain{std::make_shared<RectangleNode>(shape)}; }
+Chain Fill(Shape shape, Color color, std::optional<Border> border) { return Chain{std::make_shared<FillNode>(std::move(shape), color, border)}; }
+Chain Image(std::string file, Fit fit) { return Chain{std::make_shared<ImageNode>(std::move(file), fit)}; }
 Chain Text(std::string text) { return Chain{std::make_shared<TextNode>(std::move(text))}; }
 
 Chain Button(std::string label, std::function<void()> on_click) {
   // This gray is visible on a light and on a dark window.
-  return Text(std::move(label)) | Padding{12, 5} | Background{[] { Rectangle({.fill = {0.5, 0.5, 0.5, 0.25}, .radius = 6}); }} | OnClick{std::move(on_click)};
+  return Text(std::move(label)) | Padding{12, 5} | Background{[] { Fill(RoundedRectangle{6}, {0.5, 0.5, 0.5, 0.25}); }} | OnClick{std::move(on_click)};
 }
 
 Chain operator|(Chain chain, Font font) {
@@ -99,5 +93,7 @@ Chain operator|(Chain chain, TextColor color) { return wrap_locals(std::move(cha
 Chain operator|(Chain chain, OnClick on_click) {
   return Chain{std::make_shared<ClickNode>(std::move(chain).release(), std::move(on_click.action))};
 }
+
+Chain operator|(Chain chain, Clip clip) { return Chain{std::make_shared<ClipNode>(std::move(chain).release(), std::move(clip.shape))}; }
 
 } // namespace compose::appkit

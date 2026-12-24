@@ -1,7 +1,6 @@
 // The layers and the views of real widgets, in a window that is not on the screen.
-#include "../src/app.hpp"
 #include "../src/text.hpp"
-#include "../src/window.hpp"
+#include "fixture.hpp"
 
 #include "compose/appkit/widgets.hpp"
 
@@ -10,82 +9,16 @@
 
 #include <gtest/gtest.h>
 
-#include <array>
 #include <stdexcept>
 #include <string>
 #include <vector>
 
 namespace compose::appkit {
-namespace {
-
-constexpr Frame kWindow{.width = kInfinity, .height = kInfinity, .align = {Align::Start, Align::Start}};
-
-/// An app with one window of 200 x 100. The window does not show, because NSApp does not run.
-struct Fixture {
-  App app;
-  explicit Fixture(NodeBuilder content) : app([content] { Window({.width = 200, .height = 100}, content); }) {
-    [NSApplication sharedApplication];
-    app.update();
-    [window() displayIfNeeded];
-  }
-  NSWindow *window() { return app.windows().at(0)->window(); }
-  NSView *root() { return window().contentView; }
-  NSUInteger own_layers(NSView *view) const { return view.layer.sublayers.count - view.subviews.count; }
-};
-
-NSEvent *mouse(NSEventType type, NSPoint point) {
-  return [NSEvent mouseEventWithType:type location:point modifierFlags:0 timestamp:0 windowNumber:0 context:nil eventNumber:0 clickCount:1 pressure:1];
-}
-
-/// Clicks at a point from the top left corner, through the AppKit hit test.
-void click(NSView *root, NSPoint point) {
-  NSView *target = [root hitTest:[root.superview convertPoint:point fromView:root]];
-  NSPoint const in_window = [root convertPoint:point toView:nil];
-  [target mouseDown:mouse(NSEventTypeLeftMouseDown, in_window)];
-  [target mouseUp:mouse(NSEventTypeLeftMouseUp, in_window)];
-}
-
-using Pixel = std::array<int, 3>;
-
-/// Draws the layers into a bitmap, and reads one pixel from the top left corner.
-struct Bitmap {
-  static constexpr int kWidth = 200;
-  static constexpr int kHeight = 100;
-  std::vector<unsigned char> bytes = std::vector<unsigned char>(static_cast<std::size_t>(kWidth * kHeight * 4), 255);
-
-  explicit Bitmap(NSView *view) {
-    CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
-    CGContextRef context = CGBitmapContextCreate(bytes.data(), kWidth, kHeight, 8, static_cast<std::size_t>(kWidth) * 4, space, static_cast<CGBitmapInfo>(kCGImageAlphaPremultipliedLast));
-    CGContextTranslateCTM(context, 0, kHeight);
-    CGContextScaleCTM(context, 1, -1);
-    [view.window displayIfNeeded];
-    [CATransaction flush];
-    [view.layer renderInContext:context];
-    CGContextRelease(context);
-    CGColorSpaceRelease(space);
-  }
-  Pixel at(int x, int y) const {
-    auto const i = static_cast<std::size_t>((y * kWidth + x) * 4);
-    return {bytes[i], bytes[i + 1], bytes[i + 2]};
-  }
-  /// The number of dark pixels in rows [from, to).
-  int dark(int from, int to) const {
-    int count = 0;
-    for (int y = from; y < to; ++y) {
-      for (int x = 0; x < kWidth; ++x) {
-        count += at(x, y)[0] < 128 ? 1 : 0;
-      }
-    }
-    return count;
-  }
-};
-
-} // namespace
 
 TEST(Window, AnElementIsALayerUntilItHasAnEvent) {
   Fixture f([] {
     Column([] {
-      Text("a") | Padding{4} | Background{[] { Rectangle({}); }};
+      Text("a") | Padding{4} | Background{[] { Fill(Rectangle{}, {}); }};
       Text("b") | OnClick{[] {}};
     });
   });
@@ -97,8 +30,8 @@ TEST(Window, AnElementIsALayerUntilItHasAnEvent) {
 TEST(Window, TheLayoutSetsTheFrames) {
   Fixture f([] {
     Row([] {
-      Rectangle({}) | Frame{.width = 30};
-      Rectangle({}) | Padding{5} | OnClick{[] {}};
+      Fill(Rectangle{}, {}) | Frame{.width = 30};
+      Fill(Rectangle{}, {}) | Padding{5} | OnClick{[] {}};
     });
   });
   EXPECT_TRUE(NSEqualRects(f.root().layer.sublayers[0].frame, NSMakeRect(0, 0, 30, 100)) || NSEqualRects(f.root().layer.sublayers[1].frame, NSMakeRect(0, 0, 30, 100)));
@@ -123,8 +56,8 @@ TEST(Window, TheInnerClickWinsAndTheRestGoesToTheOuterOne) {
   std::string log;
   Fixture f([&log] {
     Row([&log] {
-      Rectangle({}) | Frame{.width = 50} | OnClick{[&log] { log += "inner "; }};
-      Rectangle({});
+      Fill(Rectangle{}, {}) | Frame{.width = 50} | OnClick{[&log] { log += "inner "; }};
+      Fill(Rectangle{}, {});
     }) | OnClick{[&log] { log += "outer "; }};
   });
   click(f.root(), {10, 50});
@@ -138,9 +71,9 @@ TEST(Window, TheFrontViewGetsTheClickAfterItAppears) {
   Fixture f([&log, show] {
     Box([&log, show] {
       if (*show) {
-        Rectangle({}) | OnClick{[&log] { log += "back "; }};
+        Fill(Rectangle{}, {}) | OnClick{[&log] { log += "back "; }};
       }
-      Rectangle({}) | OnClick{[&log] { log += "front "; }};
+      Fill(Rectangle{}, {}) | OnClick{[&log] { log += "front "; }};
     });
   });
   show = true;
@@ -215,7 +148,7 @@ TEST(Text, WrapsAtTheOfferedWidth) {
 // AppKit keeps its own order of the subviews, so zPosition gives the paint order. A bitmap from renderInContext ignores it.
 TEST(Window, LayersAndViewsShareOnePaintOrder) {
   Fixture f([] {
-    Rectangle({.radius = 2}) | OnClick{[] {}} | Background{[] { Rectangle({.radius = 1}); }} | Overlay{[] { Rectangle({.radius = 3}); }};
+    Fill(RoundedRectangle{2}, {}) | OnClick{[] {}} | Background{[] { Fill(RoundedRectangle{1}, {}); }} | Overlay{[] { Fill(RoundedRectangle{3}, {}); }};
   });
   NSArray<CALayer *> *layers = [f.root().layer.sublayers sortedArrayUsingDescriptors:@[ [NSSortDescriptor sortDescriptorWithKey:@"zPosition" ascending:YES] ]];
   ASSERT_EQ(layers.count, 3u);

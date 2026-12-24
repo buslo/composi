@@ -35,7 +35,7 @@ Component const counter([](State<bool> help) {
     }
   }) | Padding{32}
     | Background{[] {
-        Rectangle({.fill = {0.5, 0.5, 0.5, 0.12}, .radius = 16});
+        Fill(RoundedRectangle{16}, {0.5, 0.5, 0.5, 0.12});
       }}
     | Overlay{{Align::End, Align::Start}, [=] {
                 if (*count != 0) {
@@ -55,11 +55,23 @@ int main() {
   return run([] {
     State help{false};
 
-    Window({.title = "Counter"}, [=] { counter(help); });
+    Window({
+             .title = "Counter",
+           },
+           [=] {
+             counter(help);
+           });
     if (*help) {
-      Window({.title = "Help", .width = 280, .height = 120, .on_close = [=] { help = false; }}, [] {
-        Text("Press Add or Remove. The number turns into a warning at ten.") | Padding{20};
-      });
+      Window({
+               .title = "Help",
+               .width = 280,
+               .height = 120,
+               .on_close = [=] { help = false; },
+             },
+             [] {
+               Text("Press Add or Remove. The number turns into a warning at ten.")
+                 | Padding{20};
+             });
     }
   });
 }

@@ -17,6 +17,9 @@ public:
   virtual NSView *view() const { return nil; }
   virtual CALayer *layer() const = 0;
 
+  /// Runs after each layout, when the layer has its frame and its scale.
+  virtual void placed() {}
+
   /// Runs when the light or dark appearance changes.
   virtual void appearance_changed() {}
 };

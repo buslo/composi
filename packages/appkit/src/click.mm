@@ -47,7 +47,7 @@ void append_text(compose::layout::Element const &element, std::string &label) {
   return NSPointInRect([self convertPoint:event.locationInWindow fromView:nil], self.bounds);
 }
 
-- (void)mouseDown:(NSEvent *) __unused event {
+- (void)mouseDown:(NSEvent *)__unused event {
   [self showPressed:YES];
 }
 

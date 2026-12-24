@@ -41,11 +41,11 @@
   }
 }
 
-- (BOOL)windowShouldClose:(NSWindow *) __unused sender {
+- (BOOL)windowShouldClose:(NSWindow *)__unused sender {
   return _element == nullptr || _element->request_close();
 }
 
-- (void)windowWillClose:(NSNotification *) __unused notification {
+- (void)windowWillClose:(NSNotification *)__unused notification {
   [self updateApp];
 }
 
@@ -72,46 +72,50 @@ CGRect on_pixels(Point origin, layout::Size size, double scale) {
   return CGRectMake(x, y, snap(origin.x + size.width) - x, snap(origin.y + size.height) - y);
 }
 
-/// Puts the layers and the views of a tree into their parent view.
+/// Puts the layers and the views of a tree into their parent layer or view.
 class Placer {
 public:
   explicit Placer(double scale) : scale_(scale) {}
 
-  /// `origin` is the place of `element` in `parent`.
-  void place_all(Element const &element, Point origin, NSView *parent) const {
+  /// `origin` is the place of `element` in `parent`. `view` is the view of that layer, or nil for a plain layer.
+  void place_all(Element const &element, Point origin, CALayer *parent, NSView *view) const {
     NSMutableArray<NSView *> *views = [NSMutableArray array];
     double depth = 0;
     place(element, origin, parent, views, depth);
     // AppKit finds the view for a click by this order, and not by zPosition.
-    if (![parent.subviews isEqualToArray:views]) {
-      parent.subviews = views;
+    if (view != nil && ![view.subviews isEqualToArray:views]) {
+      view.subviews = views;
     }
   }
 
 private:
-  void place(Element const &element, Point origin, NSView *parent, NSMutableArray<NSView *> *views, double &depth) const {
-    for (Element const *child : element.children()) {
+  void place(Element const &element, Point origin, CALayer *parent, NSMutableArray<NSView *> *views, double &depth) const {
+    for (Element *child : element.children()) {
       Rect const &frame = child->frame();
       Point const at{origin.x + frame.origin.x, origin.y + frame.origin.y};
-      auto const *visual = dynamic_cast<Visual const *>(child);
+      auto *visual = dynamic_cast<Visual *>(child);
       if (visual == nullptr) {
         place(*child, at, parent, views, depth);
         continue;
       }
       CGRect const rect = on_pixels(at, frame.size, scale_);
-      if (NSView *view = visual->view()) {
+      NSView *view = visual->view();
+      CALayer *layer = visual->layer();
+      if (view != nil) {
         [views addObject:view];
         view.frame = rect;
-        place_all(*child, {at.x - rect.origin.x, at.y - rect.origin.y}, view);
       } else {
-        CALayer *layer = visual->layer();
-        if (layer.superlayer != parent.layer) {
-          [parent.layer addSublayer:layer];
+        if (layer.superlayer != parent) {
+          [parent addSublayer:layer];
         }
         layer.contentsScale = scale_;
         layer.frame = rect;
       }
-      visual->layer().zPosition = depth++; // the paint order, for layers and views together
+      layer.zPosition = depth++; // the paint order, for layers and views together
+      if (!child->children().empty()) {
+        place_all(*child, {at.x - rect.origin.x, at.y - rect.origin.y}, layer, view);
+      }
+      visual->placed();
     }
   }
 
@@ -175,7 +179,7 @@ void WindowElement::update_layout() {
   place({}, layout::Size{size.width, size.height});
   [CATransaction begin];
   CATransaction.disableActions = YES; // without this, each layer moves to its new frame in 0.25 seconds
-  Placer(window_.backingScaleFactor).place_all(*this, {}, view_);
+  Placer(window_.backingScaleFactor).place_all(*this, {}, view_.layer, view_);
   [CATransaction commit];
 }
 

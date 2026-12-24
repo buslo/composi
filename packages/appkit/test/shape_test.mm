@@ -1,0 +1,167 @@
+// Shapes, images, and clips.
+#include "../src/image.hpp"
+#include "fixture.hpp"
+
+#include "compose/appkit/widgets.hpp"
+
+#include "compose/reactive/state.hpp"
+
+#include <gtest/gtest.h>
+
+#include <optional>
+#include <string>
+
+namespace compose::appkit {
+namespace {
+
+constexpr Color kRed{1, 0, 0};
+constexpr Pixel kRedPixel{255, 0, 0};
+constexpr Pixel kWhitePixel{255, 255, 255};
+
+/// A triangle with its corner at the top left.
+Path corner() {
+  return Path{[](Outline &line, Size size) { line.move_to({0, 0}).line_to({size.width, 0}).line_to({0, size.height}).close(); }};
+}
+
+/// Writes a PNG of 40 x 20 with a red top half and a blue bottom half.
+std::string test_image() {
+  NSBitmapImageRep *bitmap = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:nullptr pixelsWide:40 pixelsHigh:20 bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:0 bitsPerPixel:0];
+  for (NSInteger y = 0; y < 20; ++y) {
+    for (NSInteger x = 0; x < 40; ++x) {
+      NSUInteger pixel[] = {y < 10 ? 255u : 0u, 0, y < 10 ? 0u : 255u, 255};
+      [bitmap setPixel:pixel atX:x y:y];
+    }
+  }
+  NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSUUID.UUID.UUIDString stringByAppendingString:@".png"]];
+  [[bitmap representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:path atomically:YES];
+  return path.UTF8String;
+}
+
+} // namespace
+
+TEST(Fill, ACircleTakesACenteredSquare) {
+  Fixture f([] { Fill(Circle{}, kRed); });
+  CALayer *layer = f.root().layer.sublayers[0];
+  EXPECT_TRUE(NSEqualRects(layer.frame, NSMakeRect(50, 0, 100, 100)));
+  EXPECT_EQ(layer.cornerRadius, 50);
+}
+
+TEST(Fill, TheRadiusFollowsTheSize) {
+  Fixture f([] {
+    Column([] {
+      Fill(Capsule{}, kRed) | Frame{.height = 30};
+      Fill(RoundedRectangle{500}, kRed) | Frame{.height = 20};
+      Fill(RoundedRectangle{4}, kRed, Border{{}, 2}) | Frame{.height = 20};
+    });
+  });
+  NSArray<CALayer *> *layers = f.root().layer.sublayers;
+  EXPECT_EQ(layers[0].cornerRadius, 15);
+  EXPECT_EQ(layers[1].cornerRadius, 10);
+  EXPECT_EQ(layers[2].cornerRadius, 4);
+  EXPECT_EQ(layers[2].borderWidth, 2);
+}
+
+TEST(Fill, APathStartsAtTheTopLeftAndFollowsTheSize) {
+  Fixture f([] { Fill(corner(), kRed); });
+  Bitmap const bitmap(f.root());
+  EXPECT_EQ(bitmap.at(10, 10), kRedPixel);
+  EXPECT_EQ(bitmap.at(190, 90), kWhitePixel);
+
+  [f.window() setContentSize:NSMakeSize(100, 50)];
+  auto *layer = static_cast<CAShapeLayer *>(f.root().layer.sublayers[0]);
+  EXPECT_TRUE(CGRectEqualToRect(CGPathGetBoundingBox(layer.path), CGRectMake(0, 0, 100, 50)));
+}
+
+TEST(Fill, AStateChangesTheShapeAndTheColor) {
+  State round{true};
+  Fixture f([=] { Fill(*round ? Shape{corner()} : Shape{Rectangle{}}, *round ? Color{} : kRed); });
+  round = false;
+  f.app.update();
+  auto *layer = static_cast<CAShapeLayer *>(f.root().layer.sublayers[0]);
+  EXPECT_EQ(layer.path, nullptr);
+  EXPECT_EQ(Bitmap(f.root()).at(100, 50), kRedPixel);
+}
+
+TEST(Image, TheFitDecidesTheSize) {
+  std::string const file = test_image();
+  auto const size = [&](Fit fit, Proposal proposal) {
+    ImageElement image;
+    image.set(file, fit);
+    return image.measure(proposal);
+  };
+  EXPECT_EQ(size(Fit::ScaleDown, {}), (Size{40, 20}));
+  EXPECT_EQ(size(Fit::ScaleDown, {200, 100}), (Size{40, 20}));
+  EXPECT_EQ(size(Fit::ScaleDown, {20, 100}), (Size{20, 10}));
+  EXPECT_EQ(size(Fit::Contain, {200, 60}), (Size{120, 60}));
+  EXPECT_EQ(size(Fit::Contain, {80, std::nullopt}), (Size{80, 40}));
+  EXPECT_EQ(size(Fit::Cover, {30, 30}), (Size{30, 30}));
+  EXPECT_EQ(size(Fit::Stretch, {30, std::nullopt}), (Size{30, 15}));
+}
+
+TEST(Image, IsUprightInAWindowAndInAClip) {
+  std::string const file = test_image();
+  for (bool const clip : {false, true}) {
+    Fixture f([=] {
+      Chain image = Image(file, Fit::Stretch);
+      if (clip) {
+        std::move(image) | Clip{RoundedRectangle{10}};
+      }
+    });
+    Bitmap const bitmap(f.root());
+    EXPECT_GT(bitmap.at(100, 20)[0], 200) << clip;
+    EXPECT_GT(bitmap.at(100, 80)[2], 200) << clip;
+    EXPECT_LT(bitmap.at(100, 80)[0], 60) << clip;
+  }
+}
+
+TEST(Image, AMissingFileTakesNoSpace) {
+  ImageElement image;
+  image.set("no such file.png", Fit::Cover);
+  EXPECT_EQ(image.measure({30, 30}), (Size{}));
+}
+
+TEST(Clip, IsALayerUntilItsContentHasAView) {
+  State button{false};
+  Fixture f([=] {
+    Box([=] {
+      Fill(Rectangle{}, kRed);
+      if (*button) {
+        Text("x") | OnClick{[] {}};
+      }
+    }) | Clip{Circle{}};
+  });
+  for (int round = 0; round < 2; ++round) {
+    button = false;
+    f.app.update();
+    EXPECT_EQ(f.root().subviews.count, 0u);
+    ASSERT_EQ(f.root().layer.sublayers.count, 1u);
+    EXPECT_EQ(f.root().layer.sublayers[0].sublayers.count, 1u);
+
+    button = true;
+    f.app.update();
+    [f.window() displayIfNeeded]; // AppKit connects the layer of a new view here
+    ASSERT_EQ(f.root().subviews.count, 1u);
+    EXPECT_EQ(f.own_layers(f.root()), 0u);
+    EXPECT_EQ(f.root().subviews[0].subviews.count, 1u);
+    EXPECT_EQ(f.own_layers(f.root().subviews[0]), 1u);
+  }
+}
+
+TEST(Clip, CutsThePicture) {
+  Fixture f([] { Fill(Rectangle{}, kRed) | Clip{RoundedRectangle{40}}; });
+  Bitmap const bitmap(f.root());
+  EXPECT_EQ(bitmap.at(1, 1), kWhitePixel);
+  EXPECT_EQ(bitmap.at(100, 50), kRedPixel);
+}
+
+TEST(Clip, CutsTheClicks) {
+  std::string log;
+  Fixture f([&log] {
+    Fill(Rectangle{}, kRed) | OnClick{[&log] { log += "inner "; }} | Clip{corner()} | OnClick{[&log] { log += "outer "; }};
+  });
+  click(f.root(), {10, 10});
+  click(f.root(), {190, 90});
+  EXPECT_EQ(log, "inner outer ");
+}
+
+} // namespace compose::appkit
