@@ -49,6 +49,17 @@ Chain Text(std::string text);
 /// A label with a background that reacts to a click.
 Chain Button(std::string label, std::function<void()> on_click);
 
+struct ScrollOptions {
+    /// The end that is visible first. With Align::End, the scroll also stays at the end when the content grows,
+    /// but only while the user is there. Use it for a chat or a log.
+    Align start = Align::Start;
+};
+
+/// Scrolls its content up and down: `Scroll([=] { ... })`. The children go below each other, as in a Column.
+/// It takes all the space that the parent offers.
+Chain Scroll(NodeBuilder content);
+Chain Scroll(ScrollOptions options, NodeBuilder content);
+
 enum class Weight { Regular,
                     Medium,
                     Semibold,

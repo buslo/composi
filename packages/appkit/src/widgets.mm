@@ -4,6 +4,7 @@
 #include "clip.hpp"
 #include "fill.hpp"
 #include "image.hpp"
+#include "scroll.hpp"
 #include "text.hpp"
 
 #include "compose/composition/component.hpp"
@@ -59,6 +60,13 @@ struct ClickNode : WrapperNode {
     void update(Element &element) const override { static_cast<ClickElement &>(element).action = action; }
 };
 
+struct ScrollNode : WrapperNode {
+    ScrollOptions options;
+    ScrollNode(NodePtr node, ScrollOptions o) : WrapperNode(std::move(node)), options(o) {}
+    std::unique_ptr<Element> make_element() const override { return std::make_unique<ScrollElement>(); }
+    void update(Element &element) const override { static_cast<ScrollElement &>(element).start = options.start; }
+};
+
 struct ClipNode : WrapperNode {
     Shape shape;
     ClipNode(NodePtr node, Shape s) : WrapperNode(std::move(node)), shape(std::move(s)) {}
@@ -69,6 +77,11 @@ struct ClipNode : WrapperNode {
 } // namespace
 
 Chain Fill(Shape shape, Color color, std::optional<Border> border) { return Chain{std::make_shared<FillNode>(std::move(shape), color, border)}; }
+Chain Scroll(NodeBuilder content) { return Scroll({}, std::move(content)); }
+Chain Scroll(ScrollOptions options, NodeBuilder content) {
+    Chain column = Column(std::move(content)) | Frame{.width = kInfinity};
+    return Chain{std::make_shared<ScrollNode>(std::move(column).release(), options)};
+}
 Chain Image(std::string file, Fit fit) { return Chain{std::make_shared<ImageNode>(std::move(file), fit)}; }
 Chain Text(std::string text) { return Chain{std::make_shared<TextNode>(std::move(text))}; }
 

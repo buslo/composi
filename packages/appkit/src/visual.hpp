@@ -17,6 +17,9 @@ public:
     virtual NSView *view() const { return nil; }
     virtual CALayer *layer() const = 0;
 
+    /// The view that gets the layers and the views of the children. A scroll view has its own view for them.
+    virtual NSView *content_view() const { return view(); }
+
     /// Runs after each layout, when the layer has its frame and its scale.
     virtual void placed() {}
 

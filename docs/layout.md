@@ -29,9 +29,9 @@ The spacers pick last. A text thus does not wrap next to an empty space.
 A layout modifier has no priority. Each one puts a new element around the element on its left, so the order is the result:
 
 ```cpp
-Text("a") | Padding{8} | Background{[] { Rectangle(); }}   // the background is behind the padding too
-Text("a") | Background{[] { Rectangle(); }} | Padding{8}   // the padding is outside the background
-Text("a") | Padding{4} | Padding{4}                        // 8 in total
+Text("a") | Padding{8} | Background{[] { Fill(Rectangle{}, gray); }}   // the background is behind the padding too
+Text("a") | Background{[] { Fill(Rectangle{}, gray); }} | Padding{8}   // the padding is outside the background
+Text("a") | Padding{4} | Padding{4}                                      // 8 in total
 ```
 
 A **style** modifier, such as a font or a text color, is different, because an element can have only one value.

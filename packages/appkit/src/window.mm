@@ -113,7 +113,8 @@ private:
             }
             layer.zPosition = depth++; // the paint order, for layers and views together
             if (!child->children().empty()) {
-                place_all(*child, {at.x - rect.origin.x, at.y - rect.origin.y}, layer, view);
+                NSView *content = visual->content_view();
+                place_all(*child, {at.x - rect.origin.x, at.y - rect.origin.y}, content != nil ? content.layer : layer, content);
             }
             visual->placed();
         }
@@ -184,10 +185,7 @@ void WindowElement::update_layout() {
     NSSize const size = view_.bounds.size;
     reset();
     place({}, layout::Size{size.width, size.height});
-    [CATransaction begin];
-    CATransaction.disableActions = YES; // without this, each layer moves to its new frame in 0.25 seconds
     Placer(window_.backingScaleFactor).place_all(*this, {}, view_.layer, view_);
-    [CATransaction commit];
 }
 
 void WindowElement::show_once(NSPoint &next) {

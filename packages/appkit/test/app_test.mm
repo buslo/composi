@@ -172,6 +172,19 @@ TEST(Text, WrapsAtTheOfferedWidth) {
     EXPECT_GE(narrow.height, ideal.height * 2 - 1);
 }
 
+TEST(Text, ANewTextOrFontGetsANewSize) {
+    TextElement text;
+    auto const height = [&](std::string const &value, TextStyle const &style) {
+        text.set(value, style);
+        text.reset();
+        return text.measure({60, std::nullopt}).height;
+    };
+    double const one_line = height("one", {});
+    EXPECT_GT(height("one two three four", {}), one_line * 2 - 1);
+    EXPECT_EQ(height("one", {}), one_line);
+    EXPECT_GT(height("one", {.size = 40}), one_line * 2);
+}
+
 // AppKit keeps its own order of the subviews, so zPosition gives the paint order. A bitmap from renderInContext ignores it.
 TEST(Window, LayersAndViewsShareOnePaintOrder) {
     Fixture f([] {

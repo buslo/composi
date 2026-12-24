@@ -31,6 +31,7 @@ Each window is the root of its own layout. A `Window` inside another one is an e
 | `Row`, `Column`, `Box`, `Padding`, `Frame`, ... | Nothing. It exists only for the layout |
 | `Text`, `Fill`, `Image` | A `CALayer` |
 | `Clip` | A `CALayer` around its content, or an `NSView` if the content has a view |
+| `Scroll` | An `NSScrollView` |
 | An element with an event, such as `OnClick` | An `NSView` |
 
 A layer is cheap, but it gets no events. A view is part of the responder chain, so AppKit finds it on a click, moves the focus to it, and shows it to VoiceOver.
@@ -73,9 +74,18 @@ The layer scales the image, so a change of the size does not decode the file aga
 
 A `Clip` also cuts the clicks. AppKit cannot put a view into a plain layer, so a `Clip` becomes a view when its content gets one.
 
+## Scroll
+
+A `Scroll` offers its content the width of the visible part and no height, so the content picks its ideal height.
+AppKit does the rest: the wheel, the momentum, and the scroll bar. A scroll changes no `State` and runs no layout.
+All the content has layers, also the part that is not visible.
+
+To start a different list at its own position, give the component that contains the `Scroll` a key: `Keyed(channel->name, message_list, channel)`.
+
 ## Text
 
 One Core Text framesetter measures the text and draws it, so the frame always fits.
+The layer has no animation. The default one fades the old text, and stretches it to the new frame when a line breaks.
 `Font` and `TextColor` are `Local` values. A `Text` reads them when the reconciler applies it, because the modifier is on the right of the `Text` call.
 
 ## Source files of an app

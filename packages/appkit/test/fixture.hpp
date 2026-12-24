@@ -7,6 +7,7 @@
 #include "compose/appkit/widgets.hpp"
 
 #import <AppKit/AppKit.h>
+#import <QuartzCore/QuartzCore.h>
 
 #include <array>
 #include <cstddef>

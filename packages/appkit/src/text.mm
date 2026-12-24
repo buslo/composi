@@ -14,6 +14,11 @@
 
 @implementation ComposeTextLayer
 
+/// No animation. The layer draws after the update, and the default one fades the old text and stretches it to the new size.
+- (id<CAAction>)actionForKey:(NSString *)__unused key {
+    return nil;
+}
+
 - (void)dealloc {
     if (_framesetter != nullptr) {
         CFRelease(_framesetter);
@@ -91,17 +96,33 @@ void TextElement::set(std::string const &text, TextStyle const &style) {
     NSAttributedString *attributed = [[NSAttributedString alloc] initWithString:string != nil ? string : @"" attributes:attributes];
     CTFramesetterRef framesetter = CTFramesetterCreateWithAttributedString((__bridge CFAttributedStringRef) attributed);
     layer_.framesetter = framesetter;
+    ideal_.reset();
+    smallest_.reset();
+    last_.reset();
     CFRelease(framesetter);
     layer_.color = style.color ? [NSColor colorWithSRGBRed:style.color->red green:style.color->green blue:style.color->blue alpha:style.color->alpha] : NSColor.labelColor;
     [layer_ setNeedsDisplay];
 }
 
-Size TextElement::pick_size(Proposal proposal) {
-    // Core Text reads a width of zero as "no limit", so the smallest offer is one point.
-    double const width = std::max(1.0, proposal.width.value_or(CGFLOAT_MAX));
-    CGSize const limit = CGSizeMake(std::min<double>(width, CGFLOAT_MAX), CGFLOAT_MAX);
-    CGSize const size = CTFramesetterSuggestFrameSizeWithConstraints(layer_.framesetter, CFRangeMake(0, 0), nullptr, limit, nullptr);
+Size TextElement::size_at(double width) const {
+    CGSize const size = CTFramesetterSuggestFrameSizeWithConstraints(layer_.framesetter, CFRangeMake(0, 0), nullptr, CGSizeMake(width, CGFLOAT_MAX), nullptr);
     return {std::ceil(size.width), std::ceil(size.height)};
+}
+
+Size TextElement::pick_size(Proposal proposal) {
+    if (!ideal_) {
+        ideal_ = size_at(CGFLOAT_MAX);
+    }
+    if (!proposal.width || *proposal.width >= ideal_->width) {
+        return *ideal_;
+    }
+    // Core Text reads a width of zero as "no limit", so the smallest offer is one point.
+    double const width = std::max(1.0, *proposal.width);
+    std::optional<Measured> &known = width == 1 ? smallest_ : last_;
+    if (!known || known->width != width) {
+        known = {width, size_at(width)};
+    }
+    return known->size;
 }
 
 } // namespace compose::appkit

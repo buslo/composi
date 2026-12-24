@@ -35,6 +35,19 @@ protected:
     Size pick_size(Proposal proposal) override;
 
 private:
+    /// Asks Core Text for the size at one width.
+    Size size_at(double width) const;
+
+    /// The sizes stay valid until set() changes the text, because Core Text is the slow part of a layout.
+    /// The layout asks for three widths: all the space, the smallest one, and the one that the text gets.
+    struct Measured {
+        double width = 0;
+        Size size;
+    };
+    std::optional<Size> ideal_;
+    std::optional<Measured> smallest_;
+    std::optional<Measured> last_;
+
     std::string text_;
     std::optional<TextStyle> style_;
     ComposeTextLayer *layer_;

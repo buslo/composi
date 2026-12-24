@@ -5,6 +5,8 @@
 #include "compose/appkit/run.hpp"
 #include "compose/reactive/drain.hpp"
 
+#import <QuartzCore/QuartzCore.h>
+
 #include <algorithm>
 #include <stdexcept>
 #include <utility>
@@ -80,6 +82,8 @@ void App::update() {
         return;
     }
     updating_ = true;
+    [CATransaction begin];
+    CATransaction.disableActions = YES; // without this, each layer fades or moves to its new values in 0.25 seconds
     drain();
     auto const all = windows();
     for (WindowElement *window : all) {
@@ -88,6 +92,7 @@ void App::update() {
             window->show_once(next_place_);
         }
     }
+    [CATransaction commit];
     updating_ = false;
     if (NSApp.running && std::ranges::none_of(all, &WindowElement::is_open)) {
         stop_loop();
