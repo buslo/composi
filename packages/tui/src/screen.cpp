@@ -1,4 +1,4 @@
-#include "screen.hpp"
+#include "compose/tui/screen.hpp"
 
 #include "compose/composition/node.hpp"
 
@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-namespace term {
+namespace compose::tui {
 namespace {
 
 struct Line {
@@ -96,18 +96,18 @@ void collect_focusable(Element const &element, std::vector<Element *> &found) {
 
 } // namespace
 
-compose::PlatformHandle Screen::create(compose::Node const &node, compose::PlatformHandle) {
+PlatformHandle Screen::create(Node const &node, PlatformHandle) {
   auto *element = new Element; // destroy() deletes it, and arrange() puts it in its parent
   node.apply(element);
   return element;
 }
 
-void Screen::update(compose::PlatformHandle handle, compose::Node const &node) {
+void Screen::update(PlatformHandle handle, Node const &node) {
   // Only a container has children, and its apply() keeps them.
   node.apply(handle);
 }
 
-void Screen::destroy(compose::PlatformHandle handle) {
+void Screen::destroy(PlatformHandle handle) {
   auto *element = static_cast<Element *>(handle);
   if (focus_ == element) {
     focus_ = nullptr;
@@ -115,10 +115,10 @@ void Screen::destroy(compose::PlatformHandle handle) {
   delete element;
 }
 
-void Screen::arrange(compose::PlatformHandle parent, std::span<compose::PlatformHandle const> children) {
+void Screen::arrange(PlatformHandle parent, std::span<PlatformHandle const> children) {
   Element &target = parent != nullptr ? *static_cast<Element *>(parent) : root_;
   target.children.clear();
-  for (compose::PlatformHandle child : children) {
+  for (PlatformHandle child : children) {
     target.children.push_back(static_cast<Element *>(child));
   }
 }
@@ -192,4 +192,4 @@ void Screen::move_focus(int step) {
   focus_ = all[focus_index_];
 }
 
-} // namespace term
+} // namespace compose::tui

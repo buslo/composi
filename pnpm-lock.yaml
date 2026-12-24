@@ -192,3 +192,9 @@ importers:
         version: link:../reactive
 
   packages/reactive: {}
+
+  packages/tui:
+    dependencies:
+      '@compose/composition':
+        specifier: workspace:*
+        version: link:../composition

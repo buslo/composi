@@ -14,7 +14,7 @@ Component const counter([] {
 });
 ```
 
-The library has no widgets of its own. [The terminal example](examples/terminal) supplies `Row`, `Text`, and `Button` through an `Applier`. Run it with `pnpm example`.
+The core has no widgets. A platform package supplies them through an `Applier`. `tui` is the platform for a terminal. [The example](examples/terminal/main.cpp) uses it. Run it with `pnpm example`.
 
 This is a monorepo. pnpm runs the scripts. CMake and Ninja build the code.
 
@@ -30,8 +30,9 @@ This is a monorepo. pnpm runs the scripts. CMake and Ninja build the code.
 | --- | --- | --- |
 | [`@compose/reactive`](packages/reactive) | `compose::reactive` | `State`, `Derived`, `remember`, `Effect`, `post`, and the drain. See [the design](docs/reactive.md) |
 | [`@compose/composition`](packages/composition) | `compose::composition` | `Component`, `Local`, `effect`, the reconciler, and the `Applier` interface. See [the design](docs/composition.md) |
+| [`@compose/tui`](packages/tui) | `compose::tui` | The terminal platform for macOS and Linux: `Column`, `Row`, `Text`, `Button`, `TextField`, `run`, and `every` |
 
-`composition` links `reactive`.
+Each package links the one above it in the table.
 
 ## Commands
 

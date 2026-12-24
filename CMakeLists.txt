@@ -15,6 +15,9 @@ include(ComposePackage)
 # Add a package after the packages that it depends on.
 add_subdirectory(packages/reactive)
 add_subdirectory(packages/composition)
+if(UNIX)
+  add_subdirectory(packages/tui)
+endif()
 
 option(COMPOSE_BUILD_EXAMPLES "Build the example apps" ${PROJECT_IS_TOP_LEVEL})
 if(COMPOSE_BUILD_EXAMPLES AND UNIX)

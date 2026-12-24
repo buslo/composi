@@ -32,7 +32,7 @@ Chain Window(std::string title, NodeBuilder content = {}) {
 }
 ```
 
-`examples/terminal/widgets.cpp` has a full set of widgets, with modifiers.
+`packages/tui/src/widgets.cpp` has a full set of widgets, with modifiers.
 
 ## Capture by value
 

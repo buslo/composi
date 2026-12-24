@@ -1,6 +1,6 @@
-#include "run.hpp"
+#include "compose/tui/run.hpp"
 
-#include "screen.hpp"
+#include "compose/tui/screen.hpp"
 
 #include "compose/composition/composition.hpp"
 #include "compose/reactive/drain.hpp"
@@ -23,7 +23,7 @@
 #include <termios.h>
 #include <unistd.h>
 
-namespace term {
+namespace compose::tui {
 namespace {
 
 void write_all(std::string_view text) {
@@ -69,10 +69,10 @@ public:
     for (int const end : ends_) {
       fcntl(end, F_SETFL, O_NONBLOCK);
     }
-    compose::set_recompose_listener([end = ends_[1]] { (void) !write(end, "x", 1); });
+    set_recompose_listener([end = ends_[1]] { (void) !write(end, "x", 1); });
   }
   ~WakePipe() {
-    compose::set_recompose_listener({});
+    set_recompose_listener({});
     close(ends_[0]);
     close(ends_[1]);
   }
@@ -117,14 +117,14 @@ bool handle_input(Screen &screen, std::string input) {
       return false;
     }
     screen.press(key);
-    compose::drain(); // so that the next key sees the result of this one
+    drain(); // so that the next key sees the result of this one
   }
   return true;
 }
 
 } // namespace
 
-int run(compose::NodeBuilder content) {
+int run(NodeBuilder content) {
   if (isatty(STDIN_FILENO) == 0 || isatty(STDOUT_FILENO) == 0) {
     std::fputs("This example needs a terminal.\n", stderr);
     return 1;
@@ -132,12 +132,12 @@ int run(compose::NodeBuilder content) {
   WakePipe const wake;
   RawTerminal const terminal;
   Screen screen;
-  compose::Composition composition(std::move(content), screen);
+  Composition composition(std::move(content), screen);
   composition.mount();
 
   for (;;) {
     wake.clear();
-    compose::drain();
+    drain();
     write_all(screen.render());
 
     std::array<pollfd, 2> sources{{{STDIN_FILENO, POLLIN, 0}, {wake.fd(), POLLIN, 0}}};
@@ -166,7 +166,7 @@ std::function<void()> every(std::chrono::milliseconds interval, std::function<vo
   timer->thread = std::thread([&timer = *timer, interval, tick = std::move(tick)] {
     std::unique_lock lock(timer.mutex);
     while (!timer.stopped.wait_for(lock, interval, [&] { return timer.stop; })) {
-      compose::post(tick);
+      post(tick);
     }
   });
   return [timer] {
@@ -179,4 +179,4 @@ std::function<void()> every(std::chrono::milliseconds interval, std::function<vo
   };
 }
 
-} // namespace term
+} // namespace compose::tui

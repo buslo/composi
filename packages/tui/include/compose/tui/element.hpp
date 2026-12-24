@@ -4,9 +4,9 @@
 #include <string>
 #include <vector>
 
-namespace term {
+namespace compose::tui {
 
-/// The platform object of this example, in the place of an NSView or a DOM element.
+/// The platform object of the terminal. A Node writes its values to it.
 struct Element {
   enum class Kind { Column,
                     Row,
@@ -26,4 +26,4 @@ struct Element {
   bool focusable() const { return kind == Kind::Button || kind == Kind::TextField; }
 };
 
-} // namespace term
+} // namespace compose::tui

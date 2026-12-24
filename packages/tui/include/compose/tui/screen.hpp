@@ -1,6 +1,6 @@
 #pragma once
 
-#include "element.hpp"
+#include "compose/tui/element.hpp"
 
 #include "compose/composition/applier.hpp"
 
@@ -10,15 +10,15 @@
 #include <string_view>
 #include <vector>
 
-namespace term {
+namespace compose::tui {
 
 /// Keeps the elements, the focus, and the text on the screen. The reconciler calls the Applier part.
-class Screen : public compose::Applier {
+class Screen : public Applier {
 public:
-  compose::PlatformHandle create(compose::Node const &node, compose::PlatformHandle parent) override;
-  void update(compose::PlatformHandle handle, compose::Node const &node) override;
-  void destroy(compose::PlatformHandle handle) override;
-  void arrange(compose::PlatformHandle parent, std::span<compose::PlatformHandle const> children) override;
+  PlatformHandle create(Node const &node, PlatformHandle parent) override;
+  void update(PlatformHandle handle, Node const &node) override;
+  void destroy(PlatformHandle handle) override;
+  void arrange(PlatformHandle parent, std::span<PlatformHandle const> children) override;
 
   /// Returns the text of the whole screen, with escape codes.
   std::string render();
@@ -36,4 +36,4 @@ private:
   std::size_t focus_index_ = 0; // finds a near element when the focused one is gone
 };
 
-} // namespace term
+} // namespace compose::tui

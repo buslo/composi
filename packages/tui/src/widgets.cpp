@@ -1,6 +1,6 @@
-#include "widgets.hpp"
+#include "compose/tui/widgets.hpp"
 
-#include "element.hpp"
+#include "compose/tui/element.hpp"
 
 #include "compose/composition/component.hpp"
 #include "compose/composition/node.hpp"
@@ -11,15 +11,8 @@
 #include <string>
 #include <utility>
 
-namespace term {
+namespace compose::tui {
 namespace {
-
-using compose::Chain;
-using compose::Node;
-using compose::NodeBuilder;
-using compose::NodeList;
-using compose::NodeModifier;
-using compose::PlatformHandle;
 
 Element &element(PlatformHandle handle) { return *static_cast<Element *>(handle); }
 
@@ -28,7 +21,7 @@ struct StackNode : Node {
   NodeBuilder content;
   StackNode(Element::Kind k, NodeBuilder c) : kind(k), content(std::move(c)) {}
   void apply(PlatformHandle target) const override { element(target).kind = kind; }
-  NodeList build_content() const override { return compose::content_scope(content); }
+  NodeList build_content() const override { return content_scope(content); }
   std::size_t identity_salt() const override { return content.identity() ^ static_cast<std::size_t>(kind); }
 };
 
@@ -61,7 +54,7 @@ Chain Button(std::string label, std::function<void()> on_press) {
   return leaf({.kind = Element::Kind::Button, .text = std::move(label), .on_enter = std::move(on_press)});
 }
 
-Chain TextField(compose::State<std::string> value, std::string placeholder, std::function<void()> on_submit) {
+Chain TextField(State<std::string> value, std::string placeholder, std::function<void()> on_submit) {
   std::string text = *value;
   return leaf({
     .kind = Element::Kind::TextField,
@@ -75,4 +68,4 @@ Chain TextField(compose::State<std::string> value, std::string placeholder, std:
 Chain operator|(Chain chain, Bold) { return wrap(std::move(chain), std::make_shared<StyleModifier<&Element::bold>>()); }
 Chain operator|(Chain chain, Dim) { return wrap(std::move(chain), std::make_shared<StyleModifier<&Element::dim>>()); }
 
-} // namespace term
+} // namespace compose::tui

@@ -1,6 +1,6 @@
 // A counter, a clock, and a todo list in the terminal. Run it with `pnpm example`.
-#include "run.hpp"
-#include "widgets.hpp"
+#include "compose/tui/run.hpp"
+#include "compose/tui/widgets.hpp"
 
 #include "compose/composition/component.hpp"
 #include "compose/composition/node_builder.hpp"
@@ -14,7 +14,7 @@
 #include <vector>
 
 using namespace compose;
-using namespace term;
+using namespace compose::tui;
 
 namespace {
 

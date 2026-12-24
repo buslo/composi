@@ -5,12 +5,12 @@
 #include <chrono>
 #include <functional>
 
-namespace term {
+namespace compose::tui {
 
 /// Shows `content` in the terminal until the user presses Esc or Ctrl-C. Returns the exit code of the process.
-int run(compose::NodeBuilder content);
+int run(NodeBuilder content);
 
 /// Calls `tick` on the UI thread at each interval. Returns a function that stops the timer, for use as an effect cleanup.
 std::function<void()> every(std::chrono::milliseconds interval, std::function<void()> tick);
 
-} // namespace term
+} // namespace compose::tui
