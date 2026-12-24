@@ -7,6 +7,7 @@
 
 #include <gtest/gtest.h>
 
+#include <stdexcept>
 #include <string>
 
 namespace compose::appkit {
@@ -105,6 +106,84 @@ TEST(Scroll, AClickGoesToTheVisibleElement) {
     scroll_to(f, 90);
     click(f.root(), {100, 10});
     EXPECT_EQ(clicked, 3);
+}
+
+TEST(SafeAreaInset, TheContentCanLeaveTheBars) {
+    State count{10};
+    Fixture f([=] {
+        Scroll([=] {
+            for (int i = 0; i < *count; ++i) {
+                Fill(Rectangle{}, {}) | Frame{.height = 30};
+            }
+        }) | SafeAreaInset{Edge::Top, [] { Fill(Rectangle{}, {}) | Frame{.height = 20}; }}
+           | SafeAreaInset{Edge::Bottom, [] { Fill(Rectangle{}, {}) | Frame{.height = 10}; }}
+           | SafeAreaInset{Edge::Bottom, [] { Fill(Rectangle{}, {}) | Frame{.height = 15}; }}
+           | SafeAreaInset{Edge::Top, 5};
+    });
+    EXPECT_TRUE(NSEqualSizes(scroll_view(f).frame.size, NSMakeSize(200, 100))); // also behind the bars
+    EXPECT_EQ(offset(f), -25);
+    EXPECT_TRUE(NSEqualRects(f.root().subviews[1].frame, NSMakeRect(0, 5, 200, 20)));
+    EXPECT_TRUE(NSEqualRects(f.root().subviews[2].frame, NSMakeRect(0, 75, 200, 10)));
+    EXPECT_TRUE(NSEqualRects(f.root().subviews[3].frame, NSMakeRect(0, 85, 200, 15)));
+
+    // The largest offset puts the last line above the bars.
+    NSClipView *clip = scroll_view(f).contentView;
+    EXPECT_EQ([clip constrainBoundsRect:NSMakeRect(0, 1000, 200, 100)].origin.y, 300 + 25 - 100);
+
+    count = 1; // short content does not scroll
+    f.app.update();
+    EXPECT_EQ(offset(f), -25);
+    EXPECT_EQ([clip constrainBoundsRect:NSMakeRect(0, 1000, 200, 100)].origin.y, -25);
+}
+
+TEST(SafeAreaInset, ANewHeightKeepsTheEndThatTheUserSees) {
+    State height{20};
+    State start{Align::End};
+    Fixture f([=] {
+        Scroll({.start = *start}, [] {
+            for (int i = 0; i < 10; ++i) {
+                Fill(Rectangle{}, {}) | Frame{.height = 30};
+            }
+        }) | SafeAreaInset{*start == Align::End ? Edge::Bottom : Edge::Top, [=] { Fill(Rectangle{}, {}) | Frame{.height = static_cast<double>(*height)}; }};
+    });
+    EXPECT_EQ(offset(f), 220);
+    height = 50;
+    f.app.update();
+    EXPECT_EQ(offset(f), 250);
+    scroll_to(f, 100);
+    height = 20;
+    f.app.update();
+    EXPECT_EQ(offset(f), 100);
+
+    start = Align::Start;
+    f.app.update();
+    scroll_to(f, -20);
+    height = 50;
+    f.app.update();
+    EXPECT_EQ(offset(f), -50);
+}
+
+TEST(SafeAreaInset, TheBarBlocksTheListBehindIt) {
+    int clicked = -1;
+    Fixture f([&clicked] {
+        Scroll([&clicked] {
+            for (int i = 0; i < 10; ++i) {
+                Fill(Rectangle{}, {}) | Frame{.height = 30} | OnClick{[&clicked, i] { clicked = i; }};
+            }
+        }) | SafeAreaInset{Edge::Bottom, [] { Text("bar") | Frame{.height = 30}; }}
+           | SafeAreaInset{Edge::Top, 10};
+    });
+    click(f.root(), {10, 80});
+    EXPECT_EQ(clicked, -1);
+    click(f.root(), {10, 60});
+    EXPECT_EQ(clicked, 1);
+    scroll_to(f, 0);
+    click(f.root(), {10, 5}); // empty space blocks nothing
+    EXPECT_EQ(clicked, 0);
+}
+
+TEST(SafeAreaInset, NeedsAScroll) {
+    EXPECT_THROW(Fixture([] { Text("a") | SafeAreaInset{Edge::Top, 10}; }), std::logic_error);
 }
 
 TEST(Animation, ANewTextAndANewSizeAppearAtOnce) {

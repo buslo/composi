@@ -7,6 +7,7 @@
 #include "focus.hpp"
 #include "hover.hpp"
 #include "image.hpp"
+#include "safe_area.hpp"
 #include "scroll.hpp"
 #include "text.hpp"
 #include "text_input.hpp"
@@ -111,6 +112,30 @@ struct ScrollNode : WrapperNode {
     void update(Element &element) const override { static_cast<ScrollElement &>(element).start = options.start; }
 };
 
+struct BarNode : WrapperNode {
+    using WrapperNode::WrapperNode;
+    std::unique_ptr<Element> make_element() const override { return std::make_unique<BarElement>(); }
+};
+
+struct SafeAreaInsetNode : WrapperNode {
+    Edge edge;
+    double length;
+    NodePtr bar; // null for empty space
+    SafeAreaInsetNode(NodePtr node, SafeAreaInset inset) : WrapperNode(std::move(node)), edge(inset.edge), length(inset.length) {
+        if (inset.content) {
+            Chain content = Box(std::move(inset.content)) | Frame{.width = kInfinity};
+            bar = std::make_shared<BarNode>(std::move(content).release());
+        }
+    }
+    NodeList build_content() const override { return bar ? NodeList{wrapped, bar} : NodeList{wrapped}; }
+    std::unique_ptr<Element> make_element() const override { return std::make_unique<SafeAreaInsetElement>(); }
+    void update(Element &element) const override {
+        auto &inset = static_cast<SafeAreaInsetElement &>(element);
+        inset.edge = edge;
+        inset.length = length;
+    }
+};
+
 /// The node of Focused and of Hovered.
 template <class FlagElement>
 struct FlagNode : WrapperNode {
@@ -151,6 +176,7 @@ Chain Scroll(ScrollOptions options, NodeBuilder content) {
     Chain column = Column(std::move(content)) | Frame{.width = kInfinity};
     return Chain{std::make_shared<ScrollNode>(std::move(column).release(), options)};
 }
+Chain operator|(Chain chain, SafeAreaInset inset) { return Chain{std::make_shared<SafeAreaInsetNode>(std::move(chain).release(), std::move(inset))}; }
 Chain Image(std::string file, Fit fit) { return Chain{std::make_shared<ImageNode>(std::move(file), fit)}; }
 Chain Text(std::string text) { return Chain{std::make_shared<TextNode>(std::move(text))}; }
 

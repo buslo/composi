@@ -106,6 +106,24 @@ struct ScrollOptions {
 Chain Scroll(NodeBuilder content);
 Chain Scroll(ScrollOptions options, NodeBuilder content);
 
+enum class Edge { Top,
+                  Bottom };
+
+/// Keeps an edge of a Scroll free, and puts `content` there. The list scrolls behind it, and its first and last rows can still leave it:
+///   Scroll([=] { ... }) | SafeAreaInset{Edge::Bottom, [=] { composer(); }}
+/// The content gets the width of the scroll and picks its height. It has no background, and it blocks the clicks on the list behind it.
+/// A second one on the same edge goes outside the first one. A number gives empty space: `SafeAreaInset{Edge::Top, 16}`.
+/// It must come directly after a Scroll, or after another SafeAreaInset. The layout of another element gives a std::logic_error.
+struct SafeAreaInset {
+    Edge edge;
+    double length = 0;
+    NodeBuilder content;
+
+    SafeAreaInset(Edge e, double l) : edge(e), length(l) {}
+    SafeAreaInset(Edge e, NodeBuilder c) : edge(e), content(std::move(c)) {}
+};
+Chain operator|(Chain chain, SafeAreaInset inset);
+
 enum class Weight { Regular,
                     Medium,
                     Semibold,

@@ -89,6 +89,10 @@ A `Scroll` offers its content the width of the visible part and no height, so th
 AppKit does the rest: the wheel, the momentum, and the scroll bar. A scroll changes no `State` and runs no layout.
 All the content has layers, also the part that is not visible.
 
+A `SafeAreaInset` keeps an edge free for a bar, such as the message input of a chat. The `Scroll` keeps its full size, and the list goes behind the bar.
+The height of the bar becomes a content inset of the `NSScrollView`, so the scroll bar and the ends of the list stay clear of the bar.
+The bar is a view, so a click on it does not go to the list. The hover looks for a bar in front too.
+
 To start a different list at its own position, give the component that contains the `Scroll` a key: `Keyed(channel->name, message_list, channel)`.
 
 ## Text

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "safe_area.hpp"
 #include "visual.hpp"
 
 #include "compose/appkit/widgets.hpp"
@@ -8,7 +9,7 @@
 namespace compose::appkit {
 
 /// The element of Scroll: an NSScrollView, and a document view with the content in it.
-class ScrollElement : public layout::Element, public Visual {
+class ScrollElement : public layout::Element, public Visual, public SafeArea {
 public:
     ScrollElement();
     ~ScrollElement() override;
@@ -18,6 +19,7 @@ public:
     NSView *view() const override { return view_; }
     NSView *content_view() const override { return document_; }
     CALayer *layer() const override { return view_.layer; }
+    NSView *scroll_view() const override { return view_; }
     void placed() override;
 
 protected:
@@ -31,6 +33,7 @@ private:
     NSView *document_;
     Size viewport_;          // the size of the visible part
     Size content_;           // the size of the document view
+    Insets placed_insets_;   // the insets of the native view
     bool follow_end_ = true; // the user sees the end, and it must stay visible
 };
 

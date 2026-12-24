@@ -30,6 +30,7 @@ constexpr Color kRail = rgb(0x1e1f22);
 constexpr Color kSidebar = rgb(0x2b2d31);
 constexpr Color kPanel = rgb(0x232428);
 constexpr Color kChat = rgb(0x313338);
+constexpr Color kBar = rgb(0x313338, 0.92); // the messages scroll behind it
 constexpr Color kField = rgb(0x383a40);
 constexpr Color kSelected = rgb(0x404249);
 constexpr Color kHovered = rgb(0x35373c);
@@ -453,34 +454,6 @@ Component const message_row([](ChannelPtr channel, Message message, bool first) 
        | Hovered{hovered} | Padding{0, first ? 10.0 : 0.0, 0, 0};
 });
 
-Component const message_list([](ChannelPtr channel) {
-    std::vector<Message> const messages = *channel->messages;
-
-    Scroll({.start = Align::End}, [=] {
-        Column({.spacing = 6, .align = Align::Start}, [=] {
-            Text("#")
-               | Font{.size = 32, .weight = Weight::Bold}
-               | TextColor{kWhite}
-               | Frame{60, 60}
-               | Background{[] {
-                     Fill(Circle{}, kSelected);
-                 }};
-            Text("Welcome to #" + channel->name)
-               | Font{.size = 24, .weight = Weight::Bold}
-               | TextColor{kWhite};
-            Text("This is the start of the channel.")
-               | TextColor{kMuted};
-        }) | kLeft
-           | Padding{16};
-        for (std::size_t i = 0; i < messages.size(); ++i) {
-            bool const first = i == 0 || messages[i - 1].author != messages[i].author;
-            Keyed(messages[i].id, message_row, channel, messages[i], first);
-        }
-        Spacer()
-           | Frame{.height = 16};
-    });
-});
-
 Component const composer([](ChannelPtr channel, State<bool> focused) {
     auto const send = [=] {
         std::string const text = *channel->draft;
@@ -512,36 +485,74 @@ Component const composer([](ChannelPtr channel, State<bool> focused) {
        | Background{[] {
              Fill(RoundedRectangle{8}, kField);
          }}
-       | Padding{16, 0, 16, 20};
+       | Padding{16, 0, 16, 20} | Background{paint(kBar)};
 });
 
 Component const chat_header([](ChannelPtr channel, State<bool> members) {
-    WindowDragBox({.window_buttons = std::nullopt}, [=] {
-        Row({.spacing = 10}, [=] {
-            Text("# " + channel->name)
-               | Font{.size = 15, .weight = Weight::Bold}
-               | MaxLines{1}
+    Column([=] {
+        WindowDragBox({.window_buttons = std::nullopt}, [=] {
+            Row({.spacing = 10}, [=] {
+                Text("# " + channel->name)
+                   | Font{.size = 15, .weight = Weight::Bold}
+                   | MaxLines{1}
+                   | TextColor{kWhite};
+                Fill(Rectangle{}, kLine)
+                   | Frame{1, 24};
+                Text(channel->topic)
+                   | Font{.size = 12}
+                   | MaxLines{1}
+                   | TextColor{kMuted}
+                   | kLeft;
+                Button("+100", [=] {
+                    std::vector<Message> all = channel->messages.peek();
+                    for (int i = 0; i < 100; ++i) {
+                        int const id = static_cast<int>(all.size());
+                        all.push_back({.id = id, .author = static_cast<std::size_t>(id / 3) % people.size(), .time = "Today at 11:03", .text = "Message " + std::to_string(id) + ". " + kSamples[static_cast<std::size_t>(id) % kSamples.size()]});
+                    }
+                    channel->messages = std::move(all);
+                });
+                Button(*members ? "Hide members" : "Members", [=] {
+                    members = !*members;
+                });
+            }) | Padding{16, 0};
+        }) | Frame{.height = 48};
+        Fill(Rectangle{}, kRail)
+           | Frame{.height = 1};
+    }) | Background{paint(kBar)};
+});
+
+Component const message_list([](ChannelPtr channel, State<bool> members, State<bool> writing) {
+    std::vector<Message> const messages = *channel->messages;
+
+    Scroll({.start = Align::End}, [=] {
+        Column({.spacing = 6, .align = Align::Start}, [=] {
+            Text("#")
+               | Font{.size = 32, .weight = Weight::Bold}
+               | TextColor{kWhite}
+               | Frame{60, 60}
+               | Background{[] {
+                     Fill(Circle{}, kSelected);
+                 }};
+            Text("Welcome to #" + channel->name)
+               | Font{.size = 24, .weight = Weight::Bold}
                | TextColor{kWhite};
-            Fill(Rectangle{}, kLine)
-               | Frame{1, 24};
-            Text(channel->topic)
-               | Font{.size = 12}
-               | MaxLines{1}
-               | TextColor{kMuted}
-               | kLeft;
-            Button("+100", [=] {
-                std::vector<Message> all = channel->messages.peek();
-                for (int i = 0; i < 100; ++i) {
-                    int const id = static_cast<int>(all.size());
-                    all.push_back({.id = id, .author = static_cast<std::size_t>(id / 3) % people.size(), .time = "Today at 11:03", .text = "Message " + std::to_string(id) + ". " + kSamples[static_cast<std::size_t>(id) % kSamples.size()]});
-                }
-                channel->messages = std::move(all);
-            });
-            Button(*members ? "Hide members" : "Members", [=] {
-                members = !*members;
-            });
-        }) | Padding{16, 0};
-    }) | Frame{.height = 48};
+            Text("This is the start of the channel.")
+               | TextColor{kMuted};
+        }) | kLeft
+           | Padding{16};
+        for (std::size_t i = 0; i < messages.size(); ++i) {
+            bool const first = i == 0 || messages[i - 1].author != messages[i].author;
+            Keyed(messages[i].id, message_row, channel, messages[i], first);
+        }
+        Spacer()
+           | Frame{.height = 16};
+    }) | SafeAreaInset{Edge::Top, [=] {
+                           chat_header(channel, members);
+                       }}
+       | SafeAreaInset{Edge::Bottom, [=] {
+                           composer(channel, writing);
+                       }}
+       | Background{paint(kChat)};
 });
 
 // ---- Members ----
@@ -624,20 +635,10 @@ Component const chat([] {
     Row([=] {
         server_rail(servers, server);
         sidebar(*server);
-        Column([=] {
-            chat_header(channel, members);
-            Fill(Rectangle{}, kRail)
-               | Frame{.height = 1};
-            Row([=] {
-                Column([=] {
-                    Keyed(channel->name, message_list, channel); // each channel starts at its end
-                    Keyed(channel->name, composer, channel, writing);
-                });
-                if (*members) {
-                    member_list();
-                }
-            });
-        }) | Background{paint(kChat)};
+        Keyed(channel->name, message_list, channel, members, writing); // each channel starts at its end
+        if (*members) {
+            member_list();
+        }
     }) | TextColor{kText};
 });
 
@@ -649,7 +650,7 @@ int main() {
                    .title = "Chat",
                    .width = 1100,
                    .height = 720,
-                   .min_width = 800,
+                   .min_width = 1000,
                    .min_height = 500,
                    .title_bar = false,
                },

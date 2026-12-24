@@ -55,6 +55,27 @@ TEST(Hover, OneStateForManyRows) {
     EXPECT_EQ(*row, std::nullopt);
 }
 
+TEST(Hover, ABarHidesTheRowsBehindIt) {
+    State<std::optional<int>> row{std::nullopt};
+    State around{false};
+    State in_bar{false};
+    Fixture f([=] {
+        Scroll([=] {
+            for (int i = 0; i < 10; ++i) {
+                Fill(Rectangle{}, {}) | Frame{.height = 30} | Hovered{row, i};
+            }
+        }) | SafeAreaInset{Edge::Bottom, [=] { Text("bar") | Frame{.height = 30} | Hovered{in_bar}; }}
+           | Hovered{around};
+    });
+    move(f, {100, 50});
+    EXPECT_EQ(*row, 1);
+    f.app.update();
+    move(f, {100, 80});
+    EXPECT_EQ(*row, std::nullopt);
+    EXPECT_TRUE(*in_bar);
+    EXPECT_TRUE(*around);
+}
+
 TEST(Hover, AScrollMovesTheRowsBelowThePointer) {
     State<std::optional<int>> row{std::nullopt};
     Fixture f(rows(row));
