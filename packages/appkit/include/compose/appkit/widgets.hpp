@@ -10,6 +10,7 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <type_traits>
 
 /// The widgets of the AppKit platform. An element is a CALayer. Only an element with an event is an NSView.
 namespace compose::appkit {
@@ -117,9 +118,35 @@ struct Clip {
     Shape shape;
 };
 
+/// Connects the keyboard focus to a State. A write moves the focus, and a click or Tab writes the State:
+///   State focused{true};
+///   TextField(name) | Focused{focused};
+/// For more than one input, use one State with the input that has the focus, or nothing:
+///   State<std::optional<Field>> focus{Field::Name};
+///   TextField(name) | Focused{focus, Field::Name};
+///   TextField(mail) | Focused{focus, Field::Mail};
+/// A State without its input keeps its value, so a new input that replaces the old one gets the focus.
+struct Focused {
+    std::function<bool()> read;
+    std::function<void(bool)> write;
+
+    Focused(State<bool> state) : read([=] { return *state; }), write([=](bool focused) { state = focused; }) {}
+
+    template <class T>
+    Focused(State<std::optional<T>> state, std::type_identity_t<T> value)
+        : read([=] { return *state == value; }), write([=](bool focused) {
+              if (focused) {
+                  state = value;
+              } else if (*state == value) { // the focus can be on another input already
+                  state = std::nullopt;
+              }
+          }) {}
+};
+
 Chain operator|(Chain chain, Font font);
 Chain operator|(Chain chain, TextColor color);
 Chain operator|(Chain chain, OnClick on_click);
 Chain operator|(Chain chain, Clip clip);
+Chain operator|(Chain chain, Focused focused);
 
 } // namespace compose::appkit

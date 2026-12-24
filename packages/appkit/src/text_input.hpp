@@ -50,6 +50,7 @@ public:
 
     void set_style(std::string const &placeholder, TextStyle const &style);
     NSView *view() const override;
+    NSView *focus_view() const override { return view(); }
     void placed() override;
 
 protected:
@@ -71,6 +72,7 @@ public:
 
     void set_style(std::string const &placeholder, TextStyle const &style);
     NSView *view() const override { return scroll_; }
+    NSView *focus_view() const override;
     void placed() override;
 
 protected:

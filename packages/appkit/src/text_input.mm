@@ -198,6 +198,8 @@ void TextEditorElement::set_style(std::string const &placeholder, TextStyle cons
     view_.needsDisplay = YES;
 }
 
+NSView *TextEditorElement::focus_view() const { return view_; }
+
 void TextEditorElement::set_text_width(double width) const {
     if (view_.textContainer.size.width != width) {
         view_.textContainer.size = NSMakeSize(width, CGFLOAT_MAX);

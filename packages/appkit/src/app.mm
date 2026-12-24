@@ -1,5 +1,6 @@
 #include "app.hpp"
 
+#include "focus.hpp"
 #include "window.hpp"
 
 #include "compose/appkit/run.hpp"
@@ -105,6 +106,8 @@ void App::update() {
             window->show_once(next_place_);
         }
     }
+    FocusElement::apply_all();
+    FocusElement::report_all();
     [CATransaction commit];
     updating_ = false;
     if (NSApp.running && std::ranges::none_of(all, &WindowElement::is_open)) {

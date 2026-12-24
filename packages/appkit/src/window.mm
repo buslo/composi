@@ -1,6 +1,7 @@
 #include "window.hpp"
 
 #include "app.hpp"
+#include "focus.hpp"
 #include "visual.hpp"
 
 #include "compose/composition/component.hpp"
@@ -12,6 +13,24 @@
 #include <functional>
 #include <memory>
 #include <utility>
+
+/// Reports each change of the focus.
+@interface ComposeWindow : NSWindow
+@end
+
+@implementation ComposeWindow
+
+- (BOOL)makeFirstResponder:(NSResponder *)responder {
+    BOOL const accepted = [super makeFirstResponder:responder];
+    // An update that replaces the focused view takes its focus away. The update reports the result at its end.
+    compose::appkit::App const *app = compose::appkit::App::current();
+    if (app != nullptr && !app->is_updating()) {
+        compose::appkit::FocusElement::report_all();
+    }
+    return accepted;
+}
+
+@end
 
 /// The content view and the delegate of one window.
 @interface ComposeWindowView : NSView <NSWindowDelegate>
@@ -148,7 +167,7 @@ Chain Window(WindowOptions options, NodeBuilder content) { return Chain{std::mak
 
 WindowElement::WindowElement() {
     NSWindowStyleMask const style = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable;
-    window_ = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, options_.width, options_.height) styleMask:style backing:NSBackingStoreBuffered defer:NO];
+    window_ = [[ComposeWindow alloc] initWithContentRect:NSMakeRect(0, 0, options_.width, options_.height) styleMask:style backing:NSBackingStoreBuffered defer:NO];
     window_.releasedWhenClosed = NO;
     window_.autorecalculatesKeyViewLoop = YES; // Tab follows the place on the screen
     view_ = [[ComposeWindowView alloc] initWithFrame:NSZeroRect];

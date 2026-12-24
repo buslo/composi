@@ -17,6 +17,9 @@ public:
     virtual NSView *view() const { return nil; }
     virtual CALayer *layer() const = 0;
 
+    /// The view that gets the keys, or nil if the element does not accept the focus.
+    virtual NSView *focus_view() const { return nil; }
+
     /// The view that gets the layers and the views of the children. A scroll view has its own view for them.
     virtual NSView *content_view() const { return view(); }
 

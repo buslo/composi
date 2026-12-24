@@ -99,6 +99,16 @@ Each input is its own component. A key press thus runs only the components that 
 
 If the same input gets another `State`, it starts a new Undo history. Give it a key if it must also start with a new scroll position.
 
+## Focus
+
+`Focused` connects the focus of its content to a `State`, in both directions. AppKit owns the focus, and the `State` follows it.
+
+- A write of the app moves the focus after the layout, because a new view must be in its window first.
+- `ComposeWindow` reports a click or Tab from `makeFirstResponder:`. AppKit has no notification that comes after a text field gets its editor.
+- During an update, a removed view loses its focus, but its `State` does not change. An input that replaces it in the same place thus gets the focus.
+
+AppKit gives the focus to the first input of a new window. A `Focused` with a `State` of `true` changes that.
+
 ## Source files of an app
 
 Use `.cpp` files, because the headers have no Objective-C in them. In a `.mm` file, `using namespace compose` conflicts with

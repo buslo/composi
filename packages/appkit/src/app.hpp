@@ -27,6 +27,9 @@ public:
     /// and stops NSApp when no window is open.
     void update();
 
+    /// True while update() runs.
+    bool is_updating() const { return updating_; }
+
     std::vector<WindowElement *> windows();
 
 private:

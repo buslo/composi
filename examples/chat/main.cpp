@@ -420,7 +420,7 @@ Component const message_list([](ChannelPtr channel) {
     });
 });
 
-Component const composer([](ChannelPtr channel) {
+Component const composer([](ChannelPtr channel, State<bool> focused) {
     auto const send = [=] {
         std::string const text = *channel->draft;
         if (!text.empty()) {
@@ -434,9 +434,11 @@ Component const composer([](ChannelPtr channel) {
            | Font{.size = 18}
            | OnClick{[=] {
                  channel->draft = *channel->draft + "🙂";
+                 focused = true;
              }};
         TextEditor(channel->draft, {.placeholder = "Message #" + channel->name, .on_submit = send, .max_lines = 8})
-           | Font{.size = 14};
+           | Font{.size = 14}
+           | Focused{focused};
         Text("Send")
            | Font{.weight = Weight::Semibold}
            | TextColor{kWhite}
@@ -548,6 +550,7 @@ Component const chat([] {
     std::vector<ServerPtr> const &servers = remember(make_servers);
     State server{servers[0]};
     State members{true};
+    State writing{true}; // the message input has the focus, also after a change of the channel
     ChannelPtr const channel = *(*server)->open;
 
     Row([=] {
@@ -560,7 +563,7 @@ Component const chat([] {
             Row([=] {
                 Column([=] {
                     Keyed(channel->name, message_list, channel); // each channel starts at its end
-                    Keyed(channel->name, composer, channel);
+                    Keyed(channel->name, composer, channel, writing);
                 });
                 if (*members) {
                     member_list();

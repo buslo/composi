@@ -19,6 +19,7 @@ public:
     std::function<void()> action;
 
     NSView *view() const override;
+    NSView *focus_view() const override { return view(); }
     CALayer *layer() const override;
 
 private:

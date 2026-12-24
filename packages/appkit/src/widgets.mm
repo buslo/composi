@@ -3,6 +3,7 @@
 #include "click.hpp"
 #include "clip.hpp"
 #include "fill.hpp"
+#include "focus.hpp"
 #include "image.hpp"
 #include "scroll.hpp"
 #include "text.hpp"
@@ -100,6 +101,14 @@ struct ScrollNode : WrapperNode {
     void update(Element &element) const override { static_cast<ScrollElement &>(element).start = options.start; }
 };
 
+struct FocusNode : WrapperNode {
+    bool focused;
+    std::function<void(bool)> report;
+    FocusNode(NodePtr node, bool f, std::function<void(bool)> r) : WrapperNode(std::move(node)), focused(f), report(std::move(r)) {}
+    std::unique_ptr<Element> make_element() const override { return std::make_unique<FocusElement>(); }
+    void update(Element &element) const override { static_cast<FocusElement &>(element).set(focused, report); }
+};
+
 struct ClipNode : WrapperNode {
     Shape shape;
     ClipNode(NodePtr node, Shape s) : WrapperNode(std::move(node)), shape(std::move(s)) {}
@@ -144,5 +153,14 @@ Chain operator|(Chain chain, OnClick on_click) {
 }
 
 Chain operator|(Chain chain, Clip clip) { return Chain{std::make_shared<ClipNode>(std::move(chain).release(), std::move(clip.shape))}; }
+
+Chain operator|(Chain chain, Focused focused) {
+    NodePtr wrapped = std::move(chain).release();
+    auto const key = wrapped->key;
+    // Its own component, so that a change of the focus does not run the caller again.
+    auto node = std::make_shared<ComponentNode>([wrapped, focused] { BuildContext::emit(std::make_shared<FocusNode>(wrapped, focused.read(), focused.write)); }, 0);
+    node->key = key;
+    return Chain{std::move(node)};
+}
 
 } // namespace compose::appkit
