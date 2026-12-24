@@ -185,7 +185,7 @@ std::vector<ServerPtr> make_servers() {
                                                                                                                                                                                                                     {.author = 2, .time = "Today at 10:20", .text = "Does a long message wrap correctly next to a picture? This one has enough words for more than one line, even in a wide window, and it changes its height when you change the width of the window or hide the list of members.", .reactions = {{"👍", 3, true}, {"🎉", 12}, {"👀", 1}}},
                                                                                                                                                                                                                     {.author = 3, .time = "Today at 10:31", .text = "An image, cut to a shape:", .reactions = {{"🌅", 4}}, .image = assets::sunset},
                                                                                                                                                                                                                     {.author = 4, .time = "Today at 10:45", .text = "Line one\nLine two\nLine three 日本語 العربية é"},
-                                                                                                                                                                                                                    {.author = 0, .time = "Today at 11:01", .text = "Write a message and press Enter, or press +100 to add many."},
+                                                                                                                                                                                                                    {.author = 0, .time = "Today at 11:01", .text = "Write a message and press Enter, or press +10,000 to add many."},
                                                                                                                                                                                                                 }),
                                                                              make_channel("layout", "Offers and sizes", 3, {{.author = 3, .time = "Yesterday at 17:40", .text = "The parent offers, and the child picks."}}),
                                                                              make_channel("a-channel-with-a-name-that-is-too-long", "", 120),
@@ -533,9 +533,9 @@ Component const chat_header([](ChannelPtr channel, State<bool> members, State<bo
                    | MaxLines{1}
                    | Foreground{foreground::muted}
                    | kLeft;
-                Button("+100", [=] {
+                Button("+10,000", [=] {
                     std::vector<Message> all = channel->messages.peek();
-                    for (int i = 0; i < 100; ++i) {
+                    for (int i = 0; i < 10'000; ++i) {
                         int const id = static_cast<int>(all.size());
                         all.push_back({.id = id, .author = static_cast<std::size_t>(id / 3) % people.size(), .time = "Today at 11:03", .text = "Message " + std::to_string(id) + ". " + kSamples[static_cast<std::size_t>(id) % kSamples.size()]});
                     }
@@ -555,7 +555,7 @@ Component const chat_header([](ChannelPtr channel, State<bool> members, State<bo
 });
 
 Component const message_list([](ChannelPtr channel, State<bool> members, State<bool> light, State<bool> writing) {
-    std::vector<Message> const messages = *channel->messages;
+    auto const messages = std::make_shared<std::vector<Message> const>(*channel->messages); // the rows share one copy
 
     Scroll({.start = Align::End}, [=] {
         Column({.spacing = 6, .align = Align::Start}, [=] {
@@ -573,10 +573,13 @@ Component const message_list([](ChannelPtr channel, State<bool> members, State<b
                | Foreground{foreground::muted};
         }) | kLeft
            | Padding{16};
-        for (std::size_t i = 0; i < messages.size(); ++i) {
-            bool const first = i == 0 || messages[i - 1].author != messages[i].author;
-            Keyed(messages[i].id, message_row, channel, messages[i], first);
-        }
+        LazyColumn(
+            messages->size(),
+            [=](std::size_t i) { return static_cast<std::size_t>((*messages)[i].id); },
+            [=](std::size_t i) {
+                bool const first = i == 0 || (*messages)[i - 1].author != (*messages)[i].author;
+                message_row(channel, (*messages)[i], first);
+            });
         Spacer()
            | Frame{.height = 16};
     }) | SafeAreaInset{Edge::Top, [=] {

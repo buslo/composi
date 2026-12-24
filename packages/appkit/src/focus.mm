@@ -44,6 +44,13 @@ bool has_focus(NSView *view) { return view.window != nil && focused_view(view.wi
 
 } // namespace
 
+bool FocusElement::is_in(NSView *view) {
+    NSResponder *focused = focused_view(view.window);
+    return [focused isKindOfClass:NSView.class] && [static_cast<NSView *>(focused) isDescendantOf:view];
+}
+
+bool FocusElement::is_in(layout::Element const &element) { return find_view(element, has_focus) != nil; }
+
 FocusElement::FocusElement() { elements().push_back(this); }
 FocusElement::~FocusElement() { std::erase(elements(), this); }
 

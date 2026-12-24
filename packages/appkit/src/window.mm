@@ -4,6 +4,7 @@
 #include "drag_box.hpp"
 #include "focus.hpp"
 #include "hover.hpp"
+#include "scroll.hpp"
 #include "visual.hpp"
 
 #include "compose/composition/component.hpp"
@@ -111,6 +112,7 @@
     compose::appkit::App const *app = compose::appkit::App::current();
     if (app != nullptr && !app->is_updating()) {
         compose::appkit::FocusElement::report_all();
+        compose::appkit::ScrollElement::request_rows(); // a LazyColumn keeps the row with the focus
     }
     return accepted;
 }
@@ -174,6 +176,7 @@
 - (void)scrolled:(NSNotification *)notification {
     compose::appkit::App const *app = compose::appkit::App::current();
     if (static_cast<NSView *>(notification.object).window == self.window && app != nullptr && !app->is_updating()) {
+        compose::appkit::ScrollElement::request_rows(); // this writes a State, so an update follows
         [self reportHover];
     }
 }

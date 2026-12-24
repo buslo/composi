@@ -2,6 +2,8 @@
 
 #include "compose/layout/node.hpp"
 
+#import <AppKit/AppKit.h>
+
 #include <functional>
 
 namespace compose::appkit {
@@ -20,6 +22,12 @@ public:
 
     /// Writes each change of the focus to its State.
     static void report_all();
+
+    /// True if `view`, or a view inside it, has the focus. This is cheap.
+    static bool is_in(NSView *view);
+
+    /// True if a view of `element`, or of an element inside it, has the focus. This walks the tree.
+    static bool is_in(layout::Element const &element);
 
 private:
     std::function<void(bool)> report_;

@@ -30,9 +30,15 @@ public:
     /// True while update() runs.
     bool is_updating() const { return updating_; }
 
+    /// True while update() asks for the rows of each LazyColumn. It then drains by itself.
+    bool is_requesting_rows() const { return requesting_rows_; }
+
     std::vector<WindowElement *> windows();
 
 private:
+    void update_layout();
+    bool request_rows();
+
     /// Accepts a Window only at the top, and other elements only in a Window.
     class WindowTree : public layout::Tree {
     public:
@@ -43,6 +49,7 @@ private:
     Composition composition_;
     NSPoint next_place_ = NSZeroPoint;
     bool updating_ = false; // a new native window reports its size during an update
+    bool requesting_rows_ = false;
 };
 
 } // namespace compose::appkit

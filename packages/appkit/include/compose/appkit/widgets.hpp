@@ -3,6 +3,7 @@
 #include "compose/appkit/shape.hpp"      // IWYU pragma: export
 #include "compose/appkit/style.hpp"      // IWYU pragma: export
 #include "compose/layout/containers.hpp" // IWYU pragma: export
+#include "compose/layout/lazy_column.hpp" // IWYU pragma: export
 #include "compose/layout/modifiers.hpp"  // IWYU pragma: export
 
 #include "compose/composition/chain.hpp"
@@ -100,7 +101,7 @@ struct ScrollOptions {
 };
 
 /// Scrolls its content up and down: `Scroll([=] { ... })`. The children go below each other, as in a Column.
-/// It takes all the space that the parent offers.
+/// It takes all the space that the parent offers. It creates all its content, so use a LazyColumn in it for a long list.
 Chain Scroll(NodeBuilder content);
 Chain Scroll(ScrollOptions options, NodeBuilder content);
 

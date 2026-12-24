@@ -19,6 +19,7 @@ An offer can be empty on one axis. The child then picks its ideal size, such as 
 | --- | --- |
 | `Row`, `Column` | The children in one direction |
 | `Box` | The children on top of each other. The last one is in front |
+| `LazyColumn` | The same as a `Column`, but it creates only the rows near the visible part. It needs a `Scroll` from the platform |
 | `Spacer` | The space that the other children of a stack leave |
 
 A stack gives each child an equal share of the space. The least flexible child picks first, so the others get what it does not use.

@@ -124,7 +124,19 @@ A material follows the light or dark appearance of the system. A theme with fixe
 
 A `Scroll` offers its content the width of the visible part and no height, so the content picks its ideal height.
 AppKit does the rest: the wheel, the momentum, and the scroll bar. A scroll changes no `State` and runs no layout.
-All the content has layers, also the part that is not visible.
+All the content has layers, also the part that is not visible. A long list thus needs a `LazyColumn`.
+
+A `LazyColumn` creates only the rows near the visible part, with one more screen on each side. A `State` in it holds that range of rows.
+After each layout, `App::update()` asks each `Scroll` for the rows that it needs, and drains again if the range changed.
+A scroll asks too, but the answer changes only after about a half screen, so most scrolls run no layout.
+
+A row that was never visible has an estimated height, so the scroll bar is not exact. The true height then moves the rows below it.
+The `Scroll` thus keeps the first visible row in its place. The same rule applies to new rows above it and to a new width.
+A row that goes far out of view loses its `State`.
+
+The row with the focus is an exception. It stays at its place out of view, with its cursor and its input method, until the focus leaves it.
+The `LazyColumn` stores the key of that row when the focus moves, and not only when the row leaves the view.
+A change of the data can thus move the row to another place in the list, and the row still stays.
 
 A `SafeAreaInset` keeps an edge free for a bar, such as the message input of a chat. The `Scroll` keeps its full size, and the list goes behind the bar.
 The height of the bar becomes a content inset of the `NSScrollView`, so the scroll bar and the ends of the list stay clear of the bar.

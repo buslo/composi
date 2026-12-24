@@ -1,6 +1,7 @@
 #include "app.hpp"
 
 #include "focus.hpp"
+#include "scroll.hpp"
 #include "window.hpp"
 
 #include "compose/appkit/run.hpp"
@@ -18,6 +19,9 @@ namespace {
 
 App *g_current = nullptr;
 
+/// The new rows of a LazyColumn can be smaller than the estimate, and then more rows are visible. Two passes are usual.
+constexpr int kMaxRowPasses = 10;
+
 /// Ends run() instead of the process, so that each effect gets its cleanup.
 void stop_loop() {
     [NSApp stop:nil];
@@ -27,6 +31,9 @@ void stop_loop() {
 
 /// Updates the app that is alive when the main queue runs the block.
 void schedule_update() {
+    if (NSThread.isMainThread && App::current() != nullptr && App::current()->is_requesting_rows()) {
+        return; // another thread can call this too, and its update must not get lost
+    }
     dispatch_async(dispatch_get_main_queue(), ^{
         if (App *app = App::current()) {
             app->update();
@@ -91,6 +98,20 @@ std::vector<WindowElement *> App::windows() {
     return found;
 }
 
+void App::update_layout() {
+    drain();
+    for (WindowElement *window : windows()) {
+        window->update_layout();
+    }
+}
+
+bool App::request_rows() {
+    requesting_rows_ = true;
+    bool const requested = ScrollElement::request_rows();
+    requesting_rows_ = false;
+    return requested;
+}
+
 void App::update() {
     if (updating_) {
         return;
@@ -98,16 +119,19 @@ void App::update() {
     updating_ = true;
     [CATransaction begin];
     CATransaction.disableActions = YES; // without this, each layer fades or moves to its new values in 0.25 seconds
-    drain();
+    update_layout();
+    for (int pass = 0; pass < kMaxRowPasses && request_rows(); ++pass) {
+        update_layout();
+    }
     auto const all = windows();
     for (WindowElement *window : all) {
-        window->update_layout();
         if (NSApp.running) {
             window->show_once(next_place_);
         }
     }
     FocusElement::apply_all();
     FocusElement::report_all();
+    ScrollElement::request_rows(); // the focus can be in another row now, and then one more update follows
     for (WindowElement *window : all) {
         window->report_hover(); // an element can move to the pointer or away from it
     }
