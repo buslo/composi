@@ -87,22 +87,16 @@ struct Choice {
     std::string label;
 };
 
-enum class PickerStyle { Menu,       // a button that opens a list
-                         Segments }; // all the choices side by side, for a few short ones
-
-struct PickerOptions {
-    PickerStyle style = PickerStyle::Menu;
-};
-
 namespace detail {
 /// `selected` returns the index of the choice, or nothing if no choice has the value of the State.
-Chain picker(std::vector<std::string> labels, std::function<std::optional<std::size_t>()> selected, std::function<void(std::size_t)> select, PickerOptions options);
+Chain picker(std::vector<std::string> labels, std::function<std::optional<std::size_t>()> selected, std::function<void(std::size_t)> select);
 Chain labeled(std::string label, std::function<void()> control);
 } // namespace detail
 
 /// A choice of one value from a list: `Picker(plan, {{Plan::Free, "Free"}, {Plan::Pro, "Pro"}})`.
+/// It is a button that opens a list. For a few short choices side by side, use `Picker(...) | PickerStyle::Segments`.
 template <std::equality_comparable T>
-Chain Picker(State<T> value, std::type_identity_t<std::vector<Choice<T>>> choices, PickerOptions options = {}) {
+Chain Picker(State<T> value, std::type_identity_t<std::vector<Choice<T>>> choices) {
     std::vector<std::string> labels;
     std::vector<T> values;
     for (Choice<T> &choice : choices) {
@@ -118,13 +112,13 @@ Chain Picker(State<T> value, std::type_identity_t<std::vector<Choice<T>>> choice
         }
         return std::nullopt;
     };
-    return detail::picker(std::move(labels), selected, [=](std::size_t index) { value = values[index]; }, options);
+    return detail::picker(std::move(labels), selected, [=](std::size_t index) { value = values[index]; });
 }
 
 /// The same with a label on its left. In a Section, the picker goes to the right edge.
 template <std::equality_comparable T>
-Chain Picker(std::string label, State<T> value, std::type_identity_t<std::vector<Choice<T>>> choices, PickerOptions options = {}) {
-    return detail::labeled(std::move(label), [=] { Picker(value, choices, options); });
+Chain Picker(std::string label, State<T> value, std::type_identity_t<std::vector<Choice<T>>> choices) {
+    return detail::labeled(std::move(label), [=] { Picker(value, choices); });
 }
 
 /// A bar that shows how much of a task is done, from 0 to 1. It takes the offered width.

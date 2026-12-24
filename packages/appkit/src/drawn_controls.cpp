@@ -8,7 +8,10 @@
 #include "platform.hpp"
 
 #include "compose/appkit/widgets.hpp"
+#include "compose/composition/component.hpp"
 #include "compose/layout/node.hpp"
+#include "compose/reactive/effect.hpp"
+#include "compose/reactive/remember.hpp"
 #include "compose/reactive/state.hpp"
 
 #include <algorithm>
@@ -29,66 +32,51 @@ namespace {
 constexpr double kKnob = 18;
 constexpr double kTrack = 4;
 constexpr double kBar = 6;
+constexpr double kMoving = 0.4; // the length of a bar without a value
 constexpr int kSpokes = 8;
 
-/// Places the three children of a slider: the track, its filled part, and the knob.
-class SliderElement : public Element {
+/// Places the track, the filled part, and the knob of a slider. A progress bar is the same without a knob.
+class PartsElement : public Element {
 public:
     double fraction = 0;
+    std::shared_ptr<double> knob_width; // the drag needs it, or null
 
 protected:
-    Size pick_size(Proposal proposal) override { return {proposal.width.value_or(160), kKnob}; }
-    void place_children(Proposal, Size size) override {
-        double const knob = fraction * std::max(0.0, size.width - kKnob);
-        double const top = (size.height - kTrack) / 2;
-        children()[0]->place({0, top}, Size{size.width, kTrack});
-        children()[1]->place({0, top}, Size{knob + kKnob / 2, kTrack});
-        children()[2]->place({knob, 0}, Size{kKnob, kKnob});
+    Size pick_size(Proposal proposal) override {
+        double const width = proposal.width.value_or(160);
+        return {width, std::max(track_height(width), knob_size().height)};
     }
+    void place_children(Proposal, Size size) override {
+        Size const knob = knob_size();
+        double const left = fraction * std::max(0.0, size.width - knob.width);
+        double const height = track_height(size.width);
+        double const top = (size.height - height) / 2;
+        children()[0]->place({0, top}, Size{size.width, height});
+        children()[1]->place({0, top}, Size{left + knob.width / 2, height});
+        if (children().size() > 2) {
+            children()[2]->place({left, (size.height - knob.height) / 2}, {});
+        }
+        if (knob_width) {
+            *knob_width = knob.width;
+        }
+    }
+
+private:
+    double track_height(double width) { return children()[0]->measure({width, std::nullopt}).height; }
+    Size knob_size() { return children().size() > 2 ? children()[2]->measure({}) : Size{}; }
 };
 
-struct SliderNode : LayoutNode {
+struct PartsNode : LayoutNode {
+    NodeBuilder parts; // declares two or three elements
     double fraction;
-    explicit SliderNode(double f) : fraction(f) {}
-    NodeList build_content() const override {
-        return collect_nodes([] {
-            Fill(Capsule{}, kLineGray);
-            Fill(Capsule{}, accent_color());
-            Fill(Circle{}, kWhite, Border{{0, 0, 0, 0.15}});
-        });
-    }
-    std::unique_ptr<Element> make_element() const override { return std::make_unique<SliderElement>(); }
-    void update(Element &element) const override { static_cast<SliderElement &>(element).fraction = fraction; }
-};
-
-/// Places the two children of a progress bar: the track, and its filled part.
-class BarElement : public Element {
-public:
-    double fraction = 0;
-
-protected:
-    Size pick_size(Proposal proposal) override { return {proposal.width.value_or(160), kBar}; }
-    void place_children(Proposal, Size size) override {
-        children()[0]->place({}, size);
-        children()[1]->place({}, Size{size.width * fraction, size.height});
-    }
-};
-
-struct BarNode : LayoutNode {
-    std::optional<double> fraction;
-    explicit BarNode(std::optional<double> f) : fraction(f) {}
-    NodeList build_content() const override {
-        return collect_nodes([this] {
-            Fill(Rectangle{}, kLineGray);
-            Chain filled = Fill(Capsule{}, accent_color());
-            if (!fraction) {
-                std::move(filled) | Slide{};
-            }
-        });
-    }
-    std::unique_ptr<Element> make_element() const override { return std::make_unique<BarElement>(); }
+    std::shared_ptr<double> knob_width;
+    PartsNode(NodeBuilder p, double f, std::shared_ptr<double> k = nullptr) : parts(std::move(p)), fraction(f), knob_width(std::move(k)) {}
+    NodeList build_content() const override { return parts.build(); }
+    std::unique_ptr<Element> make_element() const override { return std::make_unique<PartsElement>(); }
     void update(Element &element) const override {
-        static_cast<BarElement &>(element).fraction = fraction ? std::clamp(*fraction, 0.0, 1.0) : 0.4; // the length of the part that moves
+        auto &placed = static_cast<PartsElement &>(element);
+        placed.fraction = fraction;
+        placed.knob_width = knob_width;
     }
 };
 
@@ -129,20 +117,17 @@ int direction(KeyPress const &press) {
                                                                                                               : 0;
 }
 
-Chain segments(std::vector<std::string> const &labels, std::optional<std::size_t> selected, std::function<void(std::size_t)> const &select) {
-    Chain row = Row([=] {
-        for (std::size_t i = 0; i < labels.size(); ++i) {
-            bool const on = selected == std::optional(i);
-            Chain label = Text(labels[i]) | MaxLines{1};
-            (on ? std::move(label) | Foreground{kWhite} : std::move(label)) | Padding{12, 4} | Background{[=] {
-                if (on) {
-                    Fill(RoundedRectangle{6}, accent_color());
-                }
-            }} | OnClick{[=] { select(i); }} | Accessibility{.role = Role::RadioButton, .selected = on};
-        }
-    }) | Background{[] { Fill(RoundedRectangle{6}, kButtonGray); }} | Accessibility{.role = Role::Group};
-    return control_keys(std::move(row), KeyFocus::Inside, [=](KeyPress const &press) {
-        int const step = press.key == kRightKey ? 1 : press.key == kLeftKey ? -1 : 0;
+/// All the choices in the window, with the look of `style`.
+Chain choices(PickerStyle const &style, std::vector<std::string> const &labels, std::optional<std::size_t> selected, std::function<void(std::size_t)> const &select) {
+    auto const choice = [=](std::size_t i, NodeBuilder content) {
+        return Box(std::move(content)) | OnClick{[=] { select(i); }}
+            | Accessibility{.role = Role::RadioButton, .label = i < labels.size() ? labels[i] : "", .selected = selected == std::optional(i)};
+    };
+    Chain all = draw_control<PickerStyleConfiguration>(style, {.labels = labels, .selected_index = selected, .is_enabled = !is_disabled.current(), .choice = choice})
+        | Accessibility{.role = Role::Group};
+    return control_keys(std::move(all), KeyFocus::Inside, [=](KeyPress const &press) {
+        // The choices can be side by side or below each other. The next one is on the right or below.
+        int const step = press.key == kRightKey || press.key == kDownKey ? 1 : press.key == kLeftKey || press.key == kUpKey ? -1 : 0;
         if (step == 0 || labels.empty()) {
             return false;
         }
@@ -153,6 +138,54 @@ Chain segments(std::vector<std::string> const &labels, std::optional<std::size_t
 }
 
 } // namespace
+
+SliderStyle const SliderStyle::Normal{[](SliderStyleConfiguration const &configuration) {
+    configuration.place_parts({
+        .track = [] { Fill(Capsule{}, kLineGray) | Frame{.height = kTrack}; },
+        .filled = [] { Fill(Capsule{}, accent_color()); },
+        .knob = [] { Fill(Circle{}, kWhite, Border{{0, 0, 0, 0.15}}) | Frame{kKnob, kKnob}; },
+    }) | fade(false, configuration.is_enabled);
+}};
+
+/// detail::picker() makes a Menu() for this one, because its choices are not in the window.
+PickerStyle const PickerStyle::Menu{[](PickerStyleConfiguration const &) {}};
+
+PickerStyle const PickerStyle::Segments{[](PickerStyleConfiguration const &configuration) {
+    Row([=] {
+        for (std::size_t i = 0; i < configuration.labels.size(); ++i) {
+            bool const on = configuration.selected_index == std::optional(i);
+            configuration.choice(i, [=] {
+                Chain label = Text(configuration.labels[i]) | MaxLines{1};
+                (on ? std::move(label) | Foreground{kWhite} : std::move(label)) | Padding{12, 4} | Background{[=] {
+                    if (on) {
+                        Fill(RoundedRectangle{6}, accent_color());
+                    }
+                }};
+            });
+        }
+    }) | Background{[] { Fill(RoundedRectangle{6}, kButtonGray); }};
+}};
+
+ProgressViewStyle const ProgressViewStyle::Bar{[](ProgressViewStyleConfiguration const &configuration) {
+    configuration.place_parts({
+        .track = [] { Fill(Rectangle{}, kLineGray) | Frame{.height = kBar}; },
+        .filled = [] { Fill(Capsule{}, accent_color()); },
+        .shape = Capsule{},
+    });
+}};
+
+namespace {
+
+// After the styles, because each one copies its default.
+Local<SliderStyle> const slider_style{SliderStyle::Normal};
+Local<PickerStyle> const picker_style{PickerStyle::Menu};
+Local<ProgressViewStyle> const progress_view_style{ProgressViewStyle::Bar};
+
+} // namespace
+
+Chain operator|(Chain chain, SliderStyle style) { return wrap_locals(std::move(chain), {slider_style.with(std::move(style))}); }
+Chain operator|(Chain chain, PickerStyle style) { return wrap_locals(std::move(chain), {picker_style.with(std::move(style))}); }
+Chain operator|(Chain chain, ProgressViewStyle style) { return wrap_locals(std::move(chain), {progress_view_style.with(std::move(style))}); }
 
 Chain Chevron(Direction direction) {
     Path const path{[=](Outline &line, Size size) {
@@ -178,10 +211,27 @@ Chain Slider(State<double> value, SliderOptions options) {
     return component([=] {
         double const range = options.max - options.min;
         double const fraction = range > 0 ? std::clamp((*value - options.min) / range, 0.0, 1.0) : 0;
-        Chain slider = Chain{std::make_shared<SliderNode>(fraction)} | OnDrag{[=](Drag const &drag) {
-            double const space = std::max(1.0, drag.size.width - kKnob);
-            value = allowed(options.min + std::clamp((drag.at.x - kKnob / 2) / space, 0.0, 1.0) * range, options);
-        }} | Opacity{is_disabled.current() ? 0.4 : 1};
+        bool const enabled = !is_disabled.current();
+        State<bool> const dragging{false};
+        Effect(enabled, [=] {
+            if (!enabled) {
+                dragging = false; // the drag stops without an end
+            }
+        });
+        std::shared_ptr<double> const knob = remember([] { return std::make_shared<double>(0); });
+        auto const place_parts = [=](SliderParts parts) {
+            NodeBuilder const content = [parts = std::move(parts)] {
+                Box(parts.track);
+                Box(parts.filled);
+                Box(parts.knob);
+            };
+            return Chain{std::make_shared<PartsNode>(content, fraction, knob)} | OnDrag{[=](Drag const &drag) {
+                dragging = drag.phase != DragPhase::End;
+                double const space = std::max(1.0, drag.size.width - *knob);
+                value = allowed(options.min + std::clamp((drag.at.x - *knob / 2) / space, 0.0, 1.0) * range, options);
+            }};
+        };
+        Chain slider = draw_control<SliderStyleConfiguration>(slider_style.current(), {.fraction = fraction, .is_dragging = *dragging && enabled, .is_enabled = enabled, .place_parts = place_parts});
         auto const change = [=](int steps) { value = allowed(*value + steps * options.step.value_or(range / 20), options); };
         control_keys(std::move(slider), KeyFocus::Control, [=](KeyPress const &press) {
             int const steps = direction(press);
@@ -214,8 +264,22 @@ Chain Stepper(State<double> value, StepperOptions options) {
     });
 }
 
-Chain ProgressView(std::optional<double> fraction) {
-    return Chain{std::make_shared<BarNode>(fraction)} | Clip{Capsule{}} | Accessibility{.role = Role::Progress, .value = fraction ? percent(std::clamp(*fraction, 0.0, 1.0)) : ""};
+Chain ProgressView(std::optional<double> value) {
+    return component([=] {
+        std::optional<double> const fraction = value ? std::optional(std::clamp(*value, 0.0, 1.0)) : std::nullopt;
+        auto const place_parts = [=](ProgressViewParts parts) {
+            NodeBuilder const content = [=] {
+                Box(parts.track);
+                Chain filled = Box(parts.filled);
+                if (!fraction) {
+                    std::move(filled) | Slide{};
+                }
+            };
+            return Chain{std::make_shared<PartsNode>(content, fraction.value_or(kMoving))} | Clip{parts.shape};
+        };
+        draw_control<ProgressViewStyleConfiguration>(progress_view_style.current(), {.fraction = fraction, .place_parts = place_parts})
+            | Accessibility{.role = Role::Progress, .value = fraction ? percent(*fraction) : ""};
+    });
 }
 
 Chain Spinner(SpinnerSize size) {
@@ -227,11 +291,15 @@ Chain Spinner(SpinnerSize size) {
     }) | Frame{side, side} | Turn{kSpokes} | Accessibility{.role = Role::Spinner};
 }
 
-Chain detail::picker(std::vector<std::string> labels, std::function<std::optional<std::size_t>()> selected, std::function<void(std::size_t)> select, PickerOptions options) {
-    if (options.style == PickerStyle::Menu) {
-        return picker_menu(std::move(labels), std::move(selected), std::move(select));
-    }
-    return component([=] { segments(labels, selected(), select); });
+Chain detail::picker(std::vector<std::string> labels, std::function<std::optional<std::size_t>()> selected, std::function<void(std::size_t)> select) {
+    return component([=] {
+        PickerStyle const &style = picker_style.current();
+        if (style.identity() == PickerStyle::Menu.identity()) {
+            picker_menu(labels, selected, select);
+        } else {
+            choices(style, labels, selected(), select);
+        }
+    });
 }
 
 } // namespace compose::appkit

@@ -150,7 +150,7 @@ TEST(Accessibility, TheControlsHaveARoleAndAValue) {
             LabeledContent("Volume", [=] { Slider(volume); });
             LabeledContent("Copies", [=] { Stepper(copies); });
             LabeledContent("Plan", [=] { Picker(plan, {{0, "Free"}, {1, "Pro"}}); });
-            LabeledContent("Tabs", [=] { Picker(plan, {{0, "Free"}, {1, "Pro"}}, {.style = PickerStyle::Segments}); });
+            LabeledContent("Tabs", [=] { Picker(plan, {{0, "Free"}, {1, "Pro"}}) | PickerStyle::Segments; });
             ProgressView(0.25);
             Spinner();
         });

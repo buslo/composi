@@ -9,7 +9,6 @@
 #include "compose/reactive/state.hpp"
 
 #include <functional>
-#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
@@ -19,20 +18,10 @@ namespace {
 
 constexpr Color kDestructive{0.92, 0.26, 0.21};
 
-Opacity fade(bool pressed, bool enabled) { return {!enabled ? 0.4 : pressed ? 0.6 : 1}; }
-
 void draw_button(ButtonStyleConfiguration const &configuration, std::optional<Color> text, Color back) {
     Chain label = configuration.label();
     Chain colored = text ? std::move(label) | Foreground{*text} : std::move(label);
     std::move(colored) | Padding{12, 5} | Background{[=] { Fill(RoundedRectangle{6}, back); }} | fade(configuration.is_pressed, configuration.is_enabled);
-}
-
-/// Draws a control in its own component. The Box makes one element, because a style can declare none or many.
-template <class Configuration>
-Chain draw(ControlStyle<Configuration> const &style, Configuration configuration) {
-    return Box([style, configuration = std::move(configuration)] {
-        BuildContext::emit(std::make_shared<ComponentNode>([style, configuration] { style(configuration); }, style.identity()));
-    });
 }
 
 } // namespace
@@ -64,7 +53,7 @@ Chain button_around(std::function<Chain()> label, std::function<void()> on_click
     return component([=] {
         State<bool> const pressed{false};
         bool const enabled = !is_disabled.current();
-        drawn_click(draw<ButtonStyleConfiguration>(style ? *style : button_style.current(), {.label = label, .is_pressed = *pressed && enabled, .is_enabled = enabled}), on_click, pressed);
+        drawn_click(draw_control<ButtonStyleConfiguration>(style ? *style : button_style.current(), {.label = label, .is_pressed = *pressed && enabled, .is_enabled = enabled}), on_click, pressed);
     });
 }
 
@@ -81,7 +70,7 @@ Chain Toggle(State<bool> on) {
         State<bool> const pressed{false};
         bool const enabled = !is_disabled.current();
         bool const is_on = *on;
-        drawn_click(draw<ToggleStyleConfiguration>(toggle_style.current(), {.is_on = is_on, .is_pressed = *pressed && enabled, .is_enabled = enabled}), [=] { on = !*on; }, pressed)
+        drawn_click(draw_control<ToggleStyleConfiguration>(toggle_style.current(), {.is_on = is_on, .is_pressed = *pressed && enabled, .is_enabled = enabled}), [=] { on = !*on; }, pressed)
             | Accessibility{.role = Role::Toggle, .selected = is_on};
     });
 }

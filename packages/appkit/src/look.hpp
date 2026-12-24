@@ -1,14 +1,19 @@
 #pragma once
 
 #include "compose/appkit/controls.hpp"
+#include "compose/appkit/effects.hpp"
 #include "compose/appkit/input.hpp"
 #include "compose/appkit/style.hpp"
 
 #include "compose/composition/chain.hpp"
+#include "compose/composition/component.hpp"
+#include "compose/layout/containers.hpp"
 #include "compose/reactive/state.hpp"
 
 #include <functional>
+#include <memory>
 #include <optional>
+#include <utility>
 
 /// The parts that our own controls share.
 namespace compose::appkit {
@@ -19,6 +24,17 @@ inline constexpr Color kBoxGray{0.5, 0.5, 0.5, 0.12};
 inline constexpr Color kLineGray{0.5, 0.5, 0.5, 0.3};
 inline constexpr Color kTextGray{0.5, 0.5, 0.5};
 inline constexpr Color kWhite{1, 1, 1};
+
+/// How our own styles show a press and a disabled control.
+inline Opacity fade(bool pressed, bool enabled) { return {!enabled ? 0.4 : pressed ? 0.6 : 1}; }
+
+/// Draws a control in its own component. The Box makes one element, because a style can declare none or many.
+template <class Configuration>
+Chain draw_control(ControlStyle<Configuration> const &style, Configuration configuration) {
+    return layout::Box([style, configuration = std::move(configuration)] {
+        BuildContext::emit(std::make_shared<ComponentNode>([style, configuration] { style(configuration); }, style.identity()));
+    });
+}
 
 /// A button that keeps `style`. Without one, it takes the nearest ButtonStyle.
 Chain button_around(std::function<Chain()> label, std::function<void()> on_click, std::optional<ButtonStyle> style);

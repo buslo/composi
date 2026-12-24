@@ -137,4 +137,113 @@ TEST(ToggleStyle, DrawsTheValueAndKeepsTheClickAndTheRole) {
     EXPECT_EQ([[element accessibilityValue] intValue], 1);
 }
 
+namespace {
+
+SliderStyle const kThick{[](SliderStyleConfiguration const &configuration) {
+    configuration.place_parts({
+        .track = [] { Fill(Rectangle{}, {1, 0, 0}) | Frame{.height = 10}; },
+        .filled = [] { Fill(Rectangle{}, {0, 1, 0}); },
+        .knob = [=] { Fill(Rectangle{}, configuration.is_dragging ? Color{0, 0, 0} : Color{0, 0, 1}) | Frame{40, 30}; },
+    }) | Padding{10, 0};
+}};
+
+} // namespace
+
+TEST(SliderStyle, PlacesThePartsAndTheDragKnowsTheKnob) {
+    State value{0.5};
+    State off{false};
+    Fixture f([=] { Slider(value) | kThick | Disabled{*off} | kWindow; });
+    auto const at = [&](int x, int y) { return Bitmap(f.root()).at(x, y); };
+    EXPECT_EQ(at(12, 15), kGreen);
+    EXPECT_EQ(at(188, 15), kRed);
+    EXPECT_EQ(at(188, 5), (Pixel{255, 255, 255})); // the track is in the center
+    EXPECT_EQ(at(81, 2), kBlue);
+    EXPECT_EQ(at(118, 28), kBlue);
+
+    NSView *view = find_named(f.root(), "ComposeDragSourceView");
+    auto const event = [&](NSEventType type, double x) { return mouse(type, [f.root() convertPoint:NSMakePoint(x, 15) toView:nil]); };
+    [view mouseDown:event(NSEventTypeLeftMouseDown, 10 + 20)]; // the center of the knob at the minimum
+    f.app.update();
+    EXPECT_EQ(*value, 0);
+    EXPECT_EQ(at(30, 2), (Pixel{0, 0, 0}));
+    [view mouseDragged:event(NSEventTypeLeftMouseDragged, 190 - 20)];
+    f.app.update();
+    EXPECT_EQ(*value, 1);
+
+    off = true; // during the drag
+    f.app.update();
+    off = false;
+    f.app.update();
+    EXPECT_EQ(at(170, 2), kBlue);
+}
+
+TEST(SliderStyle, WorksWithoutAKnob) {
+    State value{0.25};
+    SliderStyle const bar{[](SliderStyleConfiguration const &configuration) {
+        configuration.place_parts({.track = [] { Fill(Rectangle{}, {1, 0, 0}) | Frame{.height = 10}; }, .filled = [] { Fill(Rectangle{}, {0, 1, 0}); }});
+    }};
+    Fixture f([=] { Slider(value) | bar | kWindow; });
+    EXPECT_EQ(Bitmap(f.root()).at(48, 5), kGreen);
+    EXPECT_EQ(Bitmap(f.root()).at(52, 5), kRed);
+}
+
+TEST(PickerStyle, DrawsTheChoicesAndKeepsTheClickTheKeysAndTheRole) {
+    State value{1};
+    PickerStyle const list{[](PickerStyleConfiguration const &configuration) {
+        Column([=] {
+            for (std::size_t i = 0; i < configuration.labels.size(); ++i) {
+                configuration.choice(i, [=] { Fill(Rectangle{}, configuration.selected_index == i ? Color{0, 1, 0} : Color{1, 0, 0}) | Frame{20, 20}; });
+            }
+        });
+    }};
+    Fixture f([=] {
+        Column({.align = Align::Start}, [=] {
+            Picker(value, {{0, "Free"}, {1, "Pro"}});
+            Picker(value, {{0, "Free"}, {1, "Pro"}}) | PickerStyle::Menu;
+        }) | list | kWindow;
+    });
+    EXPECT_EQ(corner(f, 2), kRed);
+    EXPECT_EQ(corner(f, 22), kGreen);
+    click(f.root(), NSMakePoint(10, 10));
+    f.app.update();
+    EXPECT_EQ(*value, 0);
+    EXPECT_EQ(corner(f, 2), kGreen);
+    unichar const down = NSDownArrowFunctionKey;
+    [button(f.root()) keyDown:key([NSString stringWithCharacters:&down length:1])];
+    EXPECT_EQ(*value, 1);
+
+    NSArray *all = f.root().accessibilityChildren;
+    ASSERT_EQ(all.count, 2u);
+    id const first = [all[0] accessibilityChildren].firstObject;
+    EXPECT_STREQ([first accessibilityRole].UTF8String, "AXRadioButton");
+    EXPECT_STREQ([first accessibilityLabel].UTF8String, "Free");
+    EXPECT_STREQ([all[1] accessibilityRole].UTF8String, "AXPopUpButton"); // the nearest style wins
+}
+
+TEST(ProgressViewStyle, DrawsABarOrSomethingElse) {
+    State<std::optional<double>> done{0.5};
+    ProgressViewStyle const flat{[](ProgressViewStyleConfiguration const &configuration) {
+        configuration.place_parts({.track = [] { Fill(Rectangle{}, {1, 0, 0}) | Frame{.height = 10}; }, .filled = [] { Fill(Rectangle{}, {0, 1, 0}); }});
+    }};
+    ProgressViewStyle const dot{[](ProgressViewStyleConfiguration const &configuration) {
+        Fill(Rectangle{}, configuration.fraction == 1 ? Color{0, 1, 0} : Color{0, 0, 1}) | Frame{20, 20};
+    }};
+    Fixture f([=] {
+        Column({.align = Align::Start}, [=] {
+            ProgressView(*done) | flat;
+            ProgressView(*done) | dot;
+        }) | kWindow;
+    });
+    EXPECT_EQ(Bitmap(f.root()).at(98, 5), kGreen);
+    EXPECT_EQ(Bitmap(f.root()).at(102, 5), kRed);
+    EXPECT_EQ(corner(f, 12), kBlue);
+    done = 5; // more than the whole
+    f.app.update();
+    EXPECT_EQ(Bitmap(f.root()).at(198, 5), kGreen);
+    EXPECT_EQ(corner(f, 12), kGreen);
+    done = std::nullopt;
+    f.app.update();
+    EXPECT_EQ(corner(f, 12), kBlue);
+}
+
 } // namespace compose::appkit

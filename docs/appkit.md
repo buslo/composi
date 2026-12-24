@@ -208,7 +208,7 @@ A `Form` does not scroll, so it also fits into a `Scroll` with other content. `G
 
 ### Styles of controls
 
-A `ButtonStyle` and a `ToggleStyle` replace the whole look of a control. Each one is a function that gets the state of the control:
+`ButtonStyle`, `ToggleStyle`, `SliderStyle`, `PickerStyle`, and `ProgressViewStyle` replace the whole look of a control. Each one is a function that gets the state of the control:
 
 ```cpp
 ToggleStyle const square_toggle_style{[](ToggleStyleConfiguration const &configuration) {
@@ -224,6 +224,16 @@ The style draws the pressed and the disabled state too. An `OnClick` of the app 
 A style runs as its own component, and can thus have a `State`, for example for `Hovered`. Another style starts with a new one.
 
 A `Menu` and a `Picker` use `ButtonStyle::Normal`, because a style for a button does not know the arrow.
+
+In some controls, the place of a part depends on the value. The configuration then has a function that places what the style draws:
+
+| Style | Function | The control adds |
+| --- | --- | --- |
+| `SliderStyle` | `place_parts({.track, .filled, .knob})` | The places from the value, and the drag. It measures the knob, so the knob can have any size |
+| `ProgressViewStyle` | `place_parts({.track, .filled, .shape})` | The length from the value, and the motion without a value. A style that is not a bar does not call it |
+| `PickerStyle` | `choice(index, content)` | The click, and the role for VoiceOver. The style puts the choices into a `Row`, a `Column`, or something else |
+
+`PickerStyle::Menu` is the exception. Its choices are in an overlay, so the control makes a `Menu` for it and no style draws it.
 
 ## Popovers, sheets, and alerts
 

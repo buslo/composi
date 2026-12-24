@@ -1,13 +1,18 @@
 #pragma once
 
+#include "compose/appkit/shape.hpp"
 #include "compose/composition/chain.hpp"
+#include "compose/composition/node_builder.hpp"
 
 #include <concepts>
 #include <cstddef>
 #include <functional>
+#include <optional>
+#include <string>
 #include <type_traits>
 #include <typeinfo>
 #include <utility>
+#include <vector>
 
 /// How a control looks. The control keeps its click, its keys, and its role for VoiceOver.
 namespace compose::appkit {
@@ -67,7 +72,85 @@ public:
     static ToggleStyle const Switch; // the default
 };
 
+/// What a SliderStyle draws. The slider places the parts, because they depend on the value.
+struct SliderParts {
+    NodeBuilder track;  // gets the width of the slider, and needs its own height
+    NodeBuilder filled; // from the start to the center of the knob, as high as the track
+    NodeBuilder knob;   // needs its own size. Without it, the filled part ends at the value
+};
+
+/// The state of a Slider.
+struct SliderStyleConfiguration {
+    double fraction = 0; // the place of the value between the minimum and the maximum, from 0 to 1
+    bool is_dragging = false;
+    bool is_enabled = true;
+
+    /// Declares the slider with these parts. Call it once, because a drag works only on it:
+    ///   configuration.place_parts({
+    ///       .track = [] { Fill(Capsule{}, gray) | Frame{.height = 8}; },
+    ///       .filled = [] { Fill(Capsule{}, green); },
+    ///       .knob = [] { Fill(Circle{}, white) | Frame{24, 24}; },
+    ///   });
+    std::function<Chain(SliderParts)> place_parts;
+};
+
+/// Sets the look of each Slider inside the element. The nearest one wins.
+class SliderStyle : public ControlStyle<SliderStyleConfiguration> {
+public:
+    using ControlStyle::ControlStyle;
+
+    static SliderStyle const Normal;
+};
+
+/// The state of a Picker.
+struct PickerStyleConfiguration {
+    std::vector<std::string> labels;              // one for each choice
+    std::optional<std::size_t> selected_index = {}; // nothing if no choice has the value of the State
+    bool is_enabled = true;
+
+    /// Declares one choice with your content. A click on it selects it. Call it once for each label:
+    ///   for (std::size_t i = 0; i < configuration.labels.size(); ++i) {
+    ///       configuration.choice(i, [=] { Text(configuration.labels[i]); });
+    ///   }
+    std::function<Chain(std::size_t index, NodeBuilder content)> choice;
+};
+
+/// Sets the look of each Picker inside the element: `Picker(...) | PickerStyle::Segments`. The nearest one wins.
+class PickerStyle : public ControlStyle<PickerStyleConfiguration> {
+public:
+    using ControlStyle::ControlStyle;
+
+    static PickerStyle const Menu;     // the default: a button that opens a list
+    static PickerStyle const Segments; // all the choices side by side, for a few short ones
+};
+
+/// What a ProgressViewStyle can draw as a bar.
+struct ProgressViewParts {
+    NodeBuilder track;  // gets the width of the bar, and needs its own height
+    NodeBuilder filled; // as high as the track. Without a fraction it moves, and then it can have no material and no control
+    Shape shape = Rectangle{}; // cuts both parts
+};
+
+/// The state of a ProgressView.
+struct ProgressViewStyleConfiguration {
+    std::optional<double> fraction = {}; // from 0 to 1, or nothing if the length of the task is not known
+
+    /// Declares a bar with these parts. A style that is not a bar does not need it.
+    std::function<Chain(ProgressViewParts)> place_parts;
+};
+
+/// Sets the look of each ProgressView inside the element. The nearest one wins.
+class ProgressViewStyle : public ControlStyle<ProgressViewStyleConfiguration> {
+public:
+    using ControlStyle::ControlStyle;
+
+    static ProgressViewStyle const Bar; // the default
+};
+
 Chain operator|(Chain chain, ButtonStyle style);
 Chain operator|(Chain chain, ToggleStyle style);
+Chain operator|(Chain chain, SliderStyle style);
+Chain operator|(Chain chain, PickerStyle style);
+Chain operator|(Chain chain, ProgressViewStyle style);
 
 } // namespace compose::appkit

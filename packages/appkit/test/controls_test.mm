@@ -246,7 +246,7 @@ TEST(DatePicker, TheStateAndTheDateAreTheSame) {
 
 TEST(Picker, SelectsASegment) {
     State value{1};
-    Fixture f([=] { Picker("Plan", value, {{0, "Free"}, {1, "Pro"}, {2, "Team"}}, {.style = PickerStyle::Segments}); });
+    Fixture f([=] { Picker("Plan", value, {{0, "Free"}, {1, "Pro"}, {2, "Team"}}) | PickerStyle::Segments; });
     click(f.root(), button(f.root(), 0));
     EXPECT_EQ(*value, 0);
     f.app.update();

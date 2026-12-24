@@ -75,6 +75,38 @@ ToggleStyle const checkbox_toggle_style{[](ToggleStyleConfiguration const &confi
        | Opacity{configuration.is_enabled ? configuration.is_pressed ? 0.6 : 1 : 0.4};
 }};
 
+SliderStyle const thick_slider_style{[](SliderStyleConfiguration const &configuration) {
+    double const size = configuration.is_dragging ? 22 : 18;
+    configuration.place_parts({
+        .track = [] { Fill(Capsule{}, Color{0.5, 0.5, 0.5, 0.3}) | Frame{.height = 10}; },
+        .filled = [] { Fill(Capsule{}, Color{0.45, 0.35, 0.95}); },
+        .knob = [=] { Fill(Circle{}, Color{1, 1, 1}, Border{{0.45, 0.35, 0.95}, 3}) | Frame{size, size} | Frame{22, 22}; },
+    }) | Opacity{configuration.is_enabled ? 1 : 0.4};
+}};
+
+PickerStyle const radio_picker_style{[](PickerStyleConfiguration const &configuration) {
+    Row({.spacing = 12}, [=] {
+        for (std::size_t i = 0; i < configuration.labels.size(); ++i) {
+            bool const selected = configuration.selected_index == i;
+            configuration.choice(i, [=] {
+                Row({.spacing = 6}, [=] {
+                    Fill(Circle{}, Color{0, 0, 0, 0}, selected ? Border{{0.45, 0.35, 0.95}, 5} : Border{{0.5, 0.5, 0.5}, 1.5})
+                       | Frame{16, 16};
+                    Text(configuration.labels[i]);
+                });
+            });
+        }
+    });
+}};
+
+ProgressViewStyle const block_progress_view_style{[](ProgressViewStyleConfiguration const &configuration) {
+    configuration.place_parts({
+        .track = [] { Fill(Rectangle{}, Color{0.5, 0.5, 0.5, 0.3}) | Frame{.height = 12}; },
+        .filled = [] { Fill(Rectangle{}, Color{0.45, 0.35, 0.95}); },
+        .shape = RoundedRectangle{4},
+    });
+}};
+
 /// A control that is made only of our own primitives: drag it, or use the arrow keys.
 Component const color_strip([](State<double> hue) {
     State focused{false};
@@ -154,7 +186,7 @@ Component const settings([](State<bool> locked) {
                             number(*volume);
                         });
                     }
-                    Picker("Quality", quality, {{Quality::Low, "Low"}, {Quality::High, "High"}}, {.style = PickerStyle::Segments});
+                    Picker("Quality", quality, {{Quality::Low, "Low"}, {Quality::High, "High"}}) | PickerStyle::Segments;
                     LabeledContent("Copies", [=] {
                         number(*copies);
                         Stepper(copies, {.min = 1, .max = 10});
@@ -163,12 +195,19 @@ Component const settings([](State<bool> locked) {
 
         Section("Custom styles", [=] {
             Toggle("Microphone", microphone);
-            LabeledContent("Volume", [=] {
+            LabeledContent("Volume", [=] { Slider(volume, {.max = 100, .step = 5}); });
+            Picker("Quality", quality, {{Quality::Low, "Low"}, {Quality::High, "High"}});
+            LabeledContent("Progress", [=] { ProgressView(*loading ? std::nullopt : std::optional(*volume / 100)); });
+            LabeledContent("Presets", [=] {
                 Button("Quiet", [=] { volume = 10; });
                 Button("Loud", [=] { volume = 90; });
             });
         }) | pill_button_style
-           | checkbox_toggle_style | Disabled{*locked};
+           | checkbox_toggle_style
+           | thick_slider_style
+           | radio_picker_style
+           | block_progress_view_style
+           | Disabled{*locked};
 
         GroupBox("Download", [=] {
             Label("The search index", assets::icons::search);
