@@ -11,7 +11,8 @@
 
 namespace compose::appkit {
 
-CAMediaTimingFunctionName native(Curve curve);
+/// Sets the duration, the curve, and the delay of an animation for `layer`.
+void set_timing(CAAnimation *animation, CALayer *layer, AnimationOptions const &options);
 
 /// The element of Animated. It has no layer: it tells the Placer that the next frames must move.
 class AnimatedElement : public layout::WrapperElement {

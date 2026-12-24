@@ -17,6 +17,7 @@ enum class Curve { EaseInOut,
 struct AnimationOptions {
     double duration = 0.2; // in seconds
     Curve curve = Curve::EaseInOut;
+    double delay = 0; // in seconds, before the motion starts. The element keeps its old look until then
 };
 
 /// Moves everything inside the element to its new look when `value` changes:
@@ -51,5 +52,17 @@ struct Transition {
     AnimationOptions animation = {};
 };
 Chain operator|(Chain chain, Transition transition);
+
+/// The same with another look for each direction:
+///   row() | AsymmetricTransition{
+///       .enter = {.offset = {0, -8}, .animation = {.delay = 0.1}},
+///       .exit = {.animation = {.duration = 0.1}},
+///   };
+/// A duration of 0 turns one direction off.
+struct AsymmetricTransition {
+    Transition enter = {};
+    Transition exit = {};
+};
+Chain operator|(Chain chain, AsymmetricTransition transition);
 
 } // namespace compose::appkit

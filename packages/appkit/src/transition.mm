@@ -50,10 +50,9 @@ void start(CALayer *layer, NSString *name, NSString *key_path, id from, id to, A
     CABasicAnimation *animation = [CABasicAnimation animationWithKeyPath:key_path];
     animation.fromValue = from;
     animation.toValue = to;
-    animation.duration = options.duration;
-    animation.timingFunction = [CAMediaTimingFunction functionWithName:native(options.curve)];
+    set_timing(animation, layer, options);
     if (stays) { // until the view is gone
-        animation.fillMode = kCAFillModeForwards;
+        animation.fillMode = kCAFillModeBoth;
         animation.removedOnCompletion = NO;
     }
     [layer addAnimation:animation forKey:name];
@@ -61,7 +60,7 @@ void start(CALayer *layer, NSString *name, NSString *key_path, id from, id to, A
 
 class TransitionElement : public layout::WrapperElement, public Visual, public TransitioningElement {
 public:
-    Transition transition;
+    AsymmetricTransition transition;
 
     ~TransitionElement() override { detach(view_); }
     NSView *view() const override { return view_; }
@@ -70,12 +69,16 @@ public:
 
     void animate_in_once() override {
         if (std::exchange(is_inserted, false) && can_animate(view_)) {
-            animate_in(view_, transition);
+            animate_in(view_, transition.enter);
         }
     }
     double start_exit() override {
-        animate_out(view_, transition);
-        return transition.animation.duration;
+        AnimationOptions const &options = transition.exit.animation;
+        if (options.duration <= 0) {
+            return 0;
+        }
+        animate_out(view_, transition.exit);
+        return options.delay + options.duration;
     }
 
 private:
@@ -83,8 +86,8 @@ private:
 };
 
 struct TransitionNode : layout::WrapperNode {
-    Transition transition;
-    TransitionNode(NodePtr node, Transition t) : WrapperNode(std::move(node)), transition(t) {}
+    AsymmetricTransition transition;
+    TransitionNode(NodePtr node, AsymmetricTransition t) : WrapperNode(std::move(node)), transition(t) {}
     std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<TransitionElement>(); }
     void update(layout::Element &element) const override { static_cast<TransitionElement &>(element).transition = transition; }
 };
@@ -94,6 +97,9 @@ struct TransitionNode : layout::WrapperNode {
 bool can_animate(NSView *view) { return view.window.visible && !NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion; }
 
 void animate_in(NSView *view, Transition const &transition) {
+    if (transition.animation.duration <= 0) {
+        return; // Core Animation reads 0 as its default duration
+    }
     CALayer *layer = view.layer;
     start(layer, kOpacity, @"opacity", @(transition.opacity), @(view.alphaValue), transition.animation, false);
     start(layer, kTransform, @"transform", @(transform_of(layer, transition)), @(CATransform3DIdentity), transition.animation, false);
@@ -139,6 +145,7 @@ void finish_exit() {
 
 bool is_leaving(NSView *view) { return [leaving_views() containsObject:view]; }
 
-Chain operator|(Chain chain, Transition transition) { return Chain{std::make_shared<TransitionNode>(std::move(chain).release(), transition)}; }
+Chain operator|(Chain chain, Transition transition) { return std::move(chain) | AsymmetricTransition{transition, transition}; }
+Chain operator|(Chain chain, AsymmetricTransition transition) { return Chain{std::make_shared<TransitionNode>(std::move(chain).release(), transition)}; }
 
 } // namespace compose::appkit

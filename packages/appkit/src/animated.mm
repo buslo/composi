@@ -8,6 +8,8 @@
 #include <utility>
 
 namespace compose::appkit {
+namespace {
+
 CAMediaTimingFunctionName native(Curve curve) {
     switch (curve) {
     case Curve::EaseInOut:
@@ -18,6 +20,17 @@ CAMediaTimingFunctionName native(Curve curve) {
         return kCAMediaTimingFunctionLinear;
     }
     return kCAMediaTimingFunctionEaseInEaseOut;
+}
+
+} // namespace
+
+void set_timing(CAAnimation *animation, CALayer *layer, AnimationOptions const &options) {
+    animation.duration = options.duration;
+    animation.timingFunction = [CAMediaTimingFunction functionWithName:native(options.curve)];
+    if (options.delay > 0) {
+        animation.beginTime = [layer convertTime:CACurrentMediaTime() fromLayer:nil] + options.delay;
+        animation.fillMode = kCAFillModeBackwards; // the old look until the start
+    }
 }
 
 namespace {
@@ -87,8 +100,7 @@ void OldLook::animate(Visual const &visual, AnimationOptions const &options) con
         animation.fromValue = from;
         animation.toValue = to;
         animation.additive = adds;
-        animation.duration = options.duration;
-        animation.timingFunction = [CAMediaTimingFunction functionWithName:native(options.curve)];
+        set_timing(animation, target, options);
         // The ones that add run together, so each one needs its own key.
         static std::size_t count = 0;
         [target addAnimation:animation forKey:adds ? [NSString stringWithFormat:@"%@ %zu", key_path, ++count] : key_path];

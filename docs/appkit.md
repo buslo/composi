@@ -303,6 +303,8 @@ if (*open) {
 }
 ```
 
+`AsymmetricTransition` has one `Transition` for each direction. The `delay` of `AnimationOptions` works for all the modifiers.
+
 Before the reconciler destroys an element, it calls `Applier::will_remove()`. The C++ elements still go away at once, so no callback can write to an old `State`.
 Only their native views stay. `detach()` in each destructor keeps them during such a removal, and the outermost view goes away after its animation.
 That view takes no clicks, loses the focus, and does not exist for VoiceOver. `Placer` leaves it in its place.

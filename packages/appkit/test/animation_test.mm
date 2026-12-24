@@ -227,6 +227,49 @@ TEST_F(TransitionTest, AnElementComesAndGoesStepByStep) {
     EXPECT_EQ(view.superview, nil);
 }
 
+TEST_F(TransitionTest, EachDirectionCanHaveItsOwnLookAndDelay) {
+    State shown{false};
+    Fixture f([=] {
+        if (*shown) {
+            Text("a") | AsymmetricTransition{
+                .enter = {.opacity = 0.5, .animation = {.duration = 0.05, .delay = 10}},
+                .exit = {.opacity = 0.25, .animation = {.duration = 0.05, .delay = 0.2}},
+            };
+        }
+    });
+    show(f);
+    shown = true;
+    f.app.update();
+    NSView *view = f.root().subviews.firstObject;
+    CABasicAnimation *enter = animations(view.layer, @"opacity").at(0);
+    EXPECT_EQ([enter.fromValue doubleValue], 0.5);
+    EXPECT_NEAR(enter.beginTime, [view.layer convertTime:CACurrentMediaTime() fromLayer:nil] + 10, 1);
+    EXPECT_TRUE([enter.fillMode isEqualToString:kCAFillModeBackwards]);
+    shown = false;
+    f.app.update();
+    EXPECT_EQ([animations(view.layer, @"opacity").at(0).toValue doubleValue], 0.25);
+    wait(0.1);
+    EXPECT_EQ(view.superview, f.root()); // the delay counts too
+    wait(0.3);
+    EXPECT_EQ(view.superview, nil);
+}
+
+TEST_F(TransitionTest, ADurationOfZeroTurnsOneDirectionOff) {
+    State shown{false};
+    Fixture f([=] {
+        if (*shown) {
+            Text("a") | AsymmetricTransition{.enter = {.animation = {.duration = 0}}, .exit = {.animation = {.duration = 0}}};
+        }
+    });
+    show(f);
+    shown = true;
+    f.app.update();
+    EXPECT_EQ(f.root().subviews[0].layer.animationKeys.count, 0u);
+    shown = false;
+    f.app.update();
+    EXPECT_EQ(f.root().subviews.count, 0u);
+}
+
 TEST_F(TransitionTest, ALeavingElementTakesNoClickAndNoFocus) {
     State shown{true};
     State text{"a"};
