@@ -108,6 +108,9 @@ void App::update() {
     }
     FocusElement::apply_all();
     FocusElement::report_all();
+    for (WindowElement *window : all) {
+        window->report_hover(); // an element can move to the pointer or away from it
+    }
     [CATransaction commit];
     updating_ = false;
     if (NSApp.running && std::ranges::none_of(all, &WindowElement::is_open)) {

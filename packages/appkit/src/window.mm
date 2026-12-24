@@ -2,6 +2,7 @@
 
 #include "app.hpp"
 #include "focus.hpp"
+#include "hover.hpp"
 #include "visual.hpp"
 
 #include "compose/composition/component.hpp"
@@ -12,6 +13,7 @@
 #include <cstddef>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <utility>
 
 /// Reports each change of the focus.
@@ -32,12 +34,57 @@
 
 @end
 
-/// The content view and the delegate of one window.
+/// The content view and the delegate of one window. It follows the pointer for all elements, because AppKit sends
+/// no event to a view that appears, moves, or scrolls below a pointer that does not move.
 @interface ComposeWindowView : NSView <NSWindowDelegate>
 @property(nonatomic) compose::appkit::WindowElement *element; // null after the element is gone
+- (void)reportHover;
 @end
 
-@implementation ComposeWindowView
+@implementation ComposeWindowView {
+    std::optional<NSPoint> _pointer; // the place in the window, or nothing outside of it
+}
+
+- (instancetype)initWithFrame:(NSRect)frame {
+    self = [super initWithFrame:frame];
+    NSTrackingAreaOptions const options = NSTrackingMouseEnteredAndExited | NSTrackingMouseMoved | NSTrackingActiveInActiveApp | NSTrackingInVisibleRect;
+    [self addTrackingArea:[[NSTrackingArea alloc] initWithRect:NSZeroRect options:options owner:self userInfo:nil]];
+    // Each scroll view below sends this, and `scrolled:` ignores the other windows.
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(scrolled:) name:NSViewBoundsDidChangeNotification object:nil];
+    return self;
+}
+
+- (void)movePointer:(std::optional<NSPoint>)pointer {
+    _pointer = pointer;
+    [self reportHover];
+}
+
+- (void)reportHover {
+    compose::appkit::HoverElement::report_all(self.window, _pointer);
+}
+
+- (void)mouseEntered:(NSEvent *)event {
+    [self movePointer:event.locationInWindow];
+}
+
+- (void)mouseMoved:(NSEvent *)event {
+    [self movePointer:event.locationInWindow];
+}
+
+- (void)mouseExited:(NSEvent *)__unused event {
+    [self movePointer:std::nullopt];
+}
+
+- (void)windowDidResignKey:(NSNotification *)__unused notification {
+    [self movePointer:std::nullopt];
+}
+
+- (void)scrolled:(NSNotification *)notification {
+    compose::appkit::App const *app = compose::appkit::App::current();
+    if (static_cast<NSView *>(notification.object).window == self.window && app != nullptr && !app->is_updating()) {
+        [self reportHover];
+    }
+}
 
 - (BOOL)isFlipped {
     return YES;
@@ -225,6 +272,8 @@ bool WindowElement::request_close() {
     open_ = false;
     return true;
 }
+
+void WindowElement::report_hover() const { [view_ reportHover]; }
 
 void WindowElement::appearance_changed() { notify_appearance(*this); }
 

@@ -31,6 +31,7 @@ Each window is the root of its own layout. A `Window` inside another one is an e
 | `Row`, `Column`, `Box`, `Padding`, `Frame`, ... | Nothing. It exists only for the layout |
 | `Text`, `Fill`, `Image` | A `CALayer` |
 | `Clip` | A `CALayer` around its content, or an `NSView` if the content has a view |
+| `Hovered` | An `NSView` that lets the clicks through |
 | `Scroll` | An `NSScrollView` |
 | `TextField`, `TextEditor` | An `NSTextField`, or an `NSTextView` in an `NSScrollView` |
 | An element with an event, such as `OnClick` | An `NSView` |
@@ -110,6 +111,13 @@ If the same input gets another `State`, it starts a new Undo history. Give it a 
 - During an update, a removed view loses its focus, but its `State` does not change. An input that replaces it in the same place thus gets the focus.
 
 AppKit gives the focus to the first input of a new window. A `Focused` with a `State` of `true` changes that.
+
+## Hover
+
+`Hovered` writes to a `State` when the pointer enters or leaves its element. The window follows the pointer, and not each element.
+AppKit sends no event if an element moves to a pointer that stands still. The window thus looks again after each update and after each scroll.
+
+The state is false while the window is not the key window. During a drag, it keeps its last value.
 
 ## Source files of an app
 

@@ -31,6 +31,7 @@ constexpr Color kPanel = rgb(0x232428);
 constexpr Color kChat = rgb(0x313338);
 constexpr Color kField = rgb(0x383a40);
 constexpr Color kSelected = rgb(0x404249);
+constexpr Color kHovered = rgb(0x35373c);
 constexpr Color kLine = rgb(0x3f4147);
 constexpr Color kText = rgb(0xdbdee1);
 constexpr Color kMuted = rgb(0x949ba4);
@@ -77,6 +78,19 @@ struct Channel {
     void add(std::size_t author, std::string text) {
         std::vector<Message> all = messages.peek();
         all.push_back({.id = static_cast<int>(all.size()), .author = author, .time = "Today at 11:02", .text = std::move(text)});
+        messages = std::move(all);
+    }
+
+    /// Adds or removes the reaction of the user.
+    void react(int id, std::string const &emoji) {
+        std::vector<Message> all = messages.peek();
+        std::vector<Reaction> &reactions = all[static_cast<std::size_t>(id)].reactions;
+        auto const found = std::ranges::find(reactions, emoji, &Reaction::emoji);
+        if (found != reactions.end()) {
+            toggle(id, static_cast<std::size_t>(found - reactions.begin()));
+            return;
+        }
+        reactions.push_back({emoji, 1, true});
         messages = std::move(all);
     }
 
@@ -192,7 +206,9 @@ Component const badge([](int count) {
 // ---- Servers ----
 
 Component const server_button([](ServerPtr server, State<ServerPtr> open) {
+    State hovered{false};
     bool const selected = *open == server;
+    bool const active = selected || *hovered;
     int unread = 0;
     for (Section const &section : server->sections) {
         for (ChannelPtr const &channel : section.channels) {
@@ -205,20 +221,22 @@ Component const server_button([](ServerPtr server, State<ServerPtr> open) {
        | TextColor{kWhite}
        | Frame{48, 48}
        | Background{[=] {
-             Fill(selected ? Shape{RoundedRectangle{15}} : Shape{Circle{}}, selected ? server->color : kChat);
+             Fill(active ? Shape{RoundedRectangle{15}} : Shape{Circle{}}, active ? server->color : kChat);
          }}
        | OnClick{[=] {
              open = server;
          }}
+       | Hovered{hovered}
        | Overlay{{Align::End, Align::End}, [=] {
                      if (unread > 0) {
                          badge(unread);
                      }
                  }}
        | Padding{12, 0} | Overlay{{Align::Start, Align::Center}, [=] {
-                                      if (selected || unread > 0) {
+                                      if (active || unread > 0) {
                                           Fill(RoundedRectangle{2}, kWhite)
-                                             | Frame{4, selected ? 36.0 : 8.0};
+                                             | Frame{4, selected ? 36.0 : *hovered ? 20.0
+                                                                                   : 8.0};
                                       }
                                   }};
 });
@@ -238,6 +256,7 @@ Component const server_rail([](std::vector<ServerPtr> servers, State<ServerPtr> 
 // ---- Channels ----
 
 Component const channel_row([](ChannelPtr channel, State<ChannelPtr> open) {
+    State hovered{false};
     bool const selected = *open == channel;
     int const unread = *channel->unread;
 
@@ -255,14 +274,15 @@ Component const channel_row([](ChannelPtr channel, State<ChannelPtr> open) {
         }
     }) | Padding{8, 6}
        | Background{[=] {
-             if (selected) {
-                 Fill(RoundedRectangle{4}, kSelected);
+             if (selected || *hovered) {
+                 Fill(RoundedRectangle{4}, selected ? kSelected : kHovered);
              }
          }}
        | OnClick{[=] {
              channel->unread = 0;
              open = channel;
-         }};
+         }}
+       | Hovered{hovered};
 });
 
 Component const section_list([](Section section, State<ChannelPtr> open) {
@@ -353,8 +373,26 @@ Component const reaction_button([](ChannelPtr channel, int message, std::size_t 
          }};
 });
 
+Component const quick_reaction([](ChannelPtr channel, int message, std::string emoji) {
+    State hovered{false};
+
+    Text(emoji)
+       | Padding{6, 3}
+       | Background{[=] {
+             if (*hovered) {
+                 Fill(RoundedRectangle{6}, kSelected);
+             }
+         }}
+       | OnClick{[=] {
+             channel->react(message, emoji);
+         }}
+       | Hovered{hovered};
+});
+
 /// `first` is true if the message before it is from another person.
 Component const message_row([](ChannelPtr channel, Message message, bool first) {
+    State hovered{false};
+
     Row({.spacing = 14, .align = Align::Start}, [=] {
         if (first) {
             avatar(message.author, 40, kChat);
@@ -391,7 +429,25 @@ Component const message_row([](ChannelPtr channel, Message message, bool first) 
             }
         });
     }) | kLeft
-       | Padding{16, first ? 12.0 : 2.0, 16, 2};
+       | Padding{16, 2} | Background{[=] {
+             if (*hovered) {
+                 Fill(Rectangle{}, rgb(0x2e3035));
+             }
+         }}
+       | Overlay{{Align::End, Align::Start}, [=] {
+                     if (*hovered) {
+                         Row([=] {
+                             for (std::string const emoji : {"👍", "🎉", "👀"}) {
+                                 Keyed(emoji, quick_reaction, channel, message.id, emoji);
+                             }
+                         })
+                            | Background{[] {
+                                  Fill(RoundedRectangle{6}, kSidebar, Border{kLine});
+                              }}
+                            | Padding{0, 0, 16, 0};
+                     }
+                 }}
+       | Hovered{hovered} | Padding{0, first ? 10.0 : 0.0, 0, 0};
 });
 
 Component const message_list([](ChannelPtr channel) {
@@ -488,6 +544,7 @@ Component const chat_header([](ChannelPtr channel, State<bool> members) {
 
 Component const member_row([](std::size_t person) {
     Person const &who = people[person];
+    State hovered{false};
     bool const online = who.status != kMuted;
 
     Row({.spacing = 10}, [=] {
@@ -504,7 +561,12 @@ Component const member_row([](std::size_t person) {
             }
         });
     }) | kLeft
-       | Padding{8, 4};
+       | Padding{8, 4} | Background{[=] {
+             if (*hovered) {
+                 Fill(RoundedRectangle{4}, kHovered);
+             }
+         }}
+       | Hovered{hovered};
 });
 
 Component const member_list([] {

@@ -29,6 +29,9 @@ public:
     /// False after the user closed a window that has no on_close.
     bool is_open() const { return open_; }
 
+    /// Finds the elements below the pointer again.
+    void report_hover() const;
+
     void appearance_changed();
     NSWindow *window() const { return window_; }
 

@@ -127,6 +127,24 @@ struct Clip {
     Shape shape;
 };
 
+/// A State that says yes or no for one element, or a State that holds the value of one element among several.
+struct StateFlag {
+    std::function<bool()> read;
+    std::function<void(bool)> write;
+
+    StateFlag(State<bool> state) : read([=] { return *state; }), write([=](bool on) { state = on; }) {}
+
+    template <class T>
+    StateFlag(State<std::optional<T>> state, std::type_identity_t<T> value)
+        : read([=] { return *state == value; }), write([=](bool on) {
+              if (on) {
+                  state = value;
+              } else if (*state == value) { // it can hold the value of another element already
+                  state = std::nullopt;
+              }
+          }) {}
+};
+
 /// Connects the keyboard focus to a State. A write moves the focus, and a click or Tab writes the State:
 ///   State focused{true};
 ///   TextField(name) | Focused{focused};
@@ -135,21 +153,17 @@ struct Clip {
 ///   TextField(name) | Focused{focus, Field::Name};
 ///   TextField(mail) | Focused{focus, Field::Mail};
 /// A State without its input keeps its value, so a new input that replaces the old one gets the focus.
-struct Focused {
-    std::function<bool()> read;
-    std::function<void(bool)> write;
+struct Focused : StateFlag {
+    using StateFlag::StateFlag;
+};
 
-    Focused(State<bool> state) : read([=] { return *state; }), write([=](bool focused) { state = focused; }) {}
-
-    template <class T>
-    Focused(State<std::optional<T>> state, std::type_identity_t<T> value)
-        : read([=] { return *state == value; }), write([=](bool focused) {
-              if (focused) {
-                  state = value;
-              } else if (*state == value) { // the focus can be on another input already
-                  state = std::nullopt;
-              }
-          }) {}
+/// Writes to a State if the pointer is on the element:
+///   State hovered{false};
+///   Text("row") | Background{[=] { if (*hovered) { Fill(Rectangle{}, gray); } }} | Hovered{hovered};
+/// The app only reads this State. It is false while the window is not active. `Hovered{state, value}` works as for Focused.
+/// This makes the element an NSView, but a click still goes through it.
+struct Hovered : StateFlag {
+    using StateFlag::StateFlag;
 };
 
 Chain operator|(Chain chain, Font font);
@@ -158,5 +172,6 @@ Chain operator|(Chain chain, MaxLines max_lines);
 Chain operator|(Chain chain, OnClick on_click);
 Chain operator|(Chain chain, Clip clip);
 Chain operator|(Chain chain, Focused focused);
+Chain operator|(Chain chain, Hovered hovered);
 
 } // namespace compose::appkit
