@@ -28,19 +28,28 @@ namespace {
 
 Local<double> font_size{13};
 Local<Weight> font_weight{Weight::Regular};
-Local<std::optional<Color>> text_color{std::nullopt};
+Local<std::optional<ColorStyle>> foreground{std::nullopt};
 Local<int> max_lines{kUnlimited};
 
+/// Reads a key here, at the element, so that a theme inside a Foreground sets the color too.
+std::optional<Color> current_color() {
+    std::optional<ColorStyle> const &style = foreground.current();
+    return style ? std::optional(style->current()) : std::nullopt;
+}
+
 /// The style that the modifiers around the current node set. Read it in update(), because a modifier on the right comes after the call.
-TextStyle current_style() { return {font_size.current(), font_weight.current(), text_color.current()}; }
+TextStyle current_style() { return {font_size.current(), font_weight.current(), current_color()}; }
 
 struct FillNode : LayoutNode {
     Shape shape;
-    Color color;
+    PaintStyle style;
     std::optional<Border> border;
-    FillNode(Shape s, Color c, std::optional<Border> b) : shape(std::move(s)), color(c), border(b) {}
+    FillNode(Shape s, PaintStyle p, std::optional<Border> b) : shape(std::move(s)), style(p), border(b) {}
     std::unique_ptr<Element> make_element() const override { return std::make_unique<FillElement>(); }
-    void update(Element &element) const override { static_cast<FillElement &>(element).set(shape, color, border); }
+    void update(Element &element) const override {
+        std::optional<Line> const line = border ? std::optional(Line{border->color.current(), border->width}) : std::nullopt;
+        static_cast<FillElement &>(element).set(shape, style.current(), line);
+    }
 };
 
 struct ImageNode : LayoutNode {
@@ -48,7 +57,7 @@ struct ImageNode : LayoutNode {
     Fit fit;
     ImageNode(std::string f, Fit how) : file(std::move(f)), fit(how) {}
     std::unique_ptr<Element> make_element() const override { return std::make_unique<ImageElement>(); }
-    void update(Element &element) const override { static_cast<ImageElement &>(element).set(file, fit, text_color.current()); }
+    void update(Element &element) const override { static_cast<ImageElement &>(element).set(file, fit, current_color()); }
 };
 
 struct TextNode : LayoutNode {
@@ -165,7 +174,8 @@ struct ClipNode : WrapperNode {
 
 } // namespace
 
-Chain Fill(Shape shape, Color color, std::optional<Border> border) { return Chain{std::make_shared<FillNode>(std::move(shape), color, border)}; }
+Chain Fill(Shape shape, Color color, std::optional<Border> border) { return Fill(std::move(shape), PaintStyle(color), border); }
+Chain Fill(Shape shape, PaintStyle style, std::optional<Border> border) { return Chain{std::make_shared<FillNode>(std::move(shape), style, border)}; }
 Chain WindowDragBox(NodeBuilder content) { return WindowDragBox({}, std::move(content)); }
 Chain WindowDragBox(WindowDragBoxOptions options, NodeBuilder content) {
     Chain box = Box(std::move(content)) | Frame{.width = kInfinity, .height = kInfinity};
@@ -199,7 +209,7 @@ Chain operator|(Chain chain, Font font) {
     return wrap_locals(std::move(chain), std::move(values));
 }
 
-Chain operator|(Chain chain, TextColor color) { return wrap_locals(std::move(chain), {text_color.with(color.color)}); }
+Chain operator|(Chain chain, Foreground style) { return wrap_locals(std::move(chain), {foreground.with(style.color)}); }
 
 Chain operator|(Chain chain, MaxLines limit) { return wrap_locals(std::move(chain), {max_lines.with(limit.lines)}); }
 

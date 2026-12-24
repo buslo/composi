@@ -7,16 +7,26 @@
 
 #include <optional>
 
+@class ComposeMaterialView;
+
 namespace compose::appkit {
 
+/// A Border with the color of the current theme.
+struct Line {
+    Color color;
+    double width = 1;
+};
+
 /// The element of Fill(). A shape that is a rectangle with round corners uses no path, because that is faster.
+/// It is a view only for a material, because AppKit has no layer for that effect.
 class FillElement : public layout::Element, public Visual {
 public:
     ~FillElement() override;
 
-    void set(Shape const &shape, Color const &color, std::optional<Border> const &border);
+    void set(Shape const &shape, Paint const &paint, std::optional<Line> const &line);
 
-    CALayer *layer() const override { return layer_; }
+    NSView *view() const override;
+    CALayer *layer() const override;
     void placed() override;
 
 protected:
@@ -24,11 +34,12 @@ protected:
 
 private:
     Shape shape_;
-    Color color_;
-    std::optional<Border> border_;
+    Paint paint_;
+    std::optional<Line> line_;
     bool changed_ = true;
-    CGSize size_ = CGSizeZero; // the size at the last placed()
-    CAShapeLayer *layer_ = [CAShapeLayer layer];
+    CGSize size_ = CGSizeZero;                   // the size at the last placed()
+    CAShapeLayer *layer_ = [CAShapeLayer layer]; // only the border for a material
+    ComposeMaterialView *view_ = nil;            // nil for a color
 };
 
 } // namespace compose::appkit

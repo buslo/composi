@@ -31,7 +31,7 @@ Component const counter([](State<bool> help) {
         });
         if (*count >= 10) {
             Text("That is a large number.")
-               | TextColor{{0.9, 0.3, 0.2}};
+               | Foreground{{0.9, 0.3, 0.2}};
         }
     }) | Padding{32}
        | Background{[] {

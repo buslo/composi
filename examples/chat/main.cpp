@@ -28,22 +28,51 @@ constexpr Color rgb(unsigned hex, double alpha = 1) {
     return {((hex >> 16) & 255) / 255.0, ((hex >> 8) & 255) / 255.0, (hex & 255) / 255.0, alpha};
 }
 
-constexpr Color kRail = rgb(0x1e1f22);
-constexpr Color kSidebar = rgb(0x2b2d31);
-constexpr Color kPanel = rgb(0x232428);
-constexpr Color kChat = rgb(0x313338);
-constexpr Color kBar = rgb(0x313338, 0.92); // the messages scroll behind it
-constexpr Color kField = rgb(0x383a40);
-constexpr Color kSelected = rgb(0x404249);
-constexpr Color kHovered = rgb(0x35373c);
-constexpr Color kLine = rgb(0x3f4147);
-constexpr Color kText = rgb(0xdbdee1);
-constexpr Color kMuted = rgb(0x949ba4);
+// These colors are the same in each theme.
 constexpr Color kWhite = rgb(0xffffff);
 constexpr Color kAccent = rgb(0x5865f2);
 constexpr Color kRed = rgb(0xf23f42);
 constexpr Color kGreen = rgb(0x23a55a);
 constexpr Color kYellow = rgb(0xf0b232);
+constexpr Color kOffline = rgb(0x949ba4);
+
+// The defaults are the dark theme.
+namespace styles::foreground {
+ColorKey const primary{rgb(0xdbdee1)};
+ColorKey const strong{kWhite};
+ColorKey const muted{rgb(0x949ba4)};
+} // namespace styles::foreground
+
+namespace styles::background {
+ColorKey const rail{rgb(0x1e1f22)};
+PaintKey const sidebar{Material{.kind = MaterialKind::Sidebar, .appearance = Appearance::Dark}};
+ColorKey const panel{rgb(0x232428)};
+ColorKey const chat{rgb(0x313338)};
+PaintKey const bar{Material{.kind = MaterialKind::Header, .blend = Blend::WithinWindow, .appearance = Appearance::Dark}}; // the messages scroll behind it
+ColorKey const field{rgb(0x383a40)};
+ColorKey const chip{rgb(0x2b2d31)};
+ColorKey const selected{rgb(0x7f8590, 0.35)};
+ColorKey const hovered{rgb(0x7f8590, 0.18)};
+ColorKey const line{rgb(0x3f4147)};
+} // namespace styles::background
+
+namespace foreground = styles::foreground;
+namespace background = styles::background;
+
+Theme const kDark{};
+Theme const kLight{
+    {foreground::primary, rgb(0x313338)},
+    {foreground::strong, rgb(0x060607)},
+    {foreground::muted, rgb(0x5c5e66)},
+    {background::rail, rgb(0xe3e5e8)},
+    {background::sidebar, Material{.kind = MaterialKind::Sidebar, .appearance = Appearance::Light}},
+    {background::panel, rgb(0xebedef)},
+    {background::chat, kWhite},
+    {background::bar, Material{.kind = MaterialKind::Header, .blend = Blend::WithinWindow, .appearance = Appearance::Light}},
+    {background::field, rgb(0xebedef)},
+    {background::chip, rgb(0xf2f3f5)},
+    {background::line, rgb(0xd4d7dc)},
+};
 
 // ---- Model ----
 
@@ -142,8 +171,8 @@ std::vector<Person> const people{
     {"Linus", "LI", rgb(0xe67e22), kYellow, "Away"},
     {"Grace", "GR", rgb(0x1abc9c), kGreen, "Finds a bug"},
     {"Dennis", "DE", rgb(0x3498db), kRed, "Do not disturb"},
-    {"Barbara", "BA", rgb(0x9b59b6), kMuted, ""},
-    {"Ken", "KE", rgb(0x95a5a6), kMuted, ""},
+    {"Barbara", "BA", rgb(0x9b59b6), kOffline, ""},
+    {"Ken", "KE", rgb(0x95a5a6), kOffline, ""},
 };
 
 std::vector<ServerPtr> make_servers() {
@@ -178,15 +207,11 @@ std::vector<std::string> const kSamples{
 
 constexpr Frame kLeft{.width = kInfinity, .align = {Align::Start, Align::Center}};
 
-NodeBuilder paint(Color color) {
-    return [=] { Fill(Rectangle{}, color); };
-}
-
-Component const avatar([](std::size_t person, double size, Color around) {
+Component const avatar([](std::size_t person, double size, ColorStyle around) {
     Person const &who = people[person];
     Text(who.initials)
        | Font{.size = size * 0.36, .weight = Weight::Semibold}
-       | TextColor{kWhite}
+       | Foreground{kWhite}
        | Frame{size, size}
        | Background{[=] {
              Fill(Circle{}, who.color);
@@ -203,7 +228,7 @@ Chain icon(char const *file, double size) { return Image(file, Fit::Contain) | F
 Component const badge([](int count) {
     Text(count > 99 ? "99+" : std::to_string(count))
        | Font{.size = 11, .weight = Weight::Bold}
-       | TextColor{kWhite}
+       | Foreground{kWhite}
        | Padding{6, 1}
        | Background{[] {
              Fill(Capsule{}, kRed);
@@ -225,10 +250,10 @@ Component const server_button([](ServerPtr server, State<ServerPtr> open) {
 
     Text(server->initials)
        | Font{.size = 15, .weight = Weight::Semibold}
-       | TextColor{kWhite}
+       | Foreground{active ? ColorStyle(kWhite) : foreground::strong}
        | Frame{48, 48}
        | Background{[=] {
-             Fill(active ? Shape{RoundedRectangle{15}} : Shape{Circle{}}, active ? server->color : kChat);
+             Fill(active ? Shape{RoundedRectangle{15}} : Shape{Circle{}}, active ? PaintStyle(server->color) : background::chat);
          }}
        | OnClick{[=] {
              open = server;
@@ -241,7 +266,7 @@ Component const server_button([](ServerPtr server, State<ServerPtr> open) {
                  }}
        | Padding{12, 0} | Overlay{{Align::Start, Align::Center}, [=] {
                                       if (active || unread > 0) {
-                                          Fill(RoundedRectangle{2}, kWhite)
+                                          Fill(RoundedRectangle{2}, foreground::strong)
                                              | Frame{4, selected ? 36.0 : *hovered ? 20.0
                                                                                    : 8.0};
                                       }
@@ -255,10 +280,10 @@ Component const server_rail([](std::vector<ServerPtr> servers, State<ServerPtr> 
         for (ServerPtr const &server : servers) {
             Keyed(server->name, server_button, server, open);
         }
-        Fill(Rectangle{}, kLine)
+        Fill(Rectangle{}, background::line)
            | Frame{32, 2};
         Spacer();
-    }) | Background{paint(kRail)};
+    }) | Background{background::rail};
 });
 
 // ---- Channels ----
@@ -270,10 +295,10 @@ Component const channel_row([](ChannelPtr channel, State<ChannelPtr> open) {
 
     Row({.spacing = 6}, [=] {
         icon(assets::icons::hash, 16)
-           | TextColor{kMuted};
+           | Foreground{foreground::muted};
         Text(channel->name)
            | Font{.weight = unread > 0 ? Weight::Semibold : Weight::Medium}
-           | TextColor{selected || unread > 0 ? kWhite : kMuted}
+           | Foreground{selected || unread > 0 ? foreground::strong : foreground::muted}
            | MaxLines{1};
         Spacer();
         if (unread > 0) {
@@ -282,7 +307,7 @@ Component const channel_row([](ChannelPtr channel, State<ChannelPtr> open) {
     }) | Padding{8, 6}
        | Background{[=] {
              if (selected || *hovered) {
-                 Fill(RoundedRectangle{4}, selected ? kSelected : kHovered);
+                 Fill(RoundedRectangle{4}, selected ? background::selected : background::hovered);
              }
          }}
        | OnClick{[=] {
@@ -300,7 +325,7 @@ Component const section_list([](Section section, State<ChannelPtr> open) {
             icon(*folded ? assets::icons::chevron_right : assets::icons::chevron_down, 12);
             Text(section.name)
                | Font{.size = 11, .weight = Weight::Semibold};
-        }) | TextColor{kMuted}
+        }) | Foreground{foreground::muted}
            | kLeft | Padding{4, 4} | OnClick{[=] {
                  folded = !*folded;
              }};
@@ -317,17 +342,17 @@ Component const user_panel([] {
     State muted{false};
 
     Row({.spacing = 8}, [=] {
-        avatar(0, 32, kPanel);
+        avatar(0, 32, background::panel);
         Column({.align = Align::Start}, [] {
             Text(people[0].name)
                | Font{.weight = Weight::Semibold};
             Text(people[0].activity)
                | Font{.size = 11}
-               | TextColor{kMuted};
+               | Foreground{foreground::muted};
         });
         Spacer();
         icon(*muted ? assets::icons::mic_off : assets::icons::mic, 18)
-           | TextColor{*muted ? kRed : kMuted}
+           | Foreground{*muted ? ColorStyle(kRed) : foreground::muted}
            | Frame{28, 28}
            | Background{[=] {
                  if (*muted) {
@@ -338,7 +363,7 @@ Component const user_panel([] {
                  muted = !*muted;
              }};
     }) | Padding{8}
-       | Background{paint(kPanel)};
+       | Background{background::panel};
 });
 
 Component const sidebar([](ServerPtr server) {
@@ -347,11 +372,11 @@ Component const sidebar([](ServerPtr server) {
             Text(server->name)
                | Font{.size = 15, .weight = Weight::Bold}
                | MaxLines{1}
-               | TextColor{kWhite}
+               | Foreground{foreground::strong}
                | kLeft
                | Padding{16, 0};
         }) | Frame{.height = 48};
-        Fill(Rectangle{}, kRail)
+        Fill(Rectangle{}, background::rail)
            | Frame{.height = 1};
         Scroll([=] {
             Column({.spacing = 12}, [=] {
@@ -362,7 +387,7 @@ Component const sidebar([](ServerPtr server) {
         });
         user_panel();
     }) | Frame{.width = 232}
-       | Background{paint(kSidebar)};
+       | Background{background::sidebar};
 });
 
 // ---- Messages ----
@@ -372,10 +397,10 @@ Component const reaction_button([](ChannelPtr channel, int message, std::size_t 
         Text(reaction.emoji);
         Text(std::to_string(reaction.count))
            | Font{.size = 12, .weight = Weight::Semibold}
-           | TextColor{reaction.mine ? kWhite : kMuted};
+           | Foreground{reaction.mine ? foreground::strong : foreground::muted};
     }) | Padding{8, 3}
        | Background{[=] {
-             Fill(RoundedRectangle{8}, reaction.mine ? rgb(0x5865f2, 0.3) : kSidebar, Border{reaction.mine ? kAccent : kSidebar});
+             Fill(RoundedRectangle{8}, reaction.mine ? PaintStyle(rgb(0x5865f2, 0.3)) : background::chip, Border{reaction.mine ? ColorStyle(kAccent) : background::chip});
          }}
        | OnClick{[=] {
              channel->toggle(message, index);
@@ -389,7 +414,7 @@ Component const quick_reaction([](ChannelPtr channel, int message, std::string e
        | Padding{6, 3}
        | Background{[=] {
              if (*hovered) {
-                 Fill(RoundedRectangle{6}, kSelected);
+                 Fill(RoundedRectangle{6}, background::selected);
              }
          }}
        | OnClick{[=] {
@@ -404,7 +429,7 @@ Component const message_row([](ChannelPtr channel, Message message, bool first) 
 
     Row({.spacing = 14, .align = Align::Start}, [=] {
         if (first) {
-            avatar(message.author, 40, kChat);
+            avatar(message.author, 40, background::chat);
         } else {
             Spacer()
                | Frame{40, 1};
@@ -414,10 +439,10 @@ Component const message_row([](ChannelPtr channel, Message message, bool first) 
                 Row({.spacing = 8, .align = Align::End}, [=] {
                     Text(people[message.author].name)
                        | Font{.size = 14, .weight = Weight::Semibold}
-                       | TextColor{people[message.author].color};
+                       | Foreground{people[message.author].color};
                     Text(message.time)
                        | Font{.size = 11}
-                       | TextColor{kMuted};
+                       | Foreground{foreground::muted};
                 });
             }
             if (!message.text.empty()) {
@@ -440,7 +465,7 @@ Component const message_row([](ChannelPtr channel, Message message, bool first) 
     }) | kLeft
        | Padding{16, 2} | Background{[=] {
              if (*hovered) {
-                 Fill(Rectangle{}, rgb(0x2e3035));
+                 Fill(Rectangle{}, background::hovered);
              }
          }}
        | Overlay{{Align::End, Align::Start}, [=] {
@@ -451,7 +476,7 @@ Component const message_row([](ChannelPtr channel, Message message, bool first) 
                              }
                          })
                             | Background{[] {
-                                  Fill(RoundedRectangle{6}, kSidebar, Border{kLine});
+                                  Fill(RoundedRectangle{6}, background::chip, Border{background::line});
                               }}
                             | Padding{0, 0, 16, 0};
                      }
@@ -470,7 +495,7 @@ Component const composer([](ChannelPtr channel, State<bool> focused) {
 
     Row({.spacing = 12}, [=] {
         icon(assets::icons::smile, 20)
-           | TextColor{kMuted}
+           | Foreground{foreground::muted}
            | OnClick{[=] {
                  channel->draft = *channel->draft + "🙂";
                  focused = true;
@@ -480,33 +505,33 @@ Component const composer([](ChannelPtr channel, State<bool> focused) {
            | Focused{focused};
         Text("Send")
            | Font{.weight = Weight::Semibold}
-           | TextColor{kWhite}
+           | Foreground{(*channel->draft).empty() ? foreground::muted : ColorStyle(kWhite)}
            | Padding{14, 6}
            | Background{[=] {
-                 Fill(Capsule{}, (*channel->draft).empty() ? kSelected : kAccent);
+                 Fill(Capsule{}, (*channel->draft).empty() ? background::selected : PaintStyle(kAccent));
              }}
            | OnClick{send};
     }) | Padding{12, 10}
        | Background{[] {
-             Fill(RoundedRectangle{8}, kField);
+             Fill(RoundedRectangle{8}, background::field);
          }}
-       | Padding{16, 0, 16, 20} | Background{paint(kBar)};
+       | Padding{16, 0, 16, 20} | Background{background::bar};
 });
 
-Component const chat_header([](ChannelPtr channel, State<bool> members) {
+Component const chat_header([](ChannelPtr channel, State<bool> members, State<bool> light) {
     Column([=] {
         WindowDragBox({.window_buttons = std::nullopt}, [=] {
             Row({.spacing = 10}, [=] {
                 Text("# " + channel->name)
                    | Font{.size = 15, .weight = Weight::Bold}
                    | MaxLines{1}
-                   | TextColor{kWhite};
-                Fill(Rectangle{}, kLine)
+                   | Foreground{foreground::strong};
+                Fill(Rectangle{}, background::line)
                    | Frame{1, 24};
                 Text(channel->topic)
                    | Font{.size = 12}
                    | MaxLines{1}
-                   | TextColor{kMuted}
+                   | Foreground{foreground::muted}
                    | kLeft;
                 Button("+100", [=] {
                     std::vector<Message> all = channel->messages.peek();
@@ -516,33 +541,36 @@ Component const chat_header([](ChannelPtr channel, State<bool> members) {
                     }
                     channel->messages = std::move(all);
                 });
+                Button(*light ? "Dark" : "Light", [=] {
+                    light = !*light;
+                });
                 Button(*members ? "Hide members" : "Members", [=] {
                     members = !*members;
                 });
             }) | Padding{16, 0};
         }) | Frame{.height = 48};
-        Fill(Rectangle{}, kRail)
+        Fill(Rectangle{}, background::rail)
            | Frame{.height = 1};
-    }) | Background{paint(kBar)};
+    }) | Background{background::bar};
 });
 
-Component const message_list([](ChannelPtr channel, State<bool> members, State<bool> writing) {
+Component const message_list([](ChannelPtr channel, State<bool> members, State<bool> light, State<bool> writing) {
     std::vector<Message> const messages = *channel->messages;
 
     Scroll({.start = Align::End}, [=] {
         Column({.spacing = 6, .align = Align::Start}, [=] {
             Text("#")
                | Font{.size = 32, .weight = Weight::Bold}
-               | TextColor{kWhite}
+               | Foreground{foreground::strong}
                | Frame{60, 60}
                | Background{[] {
-                     Fill(Circle{}, kSelected);
+                     Fill(Circle{}, background::selected);
                  }};
             Text("Welcome to #" + channel->name)
                | Font{.size = 24, .weight = Weight::Bold}
-               | TextColor{kWhite};
+               | Foreground{foreground::strong};
             Text("This is the start of the channel.")
-               | TextColor{kMuted};
+               | Foreground{foreground::muted};
         }) | kLeft
            | Padding{16};
         for (std::size_t i = 0; i < messages.size(); ++i) {
@@ -552,12 +580,12 @@ Component const message_list([](ChannelPtr channel, State<bool> members, State<b
         Spacer()
            | Frame{.height = 16};
     }) | SafeAreaInset{Edge::Top, [=] {
-                           chat_header(channel, members);
+                           chat_header(channel, members, light);
                        }}
        | SafeAreaInset{Edge::Bottom, [=] {
                            composer(channel, writing);
                        }}
-       | Background{paint(kChat)};
+       | Background{background::chat};
 });
 
 // ---- Members ----
@@ -565,25 +593,25 @@ Component const message_list([](ChannelPtr channel, State<bool> members, State<b
 Component const member_row([](std::size_t person) {
     Person const &who = people[person];
     State hovered{false};
-    bool const online = who.status != kMuted;
+    bool const online = who.status != kOffline;
 
     Row({.spacing = 10}, [=] {
-        avatar(person, 32, kSidebar);
+        avatar(person, 32, background::panel);
         Column({.align = Align::Start}, [=] {
             Text(who.name)
                | Font{.size = 14, .weight = Weight::Medium}
-               | TextColor{online ? who.color : kMuted};
+               | Foreground{online ? ColorStyle(who.color) : foreground::muted};
             if (!who.activity.empty()) {
                 Text(who.activity)
                    | Font{.size = 11}
                    | MaxLines{1}
-                   | TextColor{kMuted};
+                   | Foreground{foreground::muted};
             }
         });
     }) | kLeft
        | Padding{8, 4} | Background{[=] {
              if (*hovered) {
-                 Fill(RoundedRectangle{4}, kHovered);
+                 Fill(RoundedRectangle{4}, background::hovered);
              }
          }}
        | Hovered{hovered};
@@ -596,13 +624,13 @@ Component const member_list([] {
     auto const group = [=](std::string const &name, bool online) {
         std::vector<std::size_t> found;
         for (std::size_t i = 0; i < people.size(); ++i) {
-            if ((people[i].status != kMuted) == online && people[i].name.contains(wanted)) {
+            if ((people[i].status != kOffline) == online && people[i].name.contains(wanted)) {
                 found.push_back(i);
             }
         }
         Text(name + " — " + std::to_string(found.size()))
            | Font{.size = 11, .weight = Weight::Semibold}
-           | TextColor{kMuted}
+           | Foreground{foreground::muted}
            | kLeft
            | Padding{8, 12, 8, 4};
         for (std::size_t const person : found) {
@@ -613,11 +641,11 @@ Component const member_list([] {
     Column([=] {
         Row({.spacing = 6}, [=] {
             icon(assets::icons::search, 14)
-               | TextColor{kMuted};
+               | Foreground{foreground::muted};
             TextField(search, {.placeholder = "Find a member"});
         }) | Padding{8, 5}
            | Background{[] {
-                 Fill(RoundedRectangle{4}, kRail);
+                 Fill(RoundedRectangle{4}, background::rail);
              }}
            | Padding{12, 12, 12, 0};
         Scroll([=] {
@@ -628,7 +656,7 @@ Component const member_list([] {
         });
     })
        | Frame{.width = 220}
-       | Background{paint(kSidebar)};
+       | Background{background::sidebar};
 });
 
 // ---- Window ----
@@ -637,17 +665,20 @@ Component const chat([] {
     std::vector<ServerPtr> const &servers = remember(make_servers);
     State server{servers[0]};
     State members{true};
+    State light{false};
     State writing{true}; // the message input has the focus, also after a change of the channel
     ChannelPtr const channel = *(*server)->open;
 
-    Row([=] {
-        server_rail(servers, server);
-        sidebar(*server);
-        Keyed(channel->name, message_list, channel, members, writing); // each channel starts at its end
-        if (*members) {
-            member_list();
-        }
-    }) | TextColor{kText};
+    ProvideTheme(*light ? kLight : kDark, [=] {
+        Row([=] {
+            server_rail(servers, server);
+            sidebar(*server);
+            Keyed(channel->name, message_list, channel, members, light, writing); // each channel starts at its end
+            if (*members) {
+                member_list();
+            }
+        }) | Foreground{foreground::primary};
+    });
 });
 
 } // namespace

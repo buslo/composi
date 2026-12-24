@@ -230,7 +230,7 @@ TEST(Window, LayersAndViewsShareOnePaintOrder) {
 
 TEST(Pixels, ATextIsUprightAndAtTheTop) {
     // An "L" has its long line at the bottom.
-    Fixture f([] { Text("L") | Font{.size = 60, .weight = Weight::Bold} | TextColor{{0, 0, 0}} | kWindow; });
+    Fixture f([] { Text("L") | Font{.size = 60, .weight = Weight::Bold} | Foreground{{0, 0, 0}} | kWindow; });
     Bitmap const bitmap(f.root());
     int first = 0;
     while (first < Bitmap::kHeight && bitmap.dark(first, first + 1) == 0) {

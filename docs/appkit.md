@@ -37,6 +37,7 @@ Each window is the root of its own layout. A `Window` inside another one is an e
 | --- | --- |
 | `Row`, `Column`, `Box`, `Padding`, `Frame`, ... | Nothing. It exists only for the layout |
 | `Text`, `Fill`, `Image` | A `CALayer` |
+| `Fill` with a `Material` | An `NSVisualEffectView` that lets the clicks through |
 | `Clip` | A `CALayer` around its content, or an `NSView` if the content has a view |
 | `Hovered` | An `NSView` that lets the clicks through |
 | `Scroll` | An `NSScrollView` |
@@ -82,13 +83,42 @@ An `Image` is an element and not a type of fill, because it has its own size. `B
 The layer scales the image, so a change of the size does not decode the file again. The file loads on the UI thread.
 An SVG or a PDF has no pixels, so it draws again for each new size.
 
-AppKit reads the SVG files, but it paints `currentColor` in black. `ImageElement` thus writes the `TextColor` into the source.
+AppKit reads the SVG files, but it paints `currentColor` in black. `ImageElement` thus writes the `Foreground` into the source.
 An icon set such as [Lucide](https://lucide.dev) needs nothing else. An SVG with its own colors keeps them.
 
 `compose_add_assets(<target> assets)` in CMake copies the images of a folder and generates a key for each one: `Image(assets::icons::mic_off)`.
 A wrong name is thus an error of the compiler, and not an empty place in the window. The next build finds a new file by itself.
 
 A `Clip` also cuts the clicks. AppKit cannot put a view into a plain layer, so a `Clip` becomes a view when its content gets one.
+
+## Styles and themes
+
+A key is a name for a style, and a `Theme` gives the key its value. The app declares its own keys, because each app has other names:
+
+```cpp
+namespace styles::foreground { ColorKey const primary{Color{0.1, 0.1, 0.1}}; }
+namespace styles::background { PaintKey const sidebar{Material{MaterialKind::Sidebar}}; }
+
+Theme const dark{{styles::foreground::primary, Color{1, 1, 1}}};
+
+ProvideTheme(dark, [] {
+    Text("a") | Foreground{styles::foreground::primary} | Background{styles::background::sidebar};
+});
+```
+
+A key is a `Local`, and `ProvideTheme` sets many of them at once. A key without a value in a theme keeps its default.
+An element reads its key when the reconciler applies it. A nested theme thus also changes a `Foreground` that is outside of it.
+
+There are two types of key, because a text cannot have a material. A `PaintKey` in a `Foreground` or in a `Border` is an error of the compiler.
+A color, a material, and a key also convert to the content of a `Background`. They fill a rectangle there. Use `Fill` for another shape.
+
+## Materials
+
+A `Material` is the blur effect of macOS. `Blend::BehindWindow` blurs the desktop, and `Blend::WithinWindow` blurs the elements behind it.
+AppKit has this effect only as a view, so a `Fill` changes between a layer and a view when its style changes.
+The view cuts the effect with a mask image, because the shape can be a `Path`. The mask is new for each size.
+
+A material follows the light or dark appearance of the system. A theme with fixed text colors must thus set `appearance` too.
 
 ## Scroll
 
@@ -108,7 +138,7 @@ One Core Text framesetter measures the text and draws it, so the frame always fi
 The layer has no animation. The default one fades the old text, and stretches it to the new frame when a line breaks.
 A `Text` has no limit of lines. `MaxLines` sets one for a text, or for all texts inside an element.
 Core Text cuts the last line and adds "…". VoiceOver still gets the whole text of a button.
-`Font`, `TextColor`, and `MaxLines` are `Local` values. A `Text` reads them when the reconciler applies it, because the modifier is on the right of the `Text` call.
+`Font`, `Foreground`, and `MaxLines` are `Local` values. A `Text` reads them when the reconciler applies it, because the modifier is on the right of the `Text` call.
 
 ## Text input
 

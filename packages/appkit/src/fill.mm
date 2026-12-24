@@ -7,31 +7,121 @@
 #include <utility>
 #include <variant>
 
+/// A click goes to the view behind, as for a layer.
+@interface ComposeMaterialView : NSVisualEffectView
+@end
+
+@implementation ComposeMaterialView
+
+- (BOOL)isFlipped {
+    return YES;
+}
+
+- (NSView *)hitTest:(NSPoint)__unused point {
+    return nil;
+}
+
+@end
+
 namespace compose::appkit {
 namespace {
 
 id native(Color const &color) { return CFBridgingRelease(CGColorCreateSRGB(color.red, color.green, color.blue, color.alpha)); }
 
+NSVisualEffectMaterial native(MaterialKind kind) {
+    switch (kind) {
+    case MaterialKind::Window:
+        return NSVisualEffectMaterialWindowBackground;
+    case MaterialKind::Sidebar:
+        return NSVisualEffectMaterialSidebar;
+    case MaterialKind::TitleBar:
+        return NSVisualEffectMaterialTitlebar;
+    case MaterialKind::Header:
+        return NSVisualEffectMaterialHeaderView;
+    case MaterialKind::Menu:
+        return NSVisualEffectMaterialMenu;
+    case MaterialKind::Popover:
+        return NSVisualEffectMaterialPopover;
+    case MaterialKind::Sheet:
+        return NSVisualEffectMaterialSheet;
+    case MaterialKind::Hud:
+        return NSVisualEffectMaterialHUDWindow;
+    }
+    return NSVisualEffectMaterialWindowBackground;
+}
+
+NSAppearance *native(std::optional<Appearance> appearance) {
+    if (!appearance) {
+        return nil; // the one of the window
+    }
+    return [NSAppearance appearanceNamed:*appearance == Appearance::Dark ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua];
+}
+
+/// AppKit cuts a material only to an image. A rectangle needs none.
+NSImage *mask(Shape const &shape, CGSize size) {
+    if (std::holds_alternative<Rectangle>(shape) || size.width <= 0 || size.height <= 0) {
+        return nil;
+    }
+    id const path = CFBridgingRelease(create_path(shape, size));
+    return [NSImage imageWithSize:size
+                          flipped:YES
+                   drawingHandler:^BOOL(NSRect) {
+                       CGContextRef context = NSGraphicsContext.currentContext.CGContext;
+                       CGContextAddPath(context, (__bridge CGPathRef) path);
+                       CGContextFillPath(context);
+                       return YES;
+                   }];
+}
+
 } // namespace
 
-FillElement::~FillElement() { [layer_ removeFromSuperlayer]; }
+FillElement::~FillElement() {
+    [layer_ removeFromSuperlayer];
+    [view_ removeFromSuperview];
+}
 
-void FillElement::set(Shape const &shape, Color const &color, std::optional<Border> const &border) {
+NSView *FillElement::view() const { return view_; }
+CALayer *FillElement::layer() const { return view_ != nil ? view_.layer : layer_; }
+
+void FillElement::set(Shape const &shape, Paint const &paint, std::optional<Line> const &line) {
     shape_ = shape;
-    color_ = color;
-    border_ = border;
+    paint_ = paint;
+    line_ = line;
     changed_ = true;
+    auto const *material = std::get_if<Material>(&paint);
+    if (material == nullptr) {
+        [view_ removeFromSuperview];
+        view_ = nil; // the next layout moves the layer to the parent
+        return;
+    }
+    if (view_ == nil) {
+        view_ = [[ComposeMaterialView alloc] initWithFrame:NSZeroRect];
+        view_.wantsLayer = YES;
+    }
+    view_.material = native(material->kind);
+    view_.blendingMode = material->blend == Blend::BehindWindow ? NSVisualEffectBlendingModeBehindWindow : NSVisualEffectBlendingModeWithinWindow;
+    view_.appearance = native(material->appearance);
 }
 
 void FillElement::placed() {
+    if (view_ != nil) {
+        if (layer_.superlayer != view_.layer) {
+            [view_.layer addSublayer:layer_];
+        }
+        layer_.contentsScale = view_.window.backingScaleFactor;
+        layer_.frame = view_.bounds;
+        layer_.zPosition = 1; // in front of the layers that AppKit adds for the effect
+    }
     CGSize const size = layer_.bounds.size;
     if (!std::exchange(changed_, false) && CGSizeEqualToSize(size, size_)) {
         return;
     }
     size_ = size;
-    id const fill = native(color_);
-    id const line = native(border_ ? border_->color : Color{.alpha = 0});
-    double const width = border_ ? border_->width : 0;
+    view_.maskImage = view_ != nil ? mask(shape_, size) : nil;
+    auto const *color = std::get_if<Color>(&paint_);
+    id const fill = native(color != nullptr ? *color : Color{.alpha = 0});
+    id const line = native(line_ ? line_->color : Color{.alpha = 0});
+    double const width = line_ ? line_->width : 0;
     std::optional<double> const radius = corner_radius(shape_, size);
 
     layer_.cornerRadius = radius.value_or(0);

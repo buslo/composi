@@ -124,7 +124,7 @@ TEST(Image, AnSvgHasTheColorOfTheText) {
     // `currentColor` at the left, and blue at the right.
     std::string const file = write_svg(R"(<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><path fill="currentColor" d="M0 0h10v10H0z"/><path fill="#0000ff" d="M10 0h10v10H10z"/></svg>)");
     State color{kRed};
-    Fixture f([=] { Image(file, Fit::Contain) | TextColor{*color}; }); // 200 x 100
+    Fixture f([=] { Image(file, Fit::Contain) | Foreground{*color}; }); // 200 x 100
     EXPECT_EQ(Bitmap(f.root()).at(50, 50), kRedPixel);
     Pixel const blue{0, 0, 255};
     EXPECT_EQ(Bitmap(f.root()).at(150, 50), blue);
@@ -133,19 +133,19 @@ TEST(Image, AnSvgHasTheColorOfTheText) {
     EXPECT_NEAR(Bitmap(f.root()).at(50, 50)[0], 128, 2);
 }
 
-TEST(Image, TheNearestTextColorWins) {
+TEST(Image, TheNearestForegroundWins) {
     std::string const icon = write_svg(R"(<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><path fill="currentColor" d="M0 0h100v100H0z"/></svg>)");
     std::string const photo = test_image();
     Fixture f([=] {
         Row([=] {
-            Image(icon) | TextColor{kRed};
+            Image(icon) | Foreground{kRed};
             Image(icon);
-        }) | TextColor{{0, 0, 1}};
+        }) | Foreground{{0, 0, 1}};
     });
     EXPECT_EQ(Bitmap(f.root()).at(50, 50), kRedPixel);
     EXPECT_EQ(Bitmap(f.root()).at(150, 50), (Pixel{0, 0, 255}));
 
-    Fixture g([=] { Image(photo, Fit::Contain) | TextColor{{0, 0, 0}}; }); // an image without currentColor keeps its colors
+    Fixture g([=] { Image(photo, Fit::Contain) | Foreground{{0, 0, 0}}; }); // an image without currentColor keeps its colors
     EXPECT_GT(Bitmap(g.root()).at(100, 20)[0], 200);
 }
 

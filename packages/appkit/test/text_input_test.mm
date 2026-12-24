@@ -76,7 +76,7 @@ TEST(TextField, EnterSubmitsAndCanClearTheText) {
 
 TEST(TextField, HasTheFontOfTheModifiersAndNoDecoration) {
     State text{"a"};
-    Fixture f([=] { TextField(text) | Font{.size = 30} | TextColor{{1, 0, 0}}; });
+    Fixture f([=] { TextField(text) | Font{.size = 30} | Foreground{{1, 0, 0}}; });
     EXPECT_EQ(field(f).font.pointSize, 30);
     EXPECT_EQ(field(f).textColor.redComponent, 1);
     EXPECT_GT(field(f).frame.size.height, 30);
