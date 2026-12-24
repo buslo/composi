@@ -1,6 +1,7 @@
 #include "window.hpp"
 
 #include "app.hpp"
+#include "drag_box.hpp"
 #include "focus.hpp"
 #include "hover.hpp"
 #include "visual.hpp"
@@ -9,18 +10,100 @@
 #include "compose/layout/element.hpp"
 #include "compose/layout/node.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <functional>
 #include <memory>
 #include <optional>
 #include <utility>
+#include <vector>
 
-/// Reports each change of the focus.
+/// Reports each change of the focus, and puts the window buttons into the WindowDragBox.
 @interface ComposeWindow : NSWindow
+- (void)placeButtons;
 @end
 
-@implementation ComposeWindow
+@implementation ComposeWindow {
+    std::vector<NSRect> _standardFrames; // of the three buttons, or empty while they are at their standard place
+    double _standardHeight;              // of the title bar
+    BOOL _placing;
+}
+
+- (std::vector<NSButton *>)buttons {
+    return {[self standardWindowButton:NSWindowCloseButton], [self standardWindowButton:NSWindowMiniaturizeButton], [self standardWindowButton:NSWindowZoomButton]};
+}
+
+/// AppKit has no function for this. The buttons are in the title bar, and the title bar is in a container at the top edge.
+/// The container cuts its content, so it must reach down to the buttons. It lets the clicks on its empty part through.
+- (void)placeButtons {
+    BOOL const native = (self.styleMask & NSWindowStyleMaskFullSizeContentView) == 0 || (self.styleMask & NSWindowStyleMaskFullScreen) != 0;
+    compose::appkit::DragBoxElement const *box = native ? nullptr : compose::appkit::DragBoxElement::with_buttons(self);
+    if (_placing || (box == nullptr && _standardFrames.empty())) {
+        return;
+    }
+    std::vector<NSButton *> const buttons = [self buttons];
+    NSView *container = buttons[0].superview.superview;
+    // AppKit puts them back one by one at each resize and at each new title.
+    std::vector<NSView *> observed(buttons.begin(), buttons.end());
+    observed.push_back(container);
+    if (_standardFrames.empty()) {
+        for (NSButton *button : buttons) {
+            _standardFrames.push_back(button.frame);
+        }
+        _standardHeight = container.frame.size.height;
+        for (NSView *view : observed) {
+            view.postsFrameChangedNotifications = YES;
+            [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(buttonsMoved:) name:NSViewFrameDidChangeNotification object:view];
+        }
+    }
+    _placing = YES;
+    double const top = self.frame.size.height;
+    NSRect const first = _standardFrames.front();
+    if (box == nullptr) {
+        if ((self.styleMask & NSWindowStyleMaskFullScreen) == 0) {
+            container.frame = NSMakeRect(0, top - _standardHeight, self.frame.size.width, _standardHeight);
+            for (std::size_t i = 0; i < buttons.size(); ++i) {
+                buttons[i].frame = _standardFrames[i];
+            }
+        }
+        for (NSView *view : observed) {
+            [NSNotificationCenter.defaultCenter removeObserver:self name:NSViewFrameDidChangeNotification object:view];
+        }
+        _standardFrames.clear();
+    } else {
+        using compose::layout::Align;
+        // At an edge of the box, the buttons keep the distance that they have in a title bar.
+        double const space_x = first.origin.x;
+        double const space_y = (_standardHeight - first.size.height) / 2;
+        auto const inset = [](Align align, double space) { return align == Align::Start ? space : align == Align::End ? -space
+                                                                                                                      : 0; };
+        NSRect const area = [box->view() convertRect:box->view().bounds toView:nil];
+        compose::layout::Size const group{NSMaxX(_standardFrames.back()) - first.origin.x, first.size.height};
+        compose::layout::Point const at = box->window_buttons->place({area.size.width, area.size.height}, group);
+        double const x = std::round(area.origin.x + at.x + inset(box->window_buttons->x, space_x));
+        double const y = std::round(NSMaxY(area) - at.y - inset(box->window_buttons->y, space_y) - group.height); // from the bottom of the window
+
+        double const height = std::max(_standardHeight, top - y + space_y);
+        container.frame = NSMakeRect(0, top - height, self.frame.size.width, height);
+        for (std::size_t i = 0; i < buttons.size(); ++i) {
+            NSRect const target = NSMakeRect(x + _standardFrames[i].origin.x - first.origin.x, y, first.size.width, first.size.height);
+            buttons[i].frame = [buttons[i].superview convertRect:target fromView:nil];
+        }
+    }
+    [buttons[0].superview updateTrackingAreas]; // for the symbols that appear below the pointer
+    _placing = NO;
+}
+
+// AppKit also moves the buttons in its layout pass, after the last frame change that buttonsMoved: sees.
+- (void)layoutIfNeeded {
+    [super layoutIfNeeded];
+    [self placeButtons];
+}
+
+- (void)buttonsMoved:(NSNotification *)__unused notification {
+    [self placeButtons];
+}
 
 - (BOOL)makeFirstResponder:(NSResponder *)responder {
     BOOL const accepted = [super makeFirstResponder:responder];
@@ -52,6 +135,15 @@
     // Each scroll view below sends this, and `scrolled:` ignores the other windows.
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(scrolled:) name:NSViewBoundsDidChangeNotification object:nil];
     return self;
+}
+
+/// With a WindowDragBox, only the box moves the window.
+- (BOOL)mouseDownCanMoveWindow {
+    return !compose::appkit::DragBoxElement::is_in(self.window);
+}
+
+- (void)windowDidExitFullScreen:(NSNotification *)__unused notification {
+    [self updateApp];
 }
 
 - (void)movePointer:(std::optional<NSPoint>)pointer {
@@ -252,6 +344,7 @@ void WindowElement::update_layout() {
     reset();
     place({}, layout::Size{size.width, size.height});
     Placer(window_.backingScaleFactor).place_all(*this, {}, view_.layer, view_);
+    [window_ placeButtons];
 }
 
 void WindowElement::show_once(NSPoint &next) {
@@ -272,6 +365,8 @@ bool WindowElement::request_close() {
     open_ = false;
     return true;
 }
+
+NSWindow *WindowElement::window() const { return window_; }
 
 void WindowElement::report_hover() const { [view_ reportHover]; }
 

@@ -52,6 +52,22 @@ Chain Text(std::string text);
 /// A label with a background that reacts to a click.
 Chain Button(std::string label, std::function<void()> on_click);
 
+struct WindowDragBoxOptions {
+    /// The place of the close, minimize, and zoom buttons in the box. With std::nullopt, the box only moves the window.
+    /// If more than one box of a window has a place, the oldest box gets the buttons.
+    std::optional<Alignment> window_buttons = Alignment{Align::Start, Align::Center};
+};
+
+/// The width that the window buttons need at the start or at the end of a box, with the space around them.
+inline constexpr double kWindowButtonsWidth = 78;
+
+/// Moves the window when the user drags it, for a Window with `.title_bar = false`:
+///   WindowDragBox([] { Text("My app"); }) | Frame{.height = 48};
+/// It takes all the space that the parent offers. A button or an input inside it still gets its events.
+/// In a window with a box, the top edge no longer moves the window.
+Chain WindowDragBox(NodeBuilder content = {});
+Chain WindowDragBox(WindowDragBoxOptions options, NodeBuilder content = {});
+
 struct TextFieldOptions {
     std::string placeholder = {}; // visible while the text is empty
 

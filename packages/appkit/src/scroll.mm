@@ -11,6 +11,10 @@
     return YES;
 }
 
+- (BOOL)mouseDownCanMoveWindow {
+    return NO;
+}
+
 @end
 
 namespace compose::appkit {

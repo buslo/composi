@@ -2,6 +2,7 @@
 
 #include "click.hpp"
 #include "clip.hpp"
+#include "drag_box.hpp"
 #include "fill.hpp"
 #include "focus.hpp"
 #include "hover.hpp"
@@ -96,6 +97,13 @@ struct ClickNode : WrapperNode {
     void update(Element &element) const override { static_cast<ClickElement &>(element).action = action; }
 };
 
+struct DragBoxNode : WrapperNode {
+    WindowDragBoxOptions options;
+    DragBoxNode(NodePtr node, WindowDragBoxOptions o) : WrapperNode(std::move(node)), options(o) {}
+    std::unique_ptr<Element> make_element() const override { return std::make_unique<DragBoxElement>(); }
+    void update(Element &element) const override { static_cast<DragBoxElement &>(element).window_buttons = options.window_buttons; }
+};
+
 struct ScrollNode : WrapperNode {
     ScrollOptions options;
     ScrollNode(NodePtr node, ScrollOptions o) : WrapperNode(std::move(node)), options(o) {}
@@ -133,6 +141,11 @@ struct ClipNode : WrapperNode {
 } // namespace
 
 Chain Fill(Shape shape, Color color, std::optional<Border> border) { return Chain{std::make_shared<FillNode>(std::move(shape), color, border)}; }
+Chain WindowDragBox(NodeBuilder content) { return WindowDragBox({}, std::move(content)); }
+Chain WindowDragBox(WindowDragBoxOptions options, NodeBuilder content) {
+    Chain box = Box(std::move(content)) | Frame{.width = kInfinity, .height = kInfinity};
+    return Chain{std::make_shared<DragBoxNode>(std::move(box).release(), options)};
+}
 Chain Scroll(NodeBuilder content) { return Scroll({}, std::move(content)); }
 Chain Scroll(ScrollOptions options, NodeBuilder content) {
     Chain column = Column(std::move(content)) | Frame{.width = kInfinity};

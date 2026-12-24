@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -243,14 +244,15 @@ Component const server_button([](ServerPtr server, State<ServerPtr> open) {
 
 Component const server_rail([](std::vector<ServerPtr> servers, State<ServerPtr> open) {
     Column({.spacing = 8}, [=] {
+        WindowDragBox({.window_buttons = Alignment{Align::Center, Align::Center}})
+           | Frame{72, 48};
         for (ServerPtr const &server : servers) {
             Keyed(server->name, server_button, server, open);
         }
         Fill(Rectangle{}, kLine)
            | Frame{32, 2};
         Spacer();
-    }) | Padding{0, 40, 0, 12} // the window buttons are at the top
-       | Background{paint(kRail)};
+    }) | Background{paint(kRail)};
 });
 
 // ---- Channels ----
@@ -335,13 +337,14 @@ Component const user_panel([] {
 
 Component const sidebar([](ServerPtr server) {
     Column([=] {
-        Text(server->name)
-           | Font{.size = 15, .weight = Weight::Bold}
-           | MaxLines{1}
-           | TextColor{kWhite}
-           | kLeft
-           | Padding{16, 0}
-           | Frame{.height = 48};
+        WindowDragBox({.window_buttons = std::nullopt}, [=] {
+            Text(server->name)
+               | Font{.size = 15, .weight = Weight::Bold}
+               | MaxLines{1}
+               | TextColor{kWhite}
+               | kLeft
+               | Padding{16, 0};
+        }) | Frame{.height = 48};
         Fill(Rectangle{}, kRail)
            | Frame{.height = 1};
         Scroll([=] {
@@ -513,31 +516,32 @@ Component const composer([](ChannelPtr channel, State<bool> focused) {
 });
 
 Component const chat_header([](ChannelPtr channel, State<bool> members) {
-    Row({.spacing = 10}, [=] {
-        Text("# " + channel->name)
-           | Font{.size = 15, .weight = Weight::Bold}
-           | MaxLines{1}
-           | TextColor{kWhite};
-        Fill(Rectangle{}, kLine)
-           | Frame{1, 24};
-        Text(channel->topic)
-           | Font{.size = 12}
-           | MaxLines{1}
-           | TextColor{kMuted}
-           | kLeft;
-        Button("+100", [=] {
-            std::vector<Message> all = channel->messages.peek();
-            for (int i = 0; i < 100; ++i) {
-                int const id = static_cast<int>(all.size());
-                all.push_back({.id = id, .author = static_cast<std::size_t>(id / 3) % people.size(), .time = "Today at 11:03", .text = "Message " + std::to_string(id) + ". " + kSamples[static_cast<std::size_t>(id) % kSamples.size()]});
-            }
-            channel->messages = std::move(all);
-        });
-        Button(*members ? "Hide members" : "Members", [=] {
-            members = !*members;
-        });
-    }) | Padding{16, 0}
-       | Frame{.height = 48};
+    WindowDragBox({.window_buttons = std::nullopt}, [=] {
+        Row({.spacing = 10}, [=] {
+            Text("# " + channel->name)
+               | Font{.size = 15, .weight = Weight::Bold}
+               | MaxLines{1}
+               | TextColor{kWhite};
+            Fill(Rectangle{}, kLine)
+               | Frame{1, 24};
+            Text(channel->topic)
+               | Font{.size = 12}
+               | MaxLines{1}
+               | TextColor{kMuted}
+               | kLeft;
+            Button("+100", [=] {
+                std::vector<Message> all = channel->messages.peek();
+                for (int i = 0; i < 100; ++i) {
+                    int const id = static_cast<int>(all.size());
+                    all.push_back({.id = id, .author = static_cast<std::size_t>(id / 3) % people.size(), .time = "Today at 11:03", .text = "Message " + std::to_string(id) + ". " + kSamples[static_cast<std::size_t>(id) % kSamples.size()]});
+                }
+                channel->messages = std::move(all);
+            });
+            Button(*members ? "Hide members" : "Members", [=] {
+                members = !*members;
+            });
+        }) | Padding{16, 0};
+    }) | Frame{.height = 48};
 });
 
 // ---- Members ----

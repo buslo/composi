@@ -22,6 +22,10 @@ Without `on_close`, the window closes immediately. `run()` returns after the las
 `.title_bar = false` hides the bar and the title. The content then starts at the top edge, below the three window buttons, so keep the top left corner free.
 The title still names the window for Mission Control and VoiceOver.
 
+A `WindowDragBox` replaces the title bar: it moves the window, and the window buttons go to the place that its `window_buttons` option gives.
+AppKit has no function to move these buttons. `ComposeWindow` changes the frames of the native buttons and of the title bar around them, and it does that again after each resize.
+In full screen, macOS has its own title bar, so the buttons are not in the box.
+
 Each window is the root of its own layout. A `Window` inside another one is an error, because it has no place in that layout.
 
 ## Layers and views

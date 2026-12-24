@@ -5,6 +5,7 @@
 
 #import <AppKit/AppKit.h>
 
+@class ComposeWindow;
 @class ComposeWindowView;
 
 namespace compose::appkit {
@@ -33,7 +34,7 @@ public:
     void report_hover() const;
 
     void appearance_changed();
-    NSWindow *window() const { return window_; }
+    NSWindow *window() const;
 
 protected:
     layout::Size pick_size(layout::Proposal proposal) override;
@@ -43,7 +44,7 @@ private:
     WindowOptions options_;
     bool shown_ = false;
     bool open_ = true;
-    NSWindow *window_;
+    ComposeWindow *window_;
     ComposeWindowView *view_;
 };
 
