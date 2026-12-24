@@ -87,7 +87,9 @@ To start a different list at its own position, give the component that contains 
 
 One Core Text framesetter measures the text and draws it, so the frame always fits.
 The layer has no animation. The default one fades the old text, and stretches it to the new frame when a line breaks.
-`Font` and `TextColor` are `Local` values. A `Text` reads them when the reconciler applies it, because the modifier is on the right of the `Text` call.
+A `Text` has no limit of lines. `MaxLines` sets one for a text, or for all texts inside an element.
+Core Text cuts the last line and adds "…". VoiceOver still gets the whole text of a button.
+`Font`, `TextColor`, and `MaxLines` are `Local` values. A `Text` reads them when the reconciler applies it, because the modifier is on the right of the `Text` call.
 
 ## Text input
 

@@ -165,7 +165,7 @@ TEST(Style, TheNearestFontWinsForEachMember) {
 
 TEST(Text, WrapsAtTheOfferedWidth) {
     TextElement text;
-    text.set("one two three four", {});
+    text.set("one two three four", {}, kUnlimited);
     Size const ideal = text.measure({});
     Size const narrow = text.measure({ideal.width / 2, std::nullopt});
     EXPECT_LE(narrow.width, ideal.width / 2);
@@ -175,7 +175,7 @@ TEST(Text, WrapsAtTheOfferedWidth) {
 TEST(Text, ANewTextOrFontGetsANewSize) {
     TextElement text;
     auto const height = [&](std::string const &value, TextStyle const &style) {
-        text.set(value, style);
+        text.set(value, style, kUnlimited);
         text.reset();
         return text.measure({60, std::nullopt}).height;
     };

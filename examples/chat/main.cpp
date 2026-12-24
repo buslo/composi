@@ -247,7 +247,8 @@ Component const channel_row([](ChannelPtr channel, State<ChannelPtr> open) {
            | TextColor{kMuted};
         Text(channel->name)
            | Font{.weight = unread > 0 ? Weight::Semibold : Weight::Medium}
-           | TextColor{selected || unread > 0 ? kWhite : kMuted};
+           | TextColor{selected || unread > 0 ? kWhite : kMuted}
+           | MaxLines{1};
         Spacer();
         if (unread > 0) {
             badge(unread);
@@ -316,6 +317,7 @@ Component const sidebar([](ServerPtr server) {
     Column([=] {
         Text(server->name)
            | Font{.size = 15, .weight = Weight::Bold}
+           | MaxLines{1}
            | TextColor{kWhite}
            | kLeft
            | Padding{16, 0}
@@ -458,14 +460,15 @@ Component const chat_header([](ChannelPtr channel, State<bool> members) {
     Row({.spacing = 10}, [=] {
         Text("# " + channel->name)
            | Font{.size = 15, .weight = Weight::Bold}
+           | MaxLines{1}
            | TextColor{kWhite};
         Fill(Rectangle{}, kLine)
            | Frame{1, 24};
         Text(channel->topic)
            | Font{.size = 12}
+           | MaxLines{1}
            | TextColor{kMuted}
-           | Frame{.width = kInfinity, .height = 16, .align = {Align::Start, Align::Start}}
-           | Clip{Rectangle{}};
+           | kLeft;
         Button("+100", [=] {
             std::vector<Message> all = channel->messages.peek();
             for (int i = 0; i < 100; ++i) {
@@ -496,9 +499,8 @@ Component const member_row([](std::size_t person) {
             if (!who.activity.empty()) {
                 Text(who.activity)
                    | Font{.size = 11}
-                   | TextColor{kMuted}
-                   | Frame{.height = 14, .align = {Align::Start, Align::Start}}
-                   | Clip{Rectangle{}};
+                   | MaxLines{1}
+                   | TextColor{kMuted};
             }
         });
     }) | kLeft
@@ -577,8 +579,14 @@ Component const chat([] {
 
 int main() {
     return run([] {
-        Window({.title = "Chat", .width = 1100, .height = 720, .title_bar = false}, [] {
-            chat();
-        });
+        Window({
+                   .title = "Chat",
+                   .width = 1100,
+                   .height = 720,
+                   .title_bar = false,
+               },
+               [] {
+                   chat();
+               });
     });
 }

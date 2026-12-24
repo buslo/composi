@@ -8,6 +8,7 @@
 #include "compose/reactive/state.hpp"
 
 #include <functional>
+#include <limits>
 #include <optional>
 #include <string>
 #include <type_traits>
@@ -45,7 +46,7 @@ enum class Fit { ScaleDown, // its own size, or smaller if the space is smaller
 /// Without a bundle, that is the folder of the program. A missing file takes no space and writes a line to the log.
 Chain Image(std::string file, Fit fit = Fit::ScaleDown);
 
-/// A text that wraps at the offered width. Font and TextColor set its style.
+/// A text that wraps at the offered width. Font and TextColor set its style, and MaxLines limits its lines.
 Chain Text(std::string text);
 
 /// A label with a background that reacts to a click.
@@ -106,6 +107,14 @@ struct TextColor {
     Color color;
 };
 
+inline constexpr int kUnlimited = std::numeric_limits<int>::max();
+
+/// Sets the largest number of lines of each Text inside the element: `Text(title) | MaxLines{1}`.
+/// The last line ends with "…" if the text is longer. The nearest one wins, and kUnlimited removes a limit from outside.
+struct MaxLines {
+    int lines = 1;
+};
+
 /// Runs `action` on a click, and on Space or Enter when the element has the focus.
 /// As for a system button, Tab reaches it only if keyboard navigation is on in the system settings.
 /// This makes the element an NSView. A click on a part without its own OnClick goes to the nearest one around it.
@@ -145,6 +154,7 @@ struct Focused {
 
 Chain operator|(Chain chain, Font font);
 Chain operator|(Chain chain, TextColor color);
+Chain operator|(Chain chain, MaxLines max_lines);
 Chain operator|(Chain chain, OnClick on_click);
 Chain operator|(Chain chain, Clip clip);
 Chain operator|(Chain chain, Focused focused);

@@ -26,6 +26,7 @@ namespace {
 Local<double> font_size{13};
 Local<Weight> font_weight{Weight::Regular};
 Local<std::optional<Color>> text_color{std::nullopt};
+Local<int> max_lines{kUnlimited};
 
 /// The style that the modifiers around the current node set. Read it in update(), because a modifier on the right comes after the call.
 TextStyle current_style() { return {font_size.current(), font_weight.current(), text_color.current()}; }
@@ -51,7 +52,7 @@ struct TextNode : LayoutNode {
     std::string text;
     explicit TextNode(std::string t) : text(std::move(t)) {}
     std::unique_ptr<Element> make_element() const override { return std::make_unique<TextElement>(); }
-    void update(Element &element) const override { static_cast<TextElement &>(element).set(text, current_style()); }
+    void update(Element &element) const override { static_cast<TextElement &>(element).set(text, current_style(), max_lines.current()); }
 };
 
 struct TextFieldNode : LayoutNode {
@@ -147,6 +148,8 @@ Chain operator|(Chain chain, Font font) {
 }
 
 Chain operator|(Chain chain, TextColor color) { return wrap_locals(std::move(chain), {text_color.with(color.color)}); }
+
+Chain operator|(Chain chain, MaxLines limit) { return wrap_locals(std::move(chain), {max_lines.with(limit.lines)}); }
 
 Chain operator|(Chain chain, OnClick on_click) {
     return Chain{std::make_shared<ClickNode>(std::move(chain).release(), std::move(on_click.action))};

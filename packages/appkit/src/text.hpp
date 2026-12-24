@@ -33,7 +33,7 @@ public:
     TextElement();
     ~TextElement() override;
 
-    void set(std::string const &text, TextStyle const &style);
+    void set(std::string const &text, TextStyle const &style, int max_lines);
     std::string const &text() const { return text_; }
 
     CALayer *layer() const override;
@@ -58,6 +58,7 @@ private:
 
     std::string text_;
     std::optional<TextStyle> style_;
+    int max_lines_ = kUnlimited;
     ComposeTextLayer *layer_;
 };
 
