@@ -48,7 +48,7 @@ struct ImageNode : LayoutNode {
     Fit fit;
     ImageNode(std::string f, Fit how) : file(std::move(f)), fit(how) {}
     std::unique_ptr<Element> make_element() const override { return std::make_unique<ImageElement>(); }
-    void update(Element &element) const override { static_cast<ImageElement &>(element).set(file, fit); }
+    void update(Element &element) const override { static_cast<ImageElement &>(element).set(file, fit, text_color.current()); }
 };
 
 struct TextNode : LayoutNode {

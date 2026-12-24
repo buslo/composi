@@ -195,6 +195,9 @@ Component const avatar([](std::size_t person, double size, Color around) {
                  }};
 });
 
+/// An icon from Lucide. It has the color of the text.
+Chain icon(std::string const &name, double size) { return Image("icons/" + name + ".svg", Fit::Contain) | Frame{size, size}; }
+
 Component const badge([](int count) {
     Text(count > 99 ? "99+" : std::to_string(count))
        | Font{.size = 11, .weight = Weight::Bold}
@@ -264,8 +267,7 @@ Component const channel_row([](ChannelPtr channel, State<ChannelPtr> open) {
     int const unread = *channel->unread;
 
     Row({.spacing = 6}, [=] {
-        Text("#")
-           | Font{.size = 16}
+        icon("hash", 16)
            | TextColor{kMuted};
         Text(channel->name)
            | Font{.weight = unread > 0 ? Weight::Semibold : Weight::Medium}
@@ -292,12 +294,12 @@ Component const section_list([](Section section, State<ChannelPtr> open) {
     State folded{false};
 
     Column({.spacing = 2}, [=] {
-        Text((*folded ? "›  " : "⌄  ") + section.name)
-           | Font{.size = 11, .weight = Weight::Semibold}
-           | TextColor{kMuted}
-           | kLeft
-           | Padding{4, 4}
-           | OnClick{[=] {
+        Row({.spacing = 4}, [=] {
+            icon(*folded ? "chevron-right" : "chevron-down", 12);
+            Text(section.name)
+               | Font{.size = 11, .weight = Weight::Semibold};
+        }) | TextColor{kMuted}
+           | kLeft | Padding{4, 4} | OnClick{[=] {
                  folded = !*folded;
              }};
         for (ChannelPtr const &channel : section.channels) {
@@ -322,7 +324,8 @@ Component const user_panel([] {
                | TextColor{kMuted};
         });
         Spacer();
-        Text(*muted ? "🔇" : "🎙️")
+        icon(*muted ? "mic-off" : "mic", 18)
+           | TextColor{*muted ? kRed : kMuted}
            | Frame{28, 28}
            | Background{[=] {
                  if (*muted) {
@@ -464,8 +467,8 @@ Component const composer([](ChannelPtr channel, State<bool> focused) {
     };
 
     Row({.spacing = 12}, [=] {
-        Text("🙂")
-           | Font{.size = 18}
+        icon("smile", 20)
+           | TextColor{kMuted}
            | OnClick{[=] {
                  channel->draft = *channel->draft + "🙂";
                  focused = true;
@@ -606,8 +609,11 @@ Component const member_list([] {
     };
 
     Column([=] {
-        TextField(search, {.placeholder = "Find a member"})
-           | Padding{8, 5}
+        Row({.spacing = 6}, [=] {
+            icon("search", 14)
+               | TextColor{kMuted};
+            TextField(search, {.placeholder = "Find a member"});
+        }) | Padding{8, 5}
            | Background{[] {
                  Fill(RoundedRectangle{4}, kRail);
              }}

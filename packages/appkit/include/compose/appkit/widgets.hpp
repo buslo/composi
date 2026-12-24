@@ -42,7 +42,10 @@ enum class Fit { ScaleDown, // its own size, or smaller if the space is smaller
                  Cover,     // fills the space, and cuts the part that does not fit
                  Stretch }; // fills the space, and changes the proportions
 
-/// An image file, such as a PNG, a JPEG, or a PDF. A relative path starts in the resource folder of the app bundle.
+/// An image file, such as a PNG, a JPEG, an SVG, or a PDF. An SVG and a PDF stay sharp at each size.
+/// TextColor sets the `currentColor` of an SVG, so an icon has the color of the text next to it:
+///   Image("icons/search.svg") | Frame{16, 16} | TextColor{gray}
+/// A relative path starts in the resource folder of the app bundle.
 /// Without a bundle, that is the folder of the program. A missing file takes no space and writes a line to the log.
 Chain Image(std::string file, Fit fit = Fit::ScaleDown);
 

@@ -1,6 +1,10 @@
 #include "image.hpp"
 
+#include "text.hpp"
+
 #include <algorithm>
+#include <cmath>
+#include <optional>
 #include <string>
 
 namespace compose::appkit {
@@ -12,33 +16,83 @@ ImageElement::ImageElement() {
 
 ImageElement::~ImageElement() { [layer_ removeFromSuperlayer]; }
 
-void ImageElement::set(std::string const &file, Fit fit) {
+void ImageElement::set(std::string const &file, Fit fit, std::optional<Color> color) {
     fit_ = fit;
-    if (file == file_) {
-        return;
+    bool const new_color = color != color_;
+    color_ = color;
+    if (file != file_) {
+        file_ = file;
+        NSString *path = @(file.c_str());
+        load(path.absolutePath ? path : [NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:path]);
+    } else if (new_color) {
+        paint_svg();
     }
-    file_ = file;
-    scale_ = 0;
-    NSString *path = @(file.c_str());
-    if (!path.absolutePath) {
-        path = [NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:path];
+}
+
+void ImageElement::load(NSString *path) {
+    svg_ = nil;
+    layer_.opacity = 1;
+    if ([path.pathExtension.lowercaseString isEqualToString:@"svg"]) {
+        NSString *source = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil];
+        svg_ = [source containsString:@"currentColor"] ? source : nil;
     }
     image_ = [[NSImage alloc] initWithContentsOfFile:path];
     if (image_ == nil) {
         NSLog(@"compose: no image at %@", path);
     }
+    scale_ = 0;
+    natural_ = {image_.size.width, image_.size.height};
+    is_vector_ = image_.representations.firstObject.pixelsWide == 0; // it has no pixels of its own
+    paint_svg();
+}
+
+/// AppKit paints `currentColor` in black, so the source gets the real color.
+void ImageElement::paint_svg() {
+    if (svg_ == nil) {
+        return;
+    }
+    __block NSColor *color = nil;
+    [NSApp.effectiveAppearance performAsCurrentDrawingAppearance:^{
+        color = [native_color({.color = color_}) colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+    }];
+    auto const byte = [](double value) { return static_cast<int>(std::lround(std::clamp(value, 0.0, 1.0) * 255)); };
+    NSString *hex = [NSString stringWithFormat:@"#%02x%02x%02x", byte(color.redComponent), byte(color.greenComponent), byte(color.blueComponent)];
+    NSString *source = [svg_ stringByReplacingOccurrencesOfString:@"currentColor" withString:hex];
+    image_ = [[NSImage alloc] initWithData:[source dataUsingEncoding:NSUTF8StringEncoding]];
+    layer_.opacity = static_cast<float>(color.alphaComponent); // for the whole image, so that lines that cross stay even
+    scale_ = 0;
+}
+
+void ImageElement::appearance_changed() {
+    if (!color_ && svg_ != nil) {
+        paint_svg();
+        placed();
+    }
 }
 
 void ImageElement::placed() {
     layer_.contentsGravity = fit_ == Fit::Cover ? kCAGravityResizeAspectFill : kCAGravityResize;
-    if (scale_ != layer_.contentsScale) {
-        scale_ = layer_.contentsScale;
-        layer_.contents = [image_ layerContentsForContentsScale:scale_];
+    Size size{layer_.bounds.size.width, layer_.bounds.size.height};
+    if (size.width <= 0 || size.height <= 0) {
+        return;
     }
+    if (fit_ == Fit::Cover) {
+        double const scale = std::max(size.width / natural_.width, size.height / natural_.height);
+        size = {natural_.width * scale, natural_.height * scale};
+    }
+    if (scale_ == layer_.contentsScale && (!is_vector_ || size == drawn_)) {
+        return;
+    }
+    scale_ = layer_.contentsScale;
+    if (is_vector_) {
+        drawn_ = size;
+        image_.size = NSMakeSize(size.width, size.height);
+    }
+    layer_.contents = [image_ layerContentsForContentsScale:scale_];
 }
 
 Size ImageElement::pick_size(Proposal proposal) {
-    Size const natural{image_.size.width, image_.size.height};
+    Size const natural = natural_;
     if (natural.width <= 0 || natural.height <= 0) {
         return {};
     }

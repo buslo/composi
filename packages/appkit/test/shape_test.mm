@@ -37,6 +37,12 @@ std::string test_image() {
     return path.UTF8String;
 }
 
+std::string write_svg(char const *source) {
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSUUID.UUID.UUIDString stringByAppendingString:@".svg"]];
+    [@(source) writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    return path.UTF8String;
+}
+
 } // namespace
 
 TEST(Fill, ACircleTakesACenteredSquare) {
@@ -86,7 +92,7 @@ TEST(Image, TheFitDecidesTheSize) {
     std::string const file = test_image();
     auto const size = [&](Fit fit, Proposal proposal) {
         ImageElement image;
-        image.set(file, fit);
+        image.set(file, fit, {});
         return image.measure(proposal);
     };
     EXPECT_EQ(size(Fit::ScaleDown, {}), (Size{40, 20}));
@@ -114,9 +120,50 @@ TEST(Image, IsUprightInAWindowAndInAClip) {
     }
 }
 
+TEST(Image, AnSvgHasTheColorOfTheText) {
+    // `currentColor` at the left, and blue at the right.
+    std::string const file = write_svg(R"(<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><path fill="currentColor" d="M0 0h10v10H0z"/><path fill="#0000ff" d="M10 0h10v10H10z"/></svg>)");
+    State color{kRed};
+    Fixture f([=] { Image(file, Fit::Contain) | TextColor{*color}; }); // 200 x 100
+    EXPECT_EQ(Bitmap(f.root()).at(50, 50), kRedPixel);
+    Pixel const blue{0, 0, 255};
+    EXPECT_EQ(Bitmap(f.root()).at(150, 50), blue);
+    color = Color{0, 0, 0, 0.5};
+    f.app.update();
+    EXPECT_NEAR(Bitmap(f.root()).at(50, 50)[0], 128, 2);
+}
+
+TEST(Image, TheNearestTextColorWins) {
+    std::string const icon = write_svg(R"(<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><path fill="currentColor" d="M0 0h100v100H0z"/></svg>)");
+    std::string const photo = test_image();
+    Fixture f([=] {
+        Row([=] {
+            Image(icon) | TextColor{kRed};
+            Image(icon);
+        }) | TextColor{{0, 0, 1}};
+    });
+    EXPECT_EQ(Bitmap(f.root()).at(50, 50), kRedPixel);
+    EXPECT_EQ(Bitmap(f.root()).at(150, 50), (Pixel{0, 0, 255}));
+
+    Fixture g([=] { Image(photo, Fit::Contain) | TextColor{{0, 0, 0}}; }); // an image without currentColor keeps its colors
+    EXPECT_GT(Bitmap(g.root()).at(100, 20)[0], 200);
+}
+
+TEST(Image, AnSvgStaysSharpAtANewSize) {
+    // Black at the left. A bitmap of 4 x 2 has a wide gray edge at 200 x 100.
+    std::string const file = write_svg(R"(<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2"><path d="M0 0h2v2H0z"/></svg>)");
+    State width{4};
+    Fixture f([=] { Image(file, Fit::Contain) | Frame{.width = static_cast<double>(*width)}; });
+    width = 200;
+    f.app.update();
+    Bitmap const bitmap(f.root());
+    EXPECT_LT(bitmap.at(97, 50)[0], 20);
+    EXPECT_GT(bitmap.at(103, 50)[0], 235);
+}
+
 TEST(Image, AMissingFileTakesNoSpace) {
     ImageElement image;
-    image.set("no such file.png", Fit::Cover);
+    image.set("no such file.png", Fit::Cover, {});
     EXPECT_EQ(image.measure({30, 30}), (Size{}));
 }
 

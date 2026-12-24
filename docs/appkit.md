@@ -80,6 +80,10 @@ A square `Circle` is such a rectangle. Only a `Path`, or a `Circle` clip that is
 
 An `Image` is an element and not a type of fill, because it has its own size. `Background` accepts any element, so an image works there too.
 The layer scales the image, so a change of the size does not decode the file again. The file loads on the UI thread.
+An SVG or a PDF has no pixels, so it draws again for each new size.
+
+AppKit reads the SVG files, but it paints `currentColor` in black. `ImageElement` thus writes the `TextColor` into the source.
+An icon set such as [Lucide](https://lucide.dev) needs nothing else. An SVG with its own colors keeps them.
 
 A `Clip` also cuts the clicks. AppKit cannot put a view into a plain layer, so a `Clip` becomes a view when its content gets one.
 
