@@ -46,13 +46,13 @@ A `[&]` capture of a local variable thus reads dead memory, even on the first ru
 ```cpp
 Local<PaintRole> paint_role{PaintRole::Content};
 
-Provide(paint_role, PaintRole::Background, [] { Rectangle(); });
+ProvideLocal(paint_role, PaintRole::Background, [] { Rectangle(); });
 ```
 
 An applier reads `paint_role.current()` in `create()`. The package thus needs no UI types.
 A node type can also set several values at once through `Node::provided_locals()`.
 
-A `Local` is not a cell, so a reader does not subscribe to it. A new value still arrives, because `Provide` runs its content again.
+A `Local` is not a cell, so a reader does not subscribe to it. A new value still arrives, because `ProvideLocal` runs its content again.
 
 ## Identity
 

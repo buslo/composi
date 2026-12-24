@@ -19,7 +19,7 @@ using compose::drain;
 using compose::Local;
 using compose::Node;
 using compose::PlatformHandle;
-using compose::Provide;
+using compose::ProvideLocal;
 using compose::State;
 using compose::test_support::Box;
 using compose::test_support::RecordingApplier;
@@ -45,9 +45,9 @@ TEST(Local, ApplierSeesTheNearestValue) {
   ThemeApplier ap;
   Composition comp([] {
     Box();
-    Provide(theme, "dark", [] {
+    ProvideLocal(theme, "dark", [] {
       Box();
-      Provide(theme, "contrast", [] { Box(); });
+      ProvideLocal(theme, "contrast", [] { Box(); });
       Box();
     });
     Box();
@@ -60,7 +60,7 @@ TEST(Local, ApplierSeesTheNearestValue) {
 TEST(Local, PassesThroughContainersAndComponents) {
   ThemeApplier ap;
   Component leaf([] { Box(); });
-  Composition comp([&] { Provide(theme, "dark", [&] { Window("w", [&] { leaf(); }); }); }, ap);
+  Composition comp([&] { ProvideLocal(theme, "dark", [&] { Window("w", [&] { leaf(); }); }); }, ap);
   comp.mount();
   EXPECT_EQ(ap.themes, (std::vector<std::string>{"dark", "dark"}));
 }
@@ -70,8 +70,8 @@ TEST(Local, DifferentLocalsDoNotAffectEachOther) {
   std::string seen_theme;
   int seen_depth = -1;
   Composition comp([&] {
-    Provide(theme, "dark", [&] {
-      Provide(depth, 2, [&] {
+    ProvideLocal(theme, "dark", [&] {
+      ProvideLocal(depth, 2, [&] {
         seen_theme = theme.current();
         seen_depth = depth.current();
       });
@@ -92,7 +92,7 @@ TEST(Local, StaysWhenOnlyTheInnerComponentRunsAgain) {
       Box();
     }
   });
-  Composition comp([&] { Provide(theme, "dark", [&] { inner(); }); }, ap);
+  Composition comp([&] { ProvideLocal(theme, "dark", [&] { inner(); }); }, ap);
   comp.mount();
   ASSERT_TRUE(ap.themes.empty());
 
@@ -106,7 +106,7 @@ TEST(Local, NewValueReachesTheComponentsBelow) {
   State<std::string> value{"dark"};
   std::vector<std::string> seen;
   Component inner([&] { seen.push_back(theme.current()); });
-  Composition comp([&] { Provide(theme, *value, [&] { inner(); }); }, ap);
+  Composition comp([&] { ProvideLocal(theme, *value, [&] { inner(); }); }, ap);
   comp.mount();
 
   value = "contrast";

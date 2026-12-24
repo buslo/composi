@@ -109,7 +109,7 @@ void Keyed(Id const &id, Component<void(Params...)> const &component, std::type_
 
 /// Declares `content` with `local` set to `value` for each node inside it.
 template <class T>
-void Provide(Local<T> const &local, std::type_identity_t<T> value, NodeBuilder content) {
+void ProvideLocal(Local<T> const &local, std::type_identity_t<T> value, NodeBuilder content) {
   auto node = std::make_shared<ComponentNode>(content.body(), content.identity());
   node->locals.push_back(local.with(std::move(value)));
   BuildContext::emit(std::move(node));

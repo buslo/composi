@@ -46,7 +46,7 @@ private:
 } // namespace detail
 
 /// A value that a component gives to all nodes below it, without a parameter on each one.
-/// Declare it at namespace scope, set it with Provide(), and read it with current().
+/// Declare it at namespace scope, set it with ProvideLocal(), and read it with current().
 template <class T>
 class Local {
 public:
