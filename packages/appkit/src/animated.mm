@@ -6,8 +6,6 @@
 #include <utility>
 
 namespace compose::appkit {
-namespace {
-
 CAMediaTimingFunctionName native(Curve curve) {
     switch (curve) {
     case Curve::EaseInOut:
@@ -19,6 +17,8 @@ CAMediaTimingFunctionName native(Curve curve) {
     }
     return kCAMediaTimingFunctionEaseInEaseOut;
 }
+
+namespace {
 
 CGRect frame_of(Visual const &visual) { return visual.view() != nil ? visual.view().frame : visual.layer().frame; }
 

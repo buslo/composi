@@ -111,7 +111,7 @@ ScrollElement::ScrollElement(Axis axis) : axis_(axis), view_([[ComposeScrollView
 ScrollElement::~ScrollElement() {
     std::erase(elements(), this);
     document_.element = nullptr;
-    [view_ removeFromSuperview];
+    detach(view_);
 }
 
 NSView *ScrollElement::content_view() const { return document_; }

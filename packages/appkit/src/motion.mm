@@ -16,7 +16,7 @@ NSString *const kAnimation = @"motion";
 /// The layer that a motion moves.
 class MotionElement : public layout::WrapperElement, public Visual {
 public:
-    ~MotionElement() override { [layer_ removeFromSuperlayer]; }
+    ~MotionElement() override { detach(layer_); }
     CALayer *layer() const override { return layer_; }
 
 protected:

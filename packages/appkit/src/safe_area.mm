@@ -59,7 +59,7 @@ void SafeAreaInsetElement::place_children(Proposal proposal, Size size) {
 }
 
 BarElement::BarElement() : view_([[ComposeBarView alloc] initWithFrame:NSZeroRect]) { view_.wantsLayer = YES; }
-BarElement::~BarElement() { [view_ removeFromSuperview]; }
+BarElement::~BarElement() { detach(view_); }
 
 NSView *BarElement::view() const { return view_; }
 CALayer *BarElement::layer() const { return view_.layer; }

@@ -5,9 +5,11 @@
 #include "menu.hpp"
 #include "presentation.hpp"
 #include "scroll.hpp"
+#include "transition.hpp"
 #include "window.hpp"
 
 #include "compose/appkit/run.hpp"
+#include "compose/layout/lazy_stack.hpp"
 #include "compose/reactive/drain.hpp"
 
 #import <QuartzCore/QuartzCore.h>
@@ -83,11 +85,31 @@ PlatformHandle App::WindowTree::create(Node const &node, PlatformHandle parent) 
     bool const is_window = dynamic_cast<WindowElement *>(element) != nullptr;
     bool const at_top = is_window || dynamic_cast<MenuBarElement *>(element) != nullptr;
     if (at_top == (parent == nullptr)) {
+        new_.insert(handle);
+        if (auto *transitioning = dynamic_cast<TransitioningElement *>(element)) {
+            transitioning->can_leave = dynamic_cast<layout::LazyStackElement *>(static_cast<layout::Element *>(parent)) == nullptr;
+            transitioning->is_inserted = transitioning->can_leave && !new_.contains(parent);
+        }
         return handle;
     }
     destroy(handle);
     throw std::logic_error(is_window ? "compose: a Window cannot be inside another Window" : at_top ? "compose: a MenuBar cannot be inside a Window"
                                                                                                     : "compose: the content of run() can declare only a Window or a MenuBar at the top");
+}
+
+void App::WindowTree::will_remove(PlatformHandle handle) {
+    if (begin_exit(*static_cast<layout::Element *>(handle))) {
+        leaving_ = handle;
+    }
+}
+
+void App::WindowTree::destroy(PlatformHandle handle) {
+    new_.erase(handle); // another element can get the same address
+    Tree::destroy(handle);
+    if (handle == leaving_) {
+        leaving_ = nullptr;
+        finish_exit();
+    }
 }
 
 App::App(NodeBuilder content) : composition_(std::move(content), tree_) {
@@ -115,6 +137,7 @@ std::vector<WindowElement *> App::windows() {
 
 void App::update_layout() {
     drain();
+    tree_.clear_new();
     for (WindowElement *window : windows()) {
         window->update_layout();
     }

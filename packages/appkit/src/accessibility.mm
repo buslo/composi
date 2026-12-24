@@ -303,7 +303,7 @@ RoleElement::RoleElement() : view_([[ComposeRoleView alloc] initWithFrame:NSZero
 
 RoleElement::~RoleElement() {
     view_.element = nullptr;
-    [view_ removeFromSuperview];
+    detach(view_);
 }
 
 NSView *RoleElement::view() const { return view_; }

@@ -200,7 +200,7 @@ DragElement::DragElement() : view_([[ComposeDragSourceView alloc] initWithFrame:
 
 DragElement::~DragElement() {
     view_.element = nullptr;
-    [view_ removeFromSuperview];
+    detach(view_);
 }
 
 NSView *DragElement::view() const { return view_; }
@@ -214,7 +214,7 @@ KeyElement::KeyElement() : view_([[ComposeKeyView alloc] initWithFrame:NSZeroRec
 
 KeyElement::~KeyElement() {
     view_.element = nullptr;
-    [view_ removeFromSuperview];
+    detach(view_);
 }
 
 NSView *KeyElement::view() const { return view_; }

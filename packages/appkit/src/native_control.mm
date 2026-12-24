@@ -55,7 +55,7 @@ DatePickerElement::DatePickerElement() {
     view_.datePickerStyle = NSDatePickerStyleTextFieldAndStepper;
 }
 
-DatePickerElement::~DatePickerElement() { [view_ removeFromSuperview]; }
+DatePickerElement::~DatePickerElement() { detach(view_); }
 
 void DatePickerElement::set(State<Date> const &state, Date value, DatePickerOptions const &options) {
     state_.emplace(state);

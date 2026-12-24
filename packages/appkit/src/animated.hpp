@@ -9,6 +9,8 @@
 
 namespace compose::appkit {
 
+CAMediaTimingFunctionName native(Curve curve);
+
 /// The element of Animated. It has no layer: it tells the Placer that the next frames must move.
 class AnimatedElement : public layout::WrapperElement {
 public:

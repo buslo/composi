@@ -76,8 +76,8 @@ NSImage *mask(Shape const &shape, CGSize size) {
 } // namespace
 
 FillElement::~FillElement() {
-    [layer_ removeFromSuperlayer];
-    [view_ removeFromSuperview];
+    detach(layer_);
+    detach(view_);
 }
 
 NSView *FillElement::view() const { return view_; }

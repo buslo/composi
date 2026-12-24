@@ -50,8 +50,8 @@ bool has_view(layout::Element const &element) {
 } // namespace
 
 ClipElement::~ClipElement() {
-    [layer_ removeFromSuperlayer];
-    [view_ removeFromSuperview];
+    detach(layer_);
+    detach(view_);
 }
 
 NSView *ClipElement::view() const {

@@ -14,7 +14,7 @@ ImageElement::ImageElement() {
     layer_.minificationFilter = kCAFilterTrilinear; // a large photo stays smooth at a small size
 }
 
-ImageElement::~ImageElement() { [layer_ removeFromSuperlayer]; }
+ImageElement::~ImageElement() { detach(layer_); }
 
 void ImageElement::set(std::string const &file, Fit fit, std::optional<Color> color) {
     fit_ = fit;

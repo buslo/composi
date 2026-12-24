@@ -2,6 +2,7 @@
 
 #include "overlay.hpp"
 #include "pass_view.hpp"
+#include "transition.hpp"
 #include "visual.hpp"
 
 #include "compose/appkit/presentation.hpp"
@@ -20,7 +21,7 @@ namespace compose::appkit {
 /// While it is open, its OverlayElement is the second child. The layout and the Placer ignore that one here.
 class AnchorElement : public layout::WrapperElement, public Visual {
 public:
-    ~AnchorElement() override { [view_ removeFromSuperview]; }
+    ~AnchorElement() override { detach(view_); }
     NSView *view() const override { return view_; }
     CALayer *layer() const override { return view_.layer; }
 
@@ -30,7 +31,7 @@ private:
 
 /// Content in front of everything else in a window. Its view covers the whole window, so that no click goes behind it.
 /// It is the root of its own layout, and its one child is the panel.
-class OverlayElement : public layout::Element {
+class OverlayElement : public layout::Element, public TransitioningElement {
 public:
     explicit OverlayElement(OverlayKind kind);
     ~OverlayElement() override;
@@ -63,6 +64,10 @@ public:
     /// Gives a frame to the panel. The anchor must have its place in the window.
     void update_layout(layout::Size window);
 
+    void animate_in_once() override;
+    double start_exit() override;
+    NSView *transition_view() const override { return view(); }
+
     /// A click at a point that no view of the panel wants.
     void clicked(NSPoint point);
 
@@ -78,6 +83,7 @@ private:
     std::size_t number_;             // a later one is in front
     NSView *anchor_ = nil;           // find_all() sets it
     layout::Rect anchor_frame_;      // in the window
+    bool is_leaving_ = false; // the view stays for its way out
     bool has_focus_ = false;         // it got the focus once
     __weak NSView *old_focus_ = nil; // the view with the focus before it opened
     ComposeOverlayView *view_;

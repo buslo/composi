@@ -15,7 +15,7 @@ namespace {
 
 class EffectElement : public layout::WrapperElement, public Visual {
 public:
-    ~EffectElement() override { [view_ removeFromSuperview]; }
+    ~EffectElement() override { detach(view_); }
     NSView *view() const override { return view_; }
     CALayer *layer() const override { return view_.layer; }
     ComposePassView *pass_view() const { return view_; }

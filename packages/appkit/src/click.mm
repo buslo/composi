@@ -151,7 +151,7 @@ ClickElement::ClickElement() : view_([[ComposeClickView alloc] initWithFrame:NSZ
 
 ClickElement::~ClickElement() {
     view_.element = nullptr;
-    [view_ removeFromSuperview];
+    detach(view_);
 }
 
 void ClickElement::report_press(bool pressed) const {

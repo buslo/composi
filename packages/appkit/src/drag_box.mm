@@ -57,7 +57,7 @@ DragBoxElement::DragBoxElement() : view_([[ComposeDragView alloc] initWithFrame:
 
 DragBoxElement::~DragBoxElement() {
     std::erase(elements(), this);
-    [view_ removeFromSuperview];
+    detach(view_);
 }
 
 NSView *DragBoxElement::view() const { return view_; }

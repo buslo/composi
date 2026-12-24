@@ -20,7 +20,7 @@ layout::Proposal inside(layout::Proposal proposal) {
 
 } // namespace
 
-RowLinesElement::~RowLinesElement() { [layer_ removeFromSuperlayer]; }
+RowLinesElement::~RowLinesElement() { detach(layer_); }
 
 layout::Size RowLinesElement::pick_size(layout::Proposal proposal) { return {proposal.width.value_or(0), proposal.height.value_or(0)}; }
 

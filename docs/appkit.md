@@ -255,7 +255,7 @@ The view of an overlay covers the whole window. It takes each click and each scr
 
 A new overlay takes the focus, and gives it back after it closes. Escape closes a popover or a menu. A dialog needs a button with that `Shortcut`.
 
-TODO: a panel appears and disappears without an animation.
+A popover and a dialog come and go with a short motion. A menu opens at once and fades out, as in macOS.
 
 ## Accessibility
 
@@ -293,7 +293,22 @@ A new motion can thus start before the old one ends, and no update runs during t
 `Placer` knows the old and the new frame of each layer, so it starts the motion. An element without a layer needs none.
 
 A `Text`, a native view, and a material move, but they do not change their size step by step. A `Path` changes its shape only if the number of its steps is the same.
-An element outside of the modifier goes to its new place at once. An element that is new appears at once.
+An element outside of the modifier goes to its new place at once.
+
+`Transition` is for an element that appears or disappears:
+
+```cpp
+if (*open) {
+    details() | Transition{.scale = 0.95};
+}
+```
+
+Before the reconciler destroys an element, it calls `Applier::will_remove()`. The C++ elements still go away at once, so no callback can write to an old `State`.
+Only their native views stay. `detach()` in each destructor keeps them during such a removal, and the outermost view goes away after its animation.
+That view takes no clicks, loses the focus, and does not exist for VoiceOver. `Placer` leaves it in its place.
+
+Only the outermost element of a change moves. A `Transition` inside a new or a removed container does nothing, and the same is true for the first content of a window.
+A row of a lazy stack has no transition, because a scroll adds and removes the rows.
 
 ## Pointer and keys
 

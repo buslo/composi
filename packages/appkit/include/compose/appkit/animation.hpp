@@ -1,6 +1,7 @@
 #pragma once
 
 #include "compose/composition/chain.hpp"
+#include "compose/layout/geometry.hpp"
 #include "compose/reactive/deps.hpp"
 #include "compose/reactive/state.hpp"
 
@@ -21,7 +22,7 @@ struct AnimationOptions {
 /// Moves everything inside the element to its new look when `value` changes:
 ///   Box({*on ? Align::End : Align::Start, Align::Center}, knob) | Animated{*on};
 /// It animates the place, the Opacity, and the color of a Fill. A Fill, an Image, and a Clip also change their size step by step.
-/// Another change, such as a resize of the window, applies at once. A new element appears at once too.
+/// Another change, such as a resize of the window, applies at once. For an element that appears, use Transition.
 /// The State and the clicks do not wait for the end. With "Reduce motion" in the system settings, nothing moves.
 struct Animated {
     Deps key;
@@ -35,5 +36,20 @@ struct Animated {
     explicit Animated(State<T> const &state, AnimationOptions how = {}) = delete;
 };
 Chain operator|(Chain chain, Animated animated);
+
+/// The look that an element comes from when it appears, and goes to when it disappears:
+///   if (*open) {
+///       details() | Transition{.scale = 0.95};
+///   }
+/// It must be the outermost modifier. The element must appear or disappear alone, and not together with the elements around it.
+/// An element that disappears takes no space, no click, and no key at once. Only its picture stays until the end.
+/// It does nothing for a row of a LazyColumn or of a LazyRow, because a scroll adds and removes these too.
+struct Transition {
+    double opacity = 0;
+    double scale = 1;           // around the center
+    layout::Point offset = {}; // to the right and down
+    AnimationOptions animation = {};
+};
+Chain operator|(Chain chain, Transition transition);
 
 } // namespace compose::appkit

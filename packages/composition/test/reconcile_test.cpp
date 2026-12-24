@@ -1,14 +1,21 @@
 #include "compose/composition/component.hpp"
+#include "compose/composition/composition.hpp"
 #include "compose/composition/instance.hpp"
 #include "compose/composition/node.hpp"
 #include "compose/composition/reconcile.hpp"
 
+#include "compose/reactive/drain.hpp"
+#include "compose/reactive/state.hpp"
+
 #include "support/recording_applier.hpp"
+#include "support/widgets.hpp"
 
 #include <gtest/gtest.h>
 
 #include <cstddef>
 #include <memory>
+#include <string>
+#include <utility>
 #include <vector>
 
 using compose::Instance;
@@ -128,4 +135,33 @@ TEST(Reconcile, GroupingNodeHasNoPlatformOp) {
     reconcile({}, root, ap);
     EXPECT_EQ(ap.count('d'), 0); // nothing to destroy (null handle)
     EXPECT_TRUE(root.children.empty());
+}
+
+// A platform can keep a removed object on the screen, so it must know the outermost ones before their children go away.
+TEST(Reconcile, AnnouncesTheOutermostObjectsOfARemoval) {
+    struct Announcing : RecordingApplier {
+        void will_remove(PlatformHandle handle) override { ops.push_back({'w', handle, nullptr}); }
+    } ap;
+    compose::State<bool> shown{true};
+    auto const box = [](compose::NodeBuilder content) { return compose::test_support::Box(std::move(content)); };
+    compose::Composition comp([&] {
+        if (*shown) {
+            compose::Component const pair([&] {
+                box([&] { box({}); });
+                box({});
+            });
+            pair();
+        }
+    },
+                              ap);
+    comp.mount();
+    ap.clear();
+    shown = false;
+    compose::drain();
+    std::string kinds;
+    for (auto const &op : ap.ops) {
+        kinds += op.kind;
+    }
+    EXPECT_EQ(kinds, "wddwd");
+    EXPECT_EQ(ap.ops[0].handle, ap.ops[2].handle);
 }

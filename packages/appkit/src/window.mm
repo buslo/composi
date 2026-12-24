@@ -8,6 +8,7 @@
 #include "hover.hpp"
 #include "presentation.hpp"
 #include "scroll.hpp"
+#include "transition.hpp"
 #include "visual.hpp"
 
 #include "compose/composition/component.hpp"
@@ -321,9 +322,22 @@ public:
             overlay->view().frame = view.bounds;
             overlay->view().layer.zPosition = depth++;
         }
+        NSArray<NSView *> *old = view.subviews;
+        for (NSUInteger i = 0; i < old.count; ++i) {
+            if (is_leaving(old[i])) {
+                [views insertObject:old[i] atIndex:std::min(i, views.count)];
+            }
+        }
         // AppKit finds the view for a click by this order, and not by zPosition.
         if (view != nil && ![view.subviews isEqualToArray:views]) {
             view.subviews = views;
+        }
+    }
+
+    /// Starts the way in of each new element. All views must be in the window.
+    void animate_in() const {
+        for (TransitioningElement *element : inserted_) {
+            element->animate_in_once();
         }
     }
 
@@ -365,6 +379,9 @@ private:
                 place_all(*child, {at.x - rect.origin.x, at.y - rect.origin.y}, content != nil ? content.layer : layer, content, {}, animation);
             }
             visual->placed();
+            if (auto *transitioning = view != nil ? dynamic_cast<TransitioningElement *>(child) : nullptr; transitioning != nullptr && transitioning->is_inserted) {
+                inserted_.push_back(transitioning);
+            }
             if (old) {
                 old->animate(*visual, *animation);
             }
@@ -372,6 +389,7 @@ private:
     }
 
     double scale_;
+    mutable std::vector<TransitioningElement *> inserted_;
 };
 
 void notify_appearance(Element &element) {
@@ -453,7 +471,9 @@ void WindowElement::update_layout() {
     for (OverlayElement *overlay : overlays) {
         overlay->update_layout({size.width, size.height});
         placer.place_all(*overlay, {}, overlay->view().layer, overlay->view());
+        overlay->animate_in_once();
     }
+    placer.animate_in();
     [window_ placeButtons];
 }
 

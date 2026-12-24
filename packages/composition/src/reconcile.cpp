@@ -160,6 +160,20 @@ void destroy_instance(Instance &instance, Applier &applier) {
     }
 }
 
+/// The same for an instance that goes away while its parent stays. It announces each outermost platform object first.
+void remove_instance(Instance &instance, Applier &applier) {
+    if (instance.handle != nullptr) {
+        applier.will_remove(instance.handle);
+        destroy_instance(instance, applier);
+        return;
+    }
+    for (InstancePtr const &child : instance.children) {
+        remove_instance(*child, applier);
+    }
+    instance.sinks.clear();
+    instance.scope.reset();
+}
+
 /// Adds the platform objects directly below `instance`, in declaration order. A grouping node has none, so its children count.
 void collect_handles(Instance const &instance, std::vector<PlatformHandle> &handles) {
     for (InstancePtr const &child : instance.children) {
@@ -226,7 +240,7 @@ void reconcile(NodeList const &next, Instance &parent, Applier &applier, Platfor
     // Before the new children start, so that an old effect releases its resource first.
     for (InstancePtr const &unmatched : old.rest()) {
         if (unmatched) {
-            destroy_instance(*unmatched, applier);
+            remove_instance(*unmatched, applier);
         }
     }
 

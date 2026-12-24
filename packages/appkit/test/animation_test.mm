@@ -141,4 +141,157 @@ TEST_F(AnimatedTest, AToggleMovesItsKnob) {
     EXPECT_EQ(distance(knob, @"position.x"), 2 - 18);
 }
 
+namespace {
+
+class TransitionTest : public AnimatedTest {
+protected:
+    /// Motion needs a visible window. This one is transparent and ignores the pointer.
+    static void show(Fixture &f) {
+        f.window().alphaValue = 0;
+        f.window().ignoresMouseEvents = YES;
+        [f.window() orderFrontRegardless];
+        f.app.update();
+    }
+
+    static void wait(double seconds) { [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:seconds]]; }
+};
+
+constexpr Transition kShort{.scale = 0.5, .animation = {.duration = 0.05}};
+
+} // namespace
+
+TEST_F(TransitionTest, AnElementComesAndGoesStepByStep) {
+    State shown{false};
+    Fixture f([=] {
+        Column([=] {
+            if (*shown) {
+                Fill(Rectangle{}, kRed) | Frame{20, 20} | Transition{kShort};
+            }
+            Fill(Rectangle{}, kGreen) | Frame{20, 20};
+        }) | kWindow;
+    });
+    show(f);
+    shown = true;
+    f.app.update();
+    NSView *view = f.root().subviews.firstObject;
+    ASSERT_NE(view, nil);
+    EXPECT_EQ(animations(view.layer, @"opacity").size(), 1u);
+    EXPECT_EQ(distance(view.layer, @"opacity"), 0);
+    NSRect const frame = view.frame;
+
+    shown = false;
+    f.app.update();
+    ASSERT_EQ(view.superview, f.root()); // it stays for its way out
+    EXPECT_EQ(view.layer.sublayers.count, 1u);
+    EXPECT_TRUE(NSEqualRects(view.frame, frame));
+    f.app.update(); // another update leaves it there
+    EXPECT_EQ(view.superview, f.root());
+    wait(0.15);
+    EXPECT_EQ(view.superview, nil);
+}
+
+TEST_F(TransitionTest, ALeavingElementTakesNoClickAndNoFocus) {
+    State shown{true};
+    State text{"a"};
+    int clicks = 0;
+    int behind = 0;
+    Fixture f([=, &clicks, &behind] {
+        Box([=, &clicks, &behind] {
+            Spacer() | Frame{200, 100} | OnClick{[&behind] { ++behind; }};
+            if (*shown) {
+                Column([=, &clicks] {
+                    Button("a", [&clicks] { ++clicks; });
+                    TextField(text);
+                }) | Transition{kShort};
+            }
+        });
+    });
+    show(f);
+    NSView *target = button(f.root(), 1);
+    NSRect const place = [f.root() convertRect:target.bounds fromView:target];
+    [f.window() makeFirstResponder:find<NSTextField>(f.root())];
+    shown = false;
+    f.app.update();
+    ASSERT_NE(target.window, nil);
+    EXPECT_EQ(f.window().firstResponder, f.window());
+    click(f.root(), NSMakePoint(NSMidX(place), NSMidY(place)));
+    EXPECT_EQ(clicks, 0);
+    EXPECT_EQ(behind, 1);
+    EXPECT_EQ(f.root().accessibilityChildren.count, 1u);
+}
+
+TEST_F(TransitionTest, OnlyTheOutermostElementMoves) {
+    State shown{false};
+    Fixture f([=] {
+        Fill(Rectangle{}, kRed) | Transition{kShort}; // it comes with the window
+        if (*shown) {
+            Column([] { Fill(Rectangle{}, kRed) | Transition{kShort}; });
+        }
+    });
+    show(f);
+    EXPECT_EQ(f.root().subviews[0].layer.animationKeys.count, 0u);
+    shown = true;
+    f.app.update();
+    ASSERT_EQ(f.root().subviews.count, 2u);
+    EXPECT_EQ(f.root().subviews[1].layer.animationKeys.count, 0u);
+    shown = false;
+    f.app.update();
+    EXPECT_EQ(f.root().subviews.count, 1u);
+}
+
+TEST_F(TransitionTest, TwoElementsLeaveTogether) {
+    State shown{true};
+    Fixture f([=] {
+        if (*shown) {
+            Text("a") | Transition{kShort};
+            Text("b") | Transition{kShort};
+        }
+    });
+    show(f);
+    shown = false;
+    f.app.update();
+    EXPECT_EQ(f.root().subviews.count, 2u);
+    wait(0.15);
+    EXPECT_EQ(f.root().subviews.count, 0u);
+}
+
+TEST_F(TransitionTest, ADialogFreesTheWindowAtOnceAndFadesOut) {
+    State open{false};
+    int clicks = 0;
+    Fixture f([=, &clicks] { Button("a", [&clicks] { ++clicks; }) | Sheet{open, [] { Text("b"); }}; });
+    show(f);
+    open = true;
+    f.app.update();
+    NSView *overlay = f.root().subviews.lastObject;
+    EXPECT_EQ(animations(overlay.layer, @"opacity").size(), 1u);
+    EXPECT_EQ(animations(overlay.subviews[0].layer, @"transform").size(), 1u);
+    open = false;
+    f.app.update();
+    EXPECT_EQ(f.root().subviews.lastObject, overlay);
+    click(f.root(), button(f.root()));
+    EXPECT_EQ(clicks, 1);
+    open = true; // again, before the old one is gone
+    f.app.update();
+    EXPECT_EQ(f.root().subviews.count, 3u);
+    wait(0.25);
+    EXPECT_EQ(f.root().subviews.count, 2u);
+    EXPECT_EQ(overlay.superview, nil);
+}
+
+TEST_F(TransitionTest, TheWindowCanCloseDuringIt) {
+    State shown{true};
+    State open{true};
+    Fixture f([=] {
+        if (*shown) {
+            Button("a", [] {}) | Popover{open, [] { Text("b"); }} | Transition{kShort};
+        }
+    });
+    show(f);
+    shown = false;
+    f.app.update();
+    EXPECT_EQ(f.root().subviews.count, 1u); // the popover of a removed element goes away at once
+    [f.window() close];
+    wait(0.1);
+}
+
 } // namespace compose::appkit

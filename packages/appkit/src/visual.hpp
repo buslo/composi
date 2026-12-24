@@ -7,6 +7,21 @@
 
 namespace compose::appkit {
 
+/// True while the reconciler removes an element with a way out. See transition.hpp.
+inline bool keeps_views = false;
+
+/// Removes the view or the layer of an element that goes away. Call it in the destructor.
+inline void detach(NSView *view) {
+    if (!keeps_views) {
+        [view removeFromSuperview];
+    }
+}
+inline void detach(CALayer *layer) {
+    if (!keeps_views) {
+        [layer removeFromSuperlayer];
+    }
+}
+
 /// The part of an element that the user sees: a layer, or a view if the element has an event.
 /// An element without this class, such as a Row, exists only for the layout.
 class Visual {

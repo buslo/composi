@@ -152,7 +152,7 @@ NSString *native_string(std::string const &text) {
 }
 
 TextElement::TextElement() : layer_([ComposeTextLayer layer]) { layer_.needsDisplayOnBoundsChange = YES; }
-TextElement::~TextElement() { [layer_ removeFromSuperlayer]; }
+TextElement::~TextElement() { detach(layer_); }
 
 CALayer *TextElement::layer() const { return layer_; }
 void TextElement::appearance_changed() { [layer_ setNeedsDisplay]; }

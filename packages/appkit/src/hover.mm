@@ -43,7 +43,7 @@ HoverElement::HoverElement() : view_([[ComposeHoverView alloc] initWithFrame:NSZ
 
 HoverElement::~HoverElement() {
     std::erase(elements(), this);
-    [view_ removeFromSuperview];
+    detach(view_);
 }
 
 NSView *HoverElement::view() const { return view_; }

@@ -6,6 +6,7 @@
 
 #import <AppKit/AppKit.h>
 
+#include <unordered_set>
 #include <vector>
 
 namespace compose::appkit {
@@ -43,6 +44,15 @@ private:
     class WindowTree : public layout::Tree {
     public:
         PlatformHandle create(Node const &node, PlatformHandle parent) override;
+        void will_remove(PlatformHandle handle) override;
+        void destroy(PlatformHandle handle) override;
+
+        /// Call it after each drain.
+        void clear_new() { new_.clear(); }
+
+    private:
+        std::unordered_set<PlatformHandle> new_; // the elements of this drain
+        PlatformHandle leaving_ = nullptr;       // from will_remove() to its destroy()
     };
 
     WindowTree tree_;

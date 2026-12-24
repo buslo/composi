@@ -163,7 +163,7 @@ TextFieldElement::TextFieldElement(bool secure) : view_([secure ? [ComposeSecure
 
 TextFieldElement::~TextFieldElement() {
     delegate_.element = nullptr;
-    [view_ removeFromSuperview];
+    detach(view_);
 }
 
 void TextFieldElement::set_style(std::string const &placeholder, TextStyle const &style, bool align_right) {
@@ -231,7 +231,7 @@ TextEditorElement::TextEditorElement() : scroll_([[NSScrollView alloc] initWithF
 
 TextEditorElement::~TextEditorElement() {
     view_.element = nullptr;
-    [scroll_ removeFromSuperview];
+    detach(scroll_);
 }
 
 void TextEditorElement::set_style(std::string const &placeholder, TextStyle const &style) {

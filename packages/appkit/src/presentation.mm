@@ -32,8 +32,12 @@
     return NO;
 }
 
+- (NSView *)hitTest:(NSPoint)point {
+    return compose::appkit::is_leaving(self) ? nil : [super hitTest:point];
+}
+
 - (BOOL)acceptsFirstResponder {
-    return YES;
+    return _element != nullptr;
 }
 
 /// Tab goes only to the content.
@@ -134,7 +138,30 @@ OverlayElement::~OverlayElement() {
     std::erase(elements(), this);
     lost_focus().push_back({old_focus_});
     view_.element = nullptr;
-    [view_ removeFromSuperview];
+    if (!is_leaving_) {
+        [view_ removeFromSuperview]; // also if the overlay around it has a way out
+    }
+}
+
+/// The dark background only fades, and the panel in front of it also changes its size a little.
+/// A menu opens at once, as in macOS.
+void OverlayElement::animate_in_once() {
+    if (!std::exchange(is_inserted, false) || is_menu() || !can_animate(view_)) {
+        return;
+    }
+    AnimationOptions const options{.duration = 0.15, .curve = Curve::EaseOut};
+    animate_in(view_, {.animation = options});
+    if (NSView *panel = view_.subviews.firstObject) {
+        animate_in(panel, {.opacity = 1, .scale = 0.95, .animation = options});
+    }
+}
+
+double OverlayElement::start_exit() {
+    is_leaving_ = true;
+    view_.layer.zPosition = 1e6; // the content behind it can get more layers during the way out
+    Transition const fade{.animation = {.duration = 0.12, .curve = Curve::EaseOut}};
+    animate_out(view_, fade);
+    return fade.animation.duration;
 }
 
 NSView *OverlayElement::view() const { return view_; }

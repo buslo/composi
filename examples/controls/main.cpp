@@ -232,7 +232,7 @@ Component const settings([](State<bool> locked) {
                     .buttons = {{"Delete", [=] { loading = false; }, AlertRole::Destructive}, {"Cancel", {}, AlertRole::Cancel}},
                 };
                 if (*loading) {
-                    Spinner();
+                    Spinner() | Transition{.scale = 0.5};
                 }
             });
         }) | ContextMenu{[=] {
