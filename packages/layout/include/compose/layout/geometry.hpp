@@ -37,6 +37,9 @@ struct Proposal {
     bool operator==(Proposal const &) const = default;
 };
 
+enum class Axis { Horizontal,
+                  Vertical };
+
 enum class Align { Start,
                    Center,
                    End };

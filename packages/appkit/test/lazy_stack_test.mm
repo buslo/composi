@@ -1,4 +1,4 @@
-// The rows that a LazyColumn creates, and the scroll position while the heights and the rows change.
+// The items that a LazyColumn and a LazyRow create, and the scroll position while the heights and the rows change.
 #include "fixture.hpp"
 
 #include "compose/appkit/widgets.hpp"
@@ -15,6 +15,7 @@
 #include <map>
 #include <numeric>
 #include <set>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -288,6 +289,106 @@ TEST(LazyColumn, AChangeOfTheRowsKeepsTheFocus) {
     f.app.update();
     EXPECT_EQ(inputs.alive[1], 0);
     EXPECT_TRUE(covers(f));
+}
+
+TEST(LazyRow, CreatesOnlyTheItemsNearTheVisiblePart) {
+    Fixture f([] {
+        Scroll({.axis = Axis::Horizontal}, [] {
+            LazyRow(10'000, [](std::size_t i) { return i; }, [](std::size_t i) { Fill(Rectangle{}, {}) | Frame{mixed(i), 40}; }, {.spacing = 5});
+        });
+    });
+    NSScrollView *scroll = scroll_view(f);
+    EXPECT_EQ(scroll.frame.size.height, 40); // as high as its content, in the middle of the window
+    EXPECT_EQ(scroll.frame.origin.y, 30);
+    EXPECT_EQ(scroll.documentView.frame.size.height, 40);
+    EXPECT_GT(scroll.documentView.frame.size.width, 500'000);
+    for (double const x : {0.0, 300'000.0, 250.0}) {
+        [scroll.contentView scrollToPoint:NSMakePoint(x, 0)];
+        f.app.update();
+        EXPECT_LE(rows(f).count, 45u);
+        double left = INFINITY;
+        double right = 0;
+        for (CALayer *layer in rows(f)) {
+            left = std::min(left, CGRectGetMinX(layer.frame));
+            right = std::max(right, CGRectGetMaxX(layer.frame));
+        }
+        NSRect const visible = scroll.contentView.bounds;
+        EXPECT_LE(left, NSMinX(visible) + 5) << x;
+        EXPECT_GE(right, NSMaxX(visible)) << x;
+    }
+}
+
+TEST(LazyRow, AScrollBackMovesTheItemsByTheSameDistance) {
+    Fixture f([] {
+        Scroll({.axis = Axis::Horizontal, .start = Align::End}, [] {
+            LazyRow(1'000, [](std::size_t i) { return i; }, [](std::size_t i) { Fill(Rectangle{}, {}) | Frame{i == 950 ? 33 : mixed(i), 40}; });
+        });
+    });
+    NSScrollView *scroll = scroll_view(f);
+    EXPECT_EQ(NSMaxX(scroll.contentView.bounds), scroll.documentView.frame.size.width); // it starts at the right end
+    double previous = NAN;
+    int seen = 0;
+    for (int i = 0; i < 400; ++i) {
+        [scroll.contentView scrollToPoint:NSMakePoint(scroll.contentView.bounds.origin.x - 10, 0)];
+        f.app.update();
+        double place = NAN;
+        for (CALayer *layer in rows(f)) {
+            if (layer.frame.size.width == 33) {
+                place = layer.frame.origin.x - scroll.contentView.bounds.origin.x;
+            }
+        }
+        if (!std::isnan(place) && !std::isnan(previous)) {
+            ASSERT_NEAR(place, previous + 10, 1) << i;
+            ++seen;
+        }
+        previous = place;
+    }
+    EXPECT_GT(seen, 20);
+}
+
+TEST(LazyRow, AColumnOffersZeroFirstAndTheEstimateIsStillGood) {
+    // An image that keeps its proportions has no width at a height of zero.
+    Fixture f([] {
+        Column([] {
+            Text("title");
+            Scroll({.axis = Axis::Horizontal}, [] {
+                LazyRow(1'000, [](std::size_t i) { return i; }, [](std::size_t) { Fill(Circle{}, {}) | Frame{.max_height = 40}; });
+            });
+        });
+    });
+    NSScrollView *scroll = scroll_view(f);
+    EXPECT_EQ(scroll.documentView.frame.size.width, 40'000);
+    EXPECT_LE(rows(f).count, 20u);
+}
+
+TEST(LazyRow, ColumnsOfTheirOwnInARow) {
+    Fixture f([] {
+        Scroll({.axis = Axis::Horizontal}, [] {
+            LazyRow(100, [](std::size_t i) { return i; }, [](std::size_t) {
+                Scroll([] {
+                    LazyColumn(1'000, [](std::size_t i) { return i; }, [](std::size_t) { Fill(Rectangle{}, {}) | Frame{.height = 30}; });
+                }) | Frame{.width = 80};
+            });
+        });
+    });
+    NSView *document = scroll_view(f).documentView;
+    EXPECT_EQ(document.frame.size.width, 8'000);
+    EXPECT_LE(document.subviews.count, 10u);
+    for (NSScrollView *inner in document.subviews) {
+        EXPECT_EQ(inner.frame.size.height, 100);
+        EXPECT_EQ(inner.documentView.frame.size.height, 30'000);
+        EXPECT_GE(inner.documentView.layer.sublayers.count, 4u);
+        EXPECT_LE(inner.documentView.layer.sublayers.count, 20u);
+    }
+}
+
+TEST(LazyColumn, NeedsAScrollInItsDirection) {
+    auto const key = [](std::size_t i) { return i; };
+    auto const item = [](std::size_t) { Fill(Rectangle{}, {}) | Frame{30, 30}; };
+    EXPECT_THROW(Fixture([=] { LazyColumn(10, key, item); }), std::logic_error);
+    EXPECT_THROW(Fixture([=] { Scroll([=] { LazyRow(10, key, item); }); }), std::logic_error);
+    EXPECT_THROW(Fixture([=] { Scroll({.axis = Axis::Horizontal}, [=] { LazyColumn(10, key, item); }); }), std::logic_error);
+    EXPECT_NO_THROW(Fixture([=] { Scroll([=] { Column([=] { LazyColumn(10, key, item); }) | Padding{8}; }); }));
 }
 
 TEST(LazyColumn, AScrollInAnAppCreatesTheRowsWithoutAnUpdateCall) {

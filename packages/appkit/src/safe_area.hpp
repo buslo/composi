@@ -22,6 +22,7 @@ public:
     virtual ~SafeArea() = default;
     Insets insets;
     virtual NSView *scroll_view() const = 0;
+    virtual bool accepts_insets() const { return true; }
 };
 
 /// The element of SafeAreaInset. The first child is the Scroll or another SafeAreaInset. The second one is the bar, if there is one.

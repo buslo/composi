@@ -94,6 +94,45 @@ TEST(Scroll, AWheelEventOnAButtonMovesTheContent) {
     EXPECT_GT(offset(f), 0);
 }
 
+TEST(Scroll, AWheelEventGoesToTheScrollOfItsDirection) {
+    auto const row = [] {
+        Scroll({.axis = Axis::Horizontal}, [] { Fill(Rectangle{}, {}) | Frame{1000, 50}; });
+    };
+    auto const column = [] {
+        Scroll([] { Fill(Rectangle{}, {}) | Frame{50, 1000}; }) | Frame{100, 100};
+    };
+    // A scroll takes some events only after a delay, so the test looks at the position a little later.
+    auto const wheel = [](NSScrollView *view, int x, int y) {
+        CGEventRef event = CGEventCreateScrollWheelEvent(nullptr, kCGScrollEventUnitPixel, 2, -y, -x);
+        [view scrollWheel:[NSEvent eventWithCGEvent:event]];
+        CFRelease(event);
+        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.02, false);
+    };
+    for (bool const row_inside : {true, false}) {
+        Fixture f([=] {
+            Scroll({.axis = row_inside ? Axis::Vertical : Axis::Horizontal}, [=] {
+                if (row_inside) {
+                    row();
+                    Fill(Rectangle{}, {}) | Frame{.height = 1000};
+                } else {
+                    column();
+                    Fill(Rectangle{}, {}) | Frame{1000, 50};
+                }
+            });
+        });
+        NSScrollView *outer = scroll_view(f);
+        NSScrollView *inner = static_cast<NSScrollView *>(outer.documentView.subviews[0]);
+        NSPoint const down = NSMakePoint(0, 30);
+        NSPoint const right = NSMakePoint(30, 0);
+        wheel(inner, 0, 30);
+        EXPECT_TRUE(NSEqualPoints((row_inside ? outer : inner).contentView.bounds.origin, down)) << row_inside;
+        EXPECT_TRUE(NSEqualPoints((row_inside ? inner : outer).contentView.bounds.origin, NSZeroPoint)) << row_inside;
+        wheel(inner, 30, 0);
+        EXPECT_TRUE(NSEqualPoints((row_inside ? outer : inner).contentView.bounds.origin, down)) << row_inside;
+        EXPECT_TRUE(NSEqualPoints((row_inside ? inner : outer).contentView.bounds.origin, right)) << row_inside;
+    }
+}
+
 TEST(Scroll, AClickGoesToTheVisibleElement) {
     int clicked = -1;
     Fixture f([&clicked] {
@@ -182,8 +221,9 @@ TEST(SafeAreaInset, TheBarBlocksTheListBehindIt) {
     EXPECT_EQ(clicked, 0);
 }
 
-TEST(SafeAreaInset, NeedsAScroll) {
+TEST(SafeAreaInset, NeedsAVerticalScroll) {
     EXPECT_THROW(Fixture([] { Text("a") | SafeAreaInset{Edge::Top, 10}; }), std::logic_error);
+    EXPECT_THROW(Fixture([] { Scroll({.axis = Axis::Horizontal}, [] {}) | SafeAreaInset{Edge::Top, 10}; }), std::logic_error);
 }
 
 TEST(Animation, ANewTextAndANewSizeAppearAtOnce) {

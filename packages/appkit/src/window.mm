@@ -9,6 +9,7 @@
 
 #include "compose/composition/component.hpp"
 #include "compose/layout/element.hpp"
+#include "compose/layout/lazy_stack.hpp"
 #include "compose/layout/node.hpp"
 
 #include <algorithm>
@@ -17,6 +18,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <stdexcept>
 #include <utility>
 #include <vector>
 
@@ -112,7 +114,7 @@
     compose::appkit::App const *app = compose::appkit::App::current();
     if (app != nullptr && !app->is_updating()) {
         compose::appkit::FocusElement::report_all();
-        compose::appkit::ScrollElement::request_rows(); // a LazyColumn keeps the row with the focus
+        compose::appkit::ScrollElement::request_items(); // a lazy stack keeps the item with the focus
     }
     return accepted;
 }
@@ -176,7 +178,7 @@
 - (void)scrolled:(NSNotification *)notification {
     compose::appkit::App const *app = compose::appkit::App::current();
     if (static_cast<NSView *>(notification.object).window == self.window && app != nullptr && !app->is_updating()) {
-        compose::appkit::ScrollElement::request_rows(); // this writes a State, so an update follows
+        compose::appkit::ScrollElement::request_items(); // this writes a State, so an update follows
         [self reportHover];
     }
 }
@@ -256,6 +258,9 @@ private:
             Point const at{origin.x + frame.origin.x, origin.y + frame.origin.y};
             auto *visual = dynamic_cast<Visual *>(child);
             if (visual == nullptr) {
+                if (auto const *stack = dynamic_cast<layout::LazyStackElement const *>(child); stack != nullptr && !stack->is_connected()) {
+                    throw std::logic_error("compose: a LazyColumn needs a vertical Scroll around it, and a LazyRow needs a horizontal one");
+                }
                 place(*child, at, parent, views, depth);
                 continue;
             }

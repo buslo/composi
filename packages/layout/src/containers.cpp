@@ -33,9 +33,6 @@ void BoxElement::place_children(Proposal proposal, Size size) {
 
 namespace {
 
-enum class Axis { Horizontal,
-                  Vertical };
-
 /// The code of a stack works along its direction (`main`) and across it (`cross`), for both axes.
 class StackElement : public Element {
 public:

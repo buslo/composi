@@ -19,8 +19,8 @@ namespace {
 
 App *g_current = nullptr;
 
-/// The new rows of a LazyColumn can be smaller than the estimate, and then more rows are visible. Two passes are usual.
-constexpr int kMaxRowPasses = 10;
+/// The new items of a lazy stack can be smaller than the estimate, and then more items are visible. Two passes are usual.
+constexpr int kMaxItemPasses = 10;
 
 /// Ends run() instead of the process, so that each effect gets its cleanup.
 void stop_loop() {
@@ -31,7 +31,7 @@ void stop_loop() {
 
 /// Updates the app that is alive when the main queue runs the block.
 void schedule_update() {
-    if (NSThread.isMainThread && App::current() != nullptr && App::current()->is_requesting_rows()) {
+    if (NSThread.isMainThread && App::current() != nullptr && App::current()->is_requesting_items()) {
         return; // another thread can call this too, and its update must not get lost
     }
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -105,10 +105,10 @@ void App::update_layout() {
     }
 }
 
-bool App::request_rows() {
-    requesting_rows_ = true;
-    bool const requested = ScrollElement::request_rows();
-    requesting_rows_ = false;
+bool App::request_items() {
+    requesting_items_ = true;
+    bool const requested = ScrollElement::request_items();
+    requesting_items_ = false;
     return requested;
 }
 
@@ -120,7 +120,7 @@ void App::update() {
     [CATransaction begin];
     CATransaction.disableActions = YES; // without this, each layer fades or moves to its new values in 0.25 seconds
     update_layout();
-    for (int pass = 0; pass < kMaxRowPasses && request_rows(); ++pass) {
+    for (int pass = 0; pass < kMaxItemPasses && request_items(); ++pass) {
         update_layout();
     }
     auto const all = windows();
@@ -131,7 +131,7 @@ void App::update() {
     }
     FocusElement::apply_all();
     FocusElement::report_all();
-    ScrollElement::request_rows(); // the focus can be in another row now, and then one more update follows
+    ScrollElement::request_items(); // the focus can be in another item now, and then one more update follows
     for (WindowElement *window : all) {
         window->report_hover(); // an element can move to the pointer or away from it
     }

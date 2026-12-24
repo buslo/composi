@@ -30,8 +30,8 @@ namespace compose::appkit {
 
 SafeArea &SafeAreaInsetElement::inner() const {
     auto *area = dynamic_cast<SafeArea *>(children()[0]);
-    if (area == nullptr) {
-        throw std::logic_error("SafeAreaInset must come directly after a Scroll, or after another SafeAreaInset");
+    if (area == nullptr || !area->accepts_insets()) {
+        throw std::logic_error("SafeAreaInset must come directly after a vertical Scroll, or after another SafeAreaInset");
     }
     return *area;
 }

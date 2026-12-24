@@ -123,10 +123,15 @@ A material follows the light or dark appearance of the system. A theme with fixe
 ## Scroll
 
 A `Scroll` offers its content the width of the visible part and no height, so the content picks its ideal height.
+With `Axis::Horizontal`, it offers a height and no width. Such a scroll is only as high as its content, so it fits into a list.
 AppKit does the rest: the wheel, the momentum, and the scroll bar. A scroll changes no `State` and runs no layout.
-All the content has layers, also the part that is not visible. A long list thus needs a `LazyColumn`.
+All the content has layers, also the part that is not visible. A long list thus needs a `LazyColumn` or a `LazyRow`.
+
+AppKit drops a sideways scroll over a vertical `NSScrollView`, and the other way round. `ComposeScrollView` gives it to the scroll around it.
+The start of a gesture decides which one gets it.
 
 A `LazyColumn` creates only the rows near the visible part, with one more screen on each side. A `State` in it holds that range of rows.
+A `LazyRow` does the same from left to right, with the same element.
 After each layout, `App::update()` asks each `Scroll` for the rows that it needs, and drains again if the range changed.
 A scroll asks too, but the answer changes only after about a half screen, so most scrolls run no layout.
 

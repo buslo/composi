@@ -3,7 +3,7 @@
 #include "compose/appkit/shape.hpp"      // IWYU pragma: export
 #include "compose/appkit/style.hpp"      // IWYU pragma: export
 #include "compose/layout/containers.hpp" // IWYU pragma: export
-#include "compose/layout/lazy_column.hpp" // IWYU pragma: export
+#include "compose/layout/lazy_stack.hpp" // IWYU pragma: export
 #include "compose/layout/modifiers.hpp"  // IWYU pragma: export
 
 #include "compose/composition/chain.hpp"
@@ -95,13 +95,17 @@ struct TextEditorOptions {
 Chain TextEditor(State<std::string> text, TextEditorOptions options = {});
 
 struct ScrollOptions {
+    /// Horizontal puts the children side by side, as in a Row. The scroll is then as high as its content,
+    /// and a scroll in the other direction goes to the Scroll around it.
+    Axis axis = Axis::Vertical;
+
     /// The end that is visible first. With Align::End, the scroll also stays at the end when the content grows,
     /// but only while the user is there. Use it for a chat or a log.
     Align start = Align::Start;
 };
 
 /// Scrolls its content up and down: `Scroll([=] { ... })`. The children go below each other, as in a Column.
-/// It takes all the space that the parent offers. It creates all its content, so use a LazyColumn in it for a long list.
+/// It takes all the space that the parent offers. It creates all its content, so use a LazyColumn or a LazyRow in it for a long list.
 Chain Scroll(NodeBuilder content);
 Chain Scroll(ScrollOptions options, NodeBuilder content);
 
@@ -112,7 +116,7 @@ enum class Edge { Top,
 ///   Scroll([=] { ... }) | SafeAreaInset{Edge::Bottom, [=] { composer(); }}
 /// The content gets the width of the scroll and picks its height. It has no background, and it blocks the clicks on the list behind it.
 /// A second one on the same edge goes outside the first one. A number gives empty space: `SafeAreaInset{Edge::Top, 16}`.
-/// It must come directly after a Scroll, or after another SafeAreaInset. The layout of another element gives a std::logic_error.
+/// It must come directly after a vertical Scroll, or after another SafeAreaInset. The layout of another element gives a std::logic_error.
 struct SafeAreaInset {
     Edge edge;
     double length = 0;

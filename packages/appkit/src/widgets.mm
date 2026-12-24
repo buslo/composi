@@ -117,7 +117,8 @@ struct DragBoxNode : WrapperNode {
 struct ScrollNode : WrapperNode {
     ScrollOptions options;
     ScrollNode(NodePtr node, ScrollOptions o) : WrapperNode(std::move(node)), options(o) {}
-    std::unique_ptr<Element> make_element() const override { return std::make_unique<ScrollElement>(); }
+    std::unique_ptr<Element> make_element() const override { return std::make_unique<ScrollElement>(options.axis); }
+    std::size_t identity_salt() const override { return static_cast<std::size_t>(options.axis); }
     void update(Element &element) const override { static_cast<ScrollElement &>(element).start = options.start; }
 };
 
@@ -183,8 +184,8 @@ Chain WindowDragBox(WindowDragBoxOptions options, NodeBuilder content) {
 }
 Chain Scroll(NodeBuilder content) { return Scroll({}, std::move(content)); }
 Chain Scroll(ScrollOptions options, NodeBuilder content) {
-    Chain column = Column(std::move(content)) | Frame{.width = kInfinity};
-    return Chain{std::make_shared<ScrollNode>(std::move(column).release(), options)};
+    Chain stack = options.axis == Axis::Vertical ? Column(std::move(content)) | Frame{.width = kInfinity} : Row(std::move(content));
+    return Chain{std::make_shared<ScrollNode>(std::move(stack).release(), options)};
 }
 Chain operator|(Chain chain, SafeAreaInset inset) { return Chain{std::make_shared<SafeAreaInsetNode>(std::move(chain).release(), std::move(inset))}; }
 Chain Image(std::string file, Fit fit) { return Chain{std::make_shared<ImageNode>(std::move(file), fit)}; }

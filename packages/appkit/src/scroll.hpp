@@ -4,7 +4,7 @@
 #include "visual.hpp"
 
 #include "compose/appkit/widgets.hpp"
-#include "compose/layout/lazy_column.hpp"
+#include "compose/layout/lazy_stack.hpp"
 #include "compose/layout/node.hpp"
 
 #include <optional>
@@ -15,7 +15,7 @@ namespace compose::appkit {
 /// The element of Scroll: an NSScrollView, and a document view with the content in it.
 class ScrollElement : public layout::Element, public Visual, public SafeArea {
 public:
-    ScrollElement();
+    explicit ScrollElement(Axis axis);
     ~ScrollElement() override;
 
     Align start = Align::Start;
@@ -24,11 +24,12 @@ public:
     NSView *content_view() const override { return document_; }
     CALayer *layer() const override { return view_.layer; }
     NSView *scroll_view() const override { return view_; }
+    bool accepts_insets() const override { return axis_ == Axis::Vertical; }
     void placed() override;
 
-    /// Asks each LazyColumn for the rows near its visible part. Call it after each layout and each scroll.
+    /// Asks each LazyColumn and each LazyRow for the items near its visible part. Call it after each layout and each scroll.
     /// Returns true if a drain() and a layout must follow.
-    static bool request_rows();
+    static bool request_items();
 
 protected:
     Size pick_size(Proposal proposal) override;
@@ -36,16 +37,24 @@ protected:
 
 private:
     struct Lazy {
-        layout::LazyColumnElement *column;
-        double y; // its place in the document
+        layout::LazyStackElement *stack;
+        double offset; // its place in the document, along the axis
     };
 
     bool is_at_end() const;
-    void find_lazy(layout::Element &element, double y);
+    void find_lazy(layout::Element &element, double offset);
 
-    /// The offset that keeps the first visible row in its place, or nothing if that row is not in a LazyColumn.
+    /// The offset that keeps the first visible item in its place, or nothing if that item is not in a lazy stack.
     std::optional<double> anchor() const;
 
+    /// The part of a value along the axis.
+    double along(NSPoint point) const { return axis_ == Axis::Vertical ? point.y : point.x; }
+    double along(Size size) const { return axis_ == Axis::Vertical ? size.height : size.width; }
+
+    /// The offer to the content: the size across the axis, and the ideal size along it.
+    Proposal space_for_content(Proposal proposal) const;
+
+    Axis axis_;
     NSScrollView *view_;
     NSView *document_;
     Size viewport_;          // the size of the visible part
