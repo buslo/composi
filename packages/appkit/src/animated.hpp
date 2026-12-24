@@ -1,0 +1,43 @@
+#pragma once
+
+#include "visual.hpp"
+
+#include "compose/appkit/animation.hpp"
+#include "compose/layout/node.hpp"
+
+#include <optional>
+
+namespace compose::appkit {
+
+/// The element of Animated. It has no layer: it tells the Placer that the next frames must move.
+class AnimatedElement : public layout::WrapperElement {
+public:
+    void set(Animated const &animated);
+
+    /// The options, if the value changed since the last call.
+    std::optional<AnimationOptions> take();
+
+private:
+    std::optional<Animated> animated_;
+    bool changed_ = false;
+};
+
+/// The look of one Visual before the Placer changes it. animate() then moves its layer from there to the new look.
+/// The layer has its final values at once. Each animation only adds the distance that is left, so a new one can start before the old one ends.
+class OldLook {
+public:
+    explicit OldLook(Visual const &visual);
+    void animate(Visual const &visual, AnimationOptions const &options) const;
+
+private:
+    CALayer *layer_;
+    bool was_visible_; // false for a new element
+    CGRect frame_;
+    double opacity_;
+    double corner_radius_;
+    double border_width_;
+    id path_;
+    NSDictionary<NSString *, id> *colors_; // as the user sees them now
+};
+
+} // namespace compose::appkit

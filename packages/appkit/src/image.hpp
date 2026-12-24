@@ -22,6 +22,7 @@ public:
 
     CALayer *layer() const override { return layer_; }
     NSAccessibilityRole native_role() const override { return NSAccessibilityImageRole; }
+    bool can_resize() const override { return true; }
     void placed() override;
     void appearance_changed() override;
 

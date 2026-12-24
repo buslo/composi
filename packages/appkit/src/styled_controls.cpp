@@ -35,6 +35,7 @@ ToggleStyle const ToggleStyle::Switch{[](ToggleStyleConfiguration const &configu
         Fill(Capsule{}, configuration.is_on ? accent_color() : kLineGray);
         Fill(Circle{}, kWhite, Border{{0, 0, 0, 0.1}}) | Frame{18, 18} | Padding{2, 0};
     }) | Frame{38, 22}
+       | Animated{configuration.is_on, {.duration = 0.15}}
        | fade(configuration.is_pressed, configuration.is_enabled);
 }};
 

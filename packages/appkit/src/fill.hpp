@@ -27,6 +27,7 @@ public:
 
     NSView *view() const override;
     CALayer *layer() const override;
+    bool can_resize() const override { return view_ == nil; }
     void placed() override;
 
 protected:

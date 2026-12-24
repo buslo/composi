@@ -1,0 +1,144 @@
+// The motion between two looks of an element.
+#include "fixture.hpp"
+
+#include "compose/appkit/widgets.hpp"
+
+#include "compose/reactive/state.hpp"
+
+#include <gtest/gtest.h>
+
+#include <string>
+#include <vector>
+
+namespace compose::appkit {
+namespace {
+
+constexpr Color kRed{1, 0, 0};
+constexpr Color kGreen{0, 1, 0};
+
+/// The running animations with one key path.
+std::vector<CABasicAnimation *> animations(CALayer *layer, NSString *key_path) {
+    std::vector<CABasicAnimation *> found;
+    for (NSString *key in layer.animationKeys) {
+        auto *animation = static_cast<CABasicAnimation *>([layer animationForKey:key]);
+        if ([animation.keyPath isEqualToString:key_path]) {
+            found.push_back(animation);
+        }
+    }
+    return found;
+}
+
+/// The distance at the start of the last animation with a key path, or 0 without one.
+double distance(CALayer *layer, NSString *key_path) {
+    auto const found = animations(layer, key_path);
+    return found.empty() ? 0 : [found.back().fromValue doubleValue];
+}
+
+class AnimatedTest : public testing::Test {
+protected:
+    void SetUp() override {
+        if (NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion) {
+            GTEST_SKIP() << "Reduce motion is on";
+        }
+    }
+};
+
+} // namespace
+
+TEST_F(AnimatedTest, MovesFromTheOldPlaceAndSize) {
+    State on{false};
+    Fixture f([=] {
+        Fill(Rectangle{}, kRed) | Frame{*on ? 60.0 : 20.0, 20} | Padding{*on ? 100.0 : 0.0, 0, 0, 0} | Animated{*on, {.duration = 0.5}} | kWindow;
+    });
+    CALayer *layer = f.root().layer.sublayers[0];
+    EXPECT_EQ(layer.animationKeys.count, 0u); // it appears at once
+    on = true;
+    f.app.update();
+    EXPECT_EQ(layer.frame.origin.x, 100); // the layer is at its new place already
+    EXPECT_EQ(distance(layer, @"bounds.size.width"), 20 - 60);
+    EXPECT_EQ(distance(layer, @"position.x"), 10 - 130); // the centers
+    ASSERT_EQ(animations(layer, @"position.x").size(), 1u);
+    EXPECT_EQ(animations(layer, @"position.x")[0].duration, 0.5);
+    EXPECT_EQ(animations(layer, @"position.y").size(), 0u);
+}
+
+TEST_F(AnimatedTest, OnlyItsValueStartsIt) {
+    State on{false};
+    State x{0.0};
+    Fixture f([=] { Fill(Rectangle{}, kRed) | Frame{20, 20} | Padding{*x, 0, 0, 0} | Animated{*on} | kWindow; });
+    CALayer *layer = f.root().layer.sublayers[0];
+    x = 50;
+    f.app.update();
+    EXPECT_EQ(layer.animationKeys.count, 0u);
+    on = true;
+    f.app.update();
+    EXPECT_EQ(layer.animationKeys.count, 0u); // nothing moved
+    x = 60;
+    f.app.update();
+    EXPECT_EQ(layer.animationKeys.count, 0u); // the old change is used up
+}
+
+TEST_F(AnimatedTest, ASecondOneAddsToTheFirst) {
+    State on{false};
+    Fixture f([=] { Fill(Rectangle{}, kRed) | Frame{20, 20} | Padding{*on ? 50.0 : 0.0, 0, 0, 0} | Animated{*on} | kWindow; });
+    CALayer *layer = f.root().layer.sublayers[0];
+    on = true;
+    f.app.update();
+    on = false;
+    f.app.update();
+    auto const both = animations(layer, @"position.x");
+    ASSERT_EQ(both.size(), 2u);
+    EXPECT_TRUE(both[0].additive);
+    EXPECT_EQ([both[0].fromValue doubleValue] + [both[1].fromValue doubleValue], 0); // it turns back from where it is
+}
+
+TEST_F(AnimatedTest, FadesAColorAndAnOpacity) {
+    State on{false};
+    Fixture f([=] { Fill(Capsule{}, *on ? kGreen : kRed) | Opacity{*on ? 0.25 : 1} | Animated{*on}; });
+    CALayer *outer = f.root().subviews[0].layer;
+    on = true;
+    f.app.update();
+    EXPECT_EQ(f.root().subviews[0].alphaValue, 0.25);
+    EXPECT_EQ(distance(outer, @"opacity"), 0.75);
+    auto const color = animations(outer.sublayers[0], @"backgroundColor");
+    ASSERT_EQ(color.size(), 1u);
+    EXPECT_EQ(CGColorGetComponents((__bridge CGColorRef) color[0].fromValue)[0], 1);
+}
+
+TEST_F(AnimatedTest, ATextMovesButDoesNotStretch) {
+    State on{false};
+    Fixture f([=] { Text(*on ? "a long text" : "a") | Padding{*on ? 30.0 : 0.0, 0, 0, 0} | Animated{*on} | kWindow; });
+    CALayer *layer = f.root().layer.sublayers[0];
+    on = true;
+    f.app.update();
+    EXPECT_EQ(distance(layer, @"position.x"), -30);
+    EXPECT_EQ(animations(layer, @"bounds.size.width").size(), 0u);
+}
+
+TEST_F(AnimatedTest, AViewMovesWithItsContentOnlyOnce) {
+    State on{false};
+    Fixture f([=] {
+        Row([=] {
+            Button("a", [] {});
+            Fill(Rectangle{}, kRed) | Frame{10, 10};
+        }) | Padding{*on ? 30.0 : 0.0, 0, 0, 0} |
+            Animated{*on} | kWindow;
+    });
+    NSView *view = button(f.root());
+    on = true;
+    f.app.update();
+    EXPECT_EQ(distance(view.layer, @"position.x"), -30);
+    EXPECT_EQ(view.subviews[0].layer.animationKeys.count, 0u);
+}
+
+TEST_F(AnimatedTest, AToggleMovesItsKnob) {
+    State on{false};
+    Fixture f([=] { Toggle(on) | kWindow; });
+    CALayer *knob = button(f.root()).subviews[0].layer.sublayers[1];
+    on = true;
+    f.app.update();
+    EXPECT_EQ(knob.frame.origin.x, 38 - 2 - 18);
+    EXPECT_EQ(distance(knob, @"position.x"), 2 - 18);
+}
+
+} // namespace compose::appkit

@@ -1,5 +1,4 @@
 // Slider, Stepper, Picker, ProgressView, and Spinner, from our own elements only.
-// TODO: the controls do not animate a change of their value.
 #include "component.hpp"
 #include "drawn_controls.hpp"
 #include "locals.hpp"
@@ -157,10 +156,10 @@ PickerStyle const PickerStyle::Segments{[](PickerStyleConfiguration const &confi
             configuration.choice(i, [=] {
                 Chain label = Text(configuration.labels[i]) | MaxLines{1};
                 (on ? std::move(label) | Foreground{kWhite} : std::move(label)) | Padding{12, 4} | Background{[=] {
-                    if (on) {
-                        Fill(RoundedRectangle{6}, accent_color());
-                    }
-                }};
+                    Color color = accent_color();
+                    color.alpha = on ? color.alpha : 0; // always there, so that it can fade
+                    Fill(RoundedRectangle{6}, color);
+                }} | Animated{on, {.duration = 0.15}};
             });
         }
     }) | Background{[] { Fill(RoundedRectangle{6}, kButtonGray); }};

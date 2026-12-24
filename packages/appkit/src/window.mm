@@ -1,6 +1,7 @@
 #include "window.hpp"
 
 #include "accessibility.hpp"
+#include "animated.hpp"
 #include "app.hpp"
 #include "drag_box.hpp"
 #include "focus.hpp"
@@ -311,10 +312,10 @@ public:
 
     /// `origin` is the place of `element` in `parent`. `view` is the view of that layer, or nil for a plain layer.
     /// `front` goes in front of the children. Only the root has it.
-    void place_all(Element const &element, Point origin, CALayer *parent, NSView *view, std::vector<OverlayElement *> const &front = {}) const {
+    void place_all(Element const &element, Point origin, CALayer *parent, NSView *view, std::vector<OverlayElement *> const &front = {}, std::optional<AnimationOptions> const &animation = {}) const {
         NSMutableArray<NSView *> *views = [NSMutableArray array];
         double depth = 0;
-        place(element, origin, parent, views, depth);
+        place(element, origin, parent, views, depth, animation);
         for (OverlayElement const *overlay : front) {
             [views addObject:overlay->view()];
             overlay->view().frame = view.bounds;
@@ -327,7 +328,7 @@ public:
     }
 
 private:
-    void place(Element const &element, Point origin, CALayer *parent, NSMutableArray<NSView *> *views, double &depth) const {
+    void place(Element const &element, Point origin, CALayer *parent, NSMutableArray<NSView *> *views, double &depth, std::optional<AnimationOptions> const &animation) const {
         for (Element *child : element.children()) {
             if (dynamic_cast<OverlayElement const *>(child) != nullptr) {
                 continue; // the window places it in front of everything
@@ -339,12 +340,15 @@ private:
                 if (auto const *stack = dynamic_cast<layout::LazyStackElement const *>(child); stack != nullptr && !stack->is_connected()) {
                     throw std::logic_error("compose: a LazyColumn needs a vertical Scroll around it, and a LazyRow needs a horizontal one");
                 }
-                place(*child, at, parent, views, depth);
+                auto *animated = dynamic_cast<AnimatedElement *>(child);
+                std::optional<AnimationOptions> const own = animated != nullptr ? animated->take() : std::nullopt;
+                place(*child, at, parent, views, depth, own ? own : animation);
                 continue;
             }
             CGRect const rect = on_pixels(at, frame.size, scale_);
             NSView *view = visual->view();
             CALayer *layer = visual->layer();
+            std::optional<OldLook> const old = animation ? std::optional<OldLook>(*visual) : std::nullopt;
             if (view != nil) {
                 [views addObject:view];
                 view.frame = rect;
@@ -358,9 +362,12 @@ private:
             layer.zPosition = depth++; // the paint order, for layers and views together
             if (!child->children().empty()) {
                 NSView *content = visual->content_view();
-                place_all(*child, {at.x - rect.origin.x, at.y - rect.origin.y}, content != nil ? content.layer : layer, content);
+                place_all(*child, {at.x - rect.origin.x, at.y - rect.origin.y}, content != nil ? content.layer : layer, content, {}, animation);
             }
             visual->placed();
+            if (old) {
+                old->animate(*visual, *animation);
+            }
         }
     }
 

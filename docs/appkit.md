@@ -179,7 +179,7 @@ Their `.cpp` files have no AppKit code. `src/platform.hpp` has the two things th
 A `Spinner`, and a `ProgressView` without a value, also need `src/motion.hpp`. Core Animation moves their layers, so no update runs for them.
 `DatePicker` is still native, because it needs a calendar.
 
-TODO: the controls do not animate a change of their value.
+A `Toggle` and the segments of a `Picker` animate a change of their value, with `Animated` in their style.
 
 A `State` holds the value of a control, as for a text input. Each control is its own component, so a drag runs only the readers of the `State`.
 
@@ -277,6 +277,23 @@ An open overlay hides the content behind it from VoiceOver. In a menu, the keybo
 AppKit gives VoiceOver the cell of a native field, and not its view. `name_native_view()` thus sets the label of both.
 
 TODO: VoiceOver reaches only the rows that a `LazyColumn` or a `LazyRow` created. The user must scroll to get the next ones.
+
+## Animation
+
+`Animated` moves everything inside an element to its new look when a value changes:
+
+```cpp
+Box({*on ? Align::End : Align::Start, Align::Center}, knob) | Animated{*on};
+```
+
+The value is necessary, because a resize of the window or a drag must stay immediate. Only a change of the value starts the motion.
+
+The layout runs once, and the layers get their final frames at once. Core Animation then adds the distance to the old frame, and this distance goes to zero.
+A new motion can thus start before the old one ends, and no update runs during the motion. The clicks use the final frames.
+`Placer` knows the old and the new frame of each layer, so it starts the motion. An element without a layer needs none.
+
+A `Text`, a native view, and a material move, but they do not change their size step by step. A `Path` changes its shape only if the number of its steps is the same.
+An element outside of the modifier goes to its new place at once. An element that is new appears at once.
 
 ## Pointer and keys
 

@@ -26,6 +26,9 @@ public:
     /// Does the same as a click, for a Shortcut. Returns false if the element has no click or is disabled.
     virtual bool activate() { return false; }
 
+    /// True if the layer can have a size between two others, for an animation. A text cannot, because it would stretch.
+    virtual bool can_resize() const { return false; }
+
     /// Runs after each layout, when the layer has its frame and its scale.
     virtual void placed() {}
 

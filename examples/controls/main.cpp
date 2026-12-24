@@ -72,6 +72,7 @@ ToggleStyle const checkbox_toggle_style{[](ToggleStyleConfiguration const &confi
        | Background{[=] {
              Fill(RoundedRectangle{5}, configuration.is_on ? Color{0.45, 0.35, 0.95} : Color{0.5, 0.5, 0.5, 0.2}, Border{{0.5, 0.5, 0.5, 0.5}});
          }}
+       | Animated{configuration.is_on}
        | Opacity{configuration.is_enabled ? configuration.is_pressed ? 0.6 : 1 : 0.4};
 }};
 

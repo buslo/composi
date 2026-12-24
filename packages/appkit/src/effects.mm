@@ -19,6 +19,9 @@ public:
     NSView *view() const override { return view_; }
     CALayer *layer() const override { return view_.layer; }
     ComposePassView *pass_view() const { return view_; }
+    void placed() override { view_.alphaValue = opacity; }
+
+    double opacity = 1; // the view gets it in placed(), so that an animation knows the old one
 
 private:
     ComposePassView *view_ = [[ComposePassView alloc] initWithFrame:NSZeroRect];
@@ -48,8 +51,6 @@ NSCursor *native(CursorShape shape) {
     return NSCursor.arrowCursor;
 }
 
-void configure(ComposePassView *view, Opacity const &opacity) { view.alphaValue = opacity.value; }
-
 void configure(ComposePassView *view, Shadow const &style) {
     NSShadow *shadow = [[NSShadow alloc] init];
     shadow.shadowColor = native_color({.color = style.color.current()});
@@ -74,11 +75,15 @@ void configure(ComposePassView *view, SecondaryClick const &click) {
 }
 
 template <class Modifier>
+void configure(EffectElement &element, Modifier const &modifier) { configure(element.pass_view(), modifier); }
+void configure(EffectElement &element, Opacity const &opacity) { element.opacity = opacity.value; }
+
+template <class Modifier>
 struct EffectNode : layout::WrapperNode {
     Modifier modifier;
     EffectNode(NodePtr node, Modifier m) : WrapperNode(std::move(node)), modifier(std::move(m)) {}
     std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<EffectElement>(); }
-    void update(layout::Element &element) const override { configure(static_cast<EffectElement &>(element).pass_view(), modifier); }
+    void update(layout::Element &element) const override { configure(static_cast<EffectElement &>(element), modifier); }
 };
 
 template <class Modifier>
