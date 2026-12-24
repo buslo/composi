@@ -330,8 +330,18 @@ void WindowElement::set(WindowOptions const &options) {
         window_.titleVisibility = options.title_bar ? NSWindowTitleVisible : NSWindowTitleHidden;
         [window_ setContentSize:size]; // the bar is part of the content now, or it is not anymore
     }
-    if (options.width != options_.width || options.height != options_.height) {
-        [window_ setContentSize:NSMakeSize(options.width, options.height)];
+    NSSize const min = NSMakeSize(options.min_width.value_or(0), options.min_height.value_or(0));
+    NSSize const max = NSMakeSize(std::max(min.width, options.max_width.value_or(CGFLOAT_MAX)), std::max(min.height, options.max_height.value_or(CGFLOAT_MAX)));
+    bool const new_size = options.width != options_.width || options.height != options_.height;
+    bool const new_limits = !NSEqualSizes(min, window_.contentMinSize) || !NSEqualSizes(max, window_.contentMaxSize);
+    if (new_limits) {
+        window_.contentMinSize = min;
+        window_.contentMaxSize = max;
+    }
+    if (new_size || new_limits) {
+        // AppKit applies the limits only when the user changes the size.
+        NSSize const size = new_size ? NSMakeSize(options.width, options.height) : view_.bounds.size;
+        [window_ setContentSize:NSMakeSize(std::clamp(size.width, min.width, max.width), std::clamp(size.height, min.height, max.height))];
     }
     if (options.title != options_.title) {
         window_.title = @(options.title.c_str());

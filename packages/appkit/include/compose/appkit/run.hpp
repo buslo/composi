@@ -4,6 +4,7 @@
 #include "compose/composition/node_builder.hpp"
 
 #include <functional>
+#include <optional>
 #include <string>
 
 namespace compose::appkit {
@@ -14,6 +15,13 @@ struct WindowOptions {
     /// The size of the content when the window opens. The user can change it. A new value here changes it again.
     double width = 480;
     double height = 320;
+
+    /// The limits of that size, for the user and for `width` and `height`. A side without a value has no limit.
+    /// A minimum wins over a smaller maximum.
+    std::optional<double> min_width = {};
+    std::optional<double> min_height = {};
+    std::optional<double> max_width = {};
+    std::optional<double> max_height = {};
 
     /// False hides the bar and the title, and the content starts at the top edge of the window.
     /// The close, minimize, and zoom buttons stay in the top left corner, in front of the content.

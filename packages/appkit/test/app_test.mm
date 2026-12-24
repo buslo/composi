@@ -9,6 +9,7 @@
 
 #include <gtest/gtest.h>
 
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -134,6 +135,36 @@ TEST(App, AHiddenTitleBarGivesItsSpaceToTheContent) {
     EXPECT_TRUE(NSEqualSizes(window.contentView.frame.size, NSMakeSize(200, 100)));
     EXPECT_GT(window.frame.size.height, 100);
     EXPECT_EQ(window.titleVisibility, NSWindowTitleVisible);
+}
+
+TEST(App, TheLimitsApplyToTheSizeOfTheWindow) {
+    State<double> width{200};
+    State<std::optional<double>> min{std::nullopt};
+    State<std::optional<double>> max{std::nullopt};
+    App app([=] { Window({.width = *width, .height = 100, .min_width = *min, .max_width = *max}, [] {}); });
+    app.update();
+    NSWindow *window = app.windows().at(0)->window();
+    auto const size = [&] { return window.contentView.frame.size; };
+    EXPECT_EQ(size().width, 200);
+
+    min = 300;
+    app.update();
+    EXPECT_TRUE(NSEqualSizes(size(), NSMakeSize(300, 100)));
+    EXPECT_TRUE(NSEqualSizes(window.contentMinSize, NSMakeSize(300, 0)));
+
+    max = 400;
+    width = 900;
+    app.update();
+    EXPECT_EQ(size().width, 400);
+    EXPECT_EQ(window.contentMaxSize.width, 400);
+    EXPECT_GT(window.contentMaxSize.height, 100000);
+
+    // Without a limit, the window keeps its size.
+    min = std::nullopt;
+    max = std::nullopt;
+    app.update();
+    EXPECT_EQ(size().width, 400);
+    EXPECT_EQ(window.contentMinSize.width, 0);
 }
 
 TEST(App, AFontOnAWindowAppliesToItsContent) {

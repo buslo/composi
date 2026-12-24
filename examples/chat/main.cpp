@@ -649,6 +649,8 @@ int main() {
                    .title = "Chat",
                    .width = 1100,
                    .height = 720,
+                   .min_width = 800,
+                   .min_height = 500,
                    .title_bar = false,
                },
                [] {
