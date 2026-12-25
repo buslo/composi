@@ -203,6 +203,12 @@ importers:
         specifier: workspace:*
         version: link:../composition
 
+  packages/query:
+    dependencies:
+      '@composi/composition':
+        specifier: workspace:*
+        version: link:../composition
+
   packages/reactive: {}
 
   packages/tui:

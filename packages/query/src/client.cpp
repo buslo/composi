@@ -1,0 +1,210 @@
+#include "composi/query/client.hpp"
+
+#include "composi/query/query.hpp"
+
+#include <algorithm>
+#include <condition_variable>
+#include <cstdio>
+#include <deque>
+#include <mutex>
+#include <stdexcept>
+#include <string>
+#include <thread>
+
+namespace composi {
+namespace detail {
+namespace {
+
+constexpr std::size_t kMaxThreads = 8;
+
+/// The cache keeps this number of entries, and more only if components show them.
+constexpr std::size_t kMaxEntries = 200;
+
+Local<std::optional<QueryClient>> const query_client{std::nullopt};
+
+} // namespace
+
+void QueryEntry::release() {
+    --observers_;
+    if (observers_ == 0 && running_ && !preloading_) {
+        post([weak = self_] {
+            if (auto const entry = weak.lock(); entry && entry->observers_ == 0 && !entry->preloading_) {
+                entry->stop();
+            }
+        });
+    }
+}
+
+void QueryEntry::load(QueryCore &core) {
+    if (running_) {
+        return;
+    }
+    CurrentScope const none(nullptr); // a component can start a load, but must not subscribe to it
+    running_ = true;
+    invalid_ = false;
+    loading = true;
+    if (failure) {
+        failure.reset();
+        changed();
+    }
+    stop_ = std::stop_source{};
+    // A worker holds only weak pointers, because a State must not die on another thread.
+    start(core, stop_.get_token(), [weak = self_, weak_core = core.weak_from_this(), run = ++run_](std::shared_ptr<void const> value, std::exception_ptr error) {
+        post([=] {
+            auto const entry = weak.lock();
+            auto const alive = weak_core.lock();
+            if (entry && alive && entry->running_ && entry->run_ == run) {
+                entry->finish(*alive, value, error);
+            }
+        });
+    });
+}
+
+void QueryEntry::finish(QueryCore &core, std::shared_ptr<void const> value, std::exception_ptr const &error) {
+    running_ = false;
+    preloading_ = false;
+    loading = false;
+    if (error) {
+        failure = Failure{error};
+        failure_logged = false;
+        changed();
+    } else {
+        loaded_at_ = std::chrono::steady_clock::now();
+        if (take(std::move(value))) {
+            changed();
+        }
+    }
+    if (invalid_ && observers_ > 0) {
+        load(core); // the data changed while the request ran
+    }
+}
+
+void QueryEntry::invalidate(QueryCore &core) {
+    invalid_ = true;
+    if (observers_ > 0) {
+        load(core);
+    }
+}
+
+void QueryEntry::stop() {
+    if (running_) {
+        stop_.request_stop();
+        running_ = false;
+        preloading_ = false;
+        loading = false;
+    }
+}
+
+/// Threads that start when there is work for them.
+class QueryCore::Workers {
+public:
+    /// Waits for the tasks that still run.
+    ~Workers() {
+        {
+            std::lock_guard const lock(mutex_);
+            done_ = true;
+        }
+        wake_.notify_all();
+        for (std::thread &thread : threads_) {
+            thread.join();
+        }
+    }
+
+    void run(std::function<void()> task) {
+        std::lock_guard const lock(mutex_);
+        tasks_.push_back(std::move(task));
+        if (tasks_.size() > idle_ && threads_.size() < kMaxThreads) {
+            threads_.emplace_back([this] { work(); });
+        } else {
+            wake_.notify_one();
+        }
+    }
+
+private:
+    void work() {
+        std::unique_lock lock(mutex_);
+        for (;;) {
+            ++idle_;
+            wake_.wait(lock, [this] { return done_ || !tasks_.empty(); });
+            --idle_;
+            if (tasks_.empty()) {
+                return;
+            }
+            std::function<void()> task = std::move(tasks_.front());
+            tasks_.pop_front();
+            lock.unlock();
+            task();
+            task = nullptr; // its captures must not wait for the next task
+            lock.lock();
+        }
+    }
+
+    std::mutex mutex_;
+    std::condition_variable wake_;
+    std::deque<std::function<void()>> tasks_;
+    std::vector<std::thread> threads_;
+    std::size_t idle_ = 0;
+    bool done_ = false;
+};
+
+QueryCore::QueryCore(std::shared_ptr<void> session, std::type_index type) : session_(std::move(session)), session_type_(type), workers_(std::make_unique<Workers>()) {}
+
+QueryCore::~QueryCore() {
+    for (auto const &entry : entries_) {
+        entry->stop();
+    }
+    workers_.reset();
+}
+
+void QueryCore::run(std::function<void()> task) { workers_->run(std::move(task)); }
+
+void QueryCore::add(std::shared_ptr<QueryEntry> entry) {
+    if (entries_.size() >= kMaxEntries) {
+        auto const oldest = std::ranges::find_if(entries_, [](auto const &one) { return !one->is_used(); });
+        if (oldest != entries_.end()) {
+            entries_.erase(oldest);
+        }
+    }
+    entries_.push_back(std::move(entry));
+}
+
+void QueryCore::check_session(std::type_index type) const {
+    if (session_type_ != type) {
+        throw std::logic_error("composi: the session of the QueryClient does not have the type that the method needs, and the method has no mock");
+    }
+}
+
+void QueryCore::invalidate(std::vector<QueryKey> const &keys) {
+    auto const all = entries_; // a load can add one
+    for (auto const &entry : all) {
+        if (std::ranges::any_of(keys, [&](QueryKey const &key) { return entry->key.starts_with(key); })) {
+            entry->invalidate(*this);
+        }
+    }
+}
+
+QueryClient const &current_query_client() {
+    std::optional<QueryClient> const &client = query_client.current();
+    if (!client) {
+        throw std::logic_error("composi: a Query needs a ProvideQueries() around it");
+    }
+    return *client;
+}
+
+void check_new_case(bool is_new) {
+    if (!is_new) {
+        throw std::logic_error("composi: match() has the same case two times");
+    }
+}
+
+void log_failure(QueryEntry &entry) {
+    if (!std::exchange(entry.failure_logged, true)) {
+        std::fprintf(stderr, "composi: a query failed, and its match() has no when::failure: %s\n", entry.failure->message().c_str());
+    }
+}
+
+} // namespace detail
+
+void ProvideQueries(QueryClient client, NodeBuilder content) { ProvideLocal(detail::query_client, std::move(client), std::move(content)); }
+
+} // namespace composi
