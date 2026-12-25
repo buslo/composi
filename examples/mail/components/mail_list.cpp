@@ -118,7 +118,7 @@ Component const mail_list([](Mailbox box) {
                    | Padding{12, 0, 12, 12};
             });
         }
-    }) | Frame{.width = 330}
+    }) | Frame{.width = kInfinity}
        | Background{background::list}
        | OnKey{[=](KeyPress const &press) {
              if (press.key != kUpKey && press.key != kDownKey) {

@@ -19,6 +19,7 @@ enum class Role { Group, // names its content, and keeps each element in it
                   RadioButton,
                   Slider,
                   Stepper,
+                  Splitter, // the line between two panes
                   Progress,
                   Spinner,
                   MenuButton, // opens a menu. With a value, it is a choice from a list

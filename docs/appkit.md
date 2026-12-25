@@ -42,6 +42,7 @@ Each window is the root of its own layout. A `Window` inside another one is an e
 | `Hovered` | An `NSView` that lets the clicks through |
 | `Scroll` | An `NSScrollView` |
 | `Toggle`, `Slider`, `Stepper`, `Picker`, `Menu` | Layers, and an `NSView` for each part with a click, a drag, or keys |
+| `SplitView` | Nothing for the panes, and an `NSView` for the line |
 | `DatePicker` | An `NSDatePicker` |
 | `Opacity`, `Shadow`, `Tooltip`, `Cursor`, `OnDrag`, `OnKey`, `Accessibility` with a role | An `NSView` around the element |
 | `Popover`, `Sheet`, `Alert`, `ContextMenu` | The same, and an `NSView` in front of the window while it is open |

@@ -15,13 +15,14 @@ namespace mail {
 
 Component const mail_screen([](Mailbox box) {
     ProvideTheme(*box.dark ? kDark : kLight, [=] {
-        Row([=] {
-            sidebar(box);
-            Keyed(static_cast<int>(*box.folder), mail_list, box); // each folder starts at its top
-            Fill(Rectangle{}, background::line)
-               | Frame{.width = 1};
-            reader(box);
-        }) | Foreground{foreground::primary}
+        auto const messages = [=] {
+            SplitView(
+                box.list_width, {.min = 260, .max = 480, .min_rest = 360, .line = background::line},
+                [=] { Keyed(static_cast<int>(*box.folder), mail_list, box); }, // each folder starts at its top
+                [=] { reader(box); });
+        };
+        // The smallest right side is the list, the reader, and their line.
+        SplitView(box.sidebar_width, {.min = 180, .max = 280, .min_rest = 260 + 360 + 1, .line = background::line}, [=] { sidebar(box); }, messages) | Foreground{foreground::primary}
            | Sheet{box.writing, [=] { editor(box); }};
     });
 });

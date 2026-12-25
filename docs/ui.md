@@ -9,7 +9,7 @@ An app includes `compose/ui/widgets.hpp`, and links a platform package such as `
 
 | Half | Where | Content |
 | --- | --- | --- |
-| Our own elements | `packages/ui/src` | The controls, the menus, the dialogs, the forms, and the styles |
+| Our own elements | `packages/ui/src` | The controls, the menus, the dialogs, the forms, the styles, and `SplitView` |
 | The platform | A platform package | The other functions of the headers, such as `Text`, `Fill`, `OnClick`, `Scroll`, and `Window` |
 
 The headers in `compose/ui/platform` are for a platform package, and not for an app. Some declare what the platform must supply:
@@ -89,3 +89,13 @@ In some controls, the place of a part depends on the value. The configuration th
 | `PickerStyle` | `choice(index, content)` | The click, and the role for VoiceOver. The style puts the choices into a `Row`, a `Column`, or something else |
 
 `PickerStyle::Menu` is the exception. Its choices are in an overlay, so the control makes a `Menu` for it and no style draws it.
+
+## Split views
+
+`SplitView` has two panes, because a pane can contain another `SplitView`. The length belongs to one pane, and the other one gets the rest.
+The pane with the length thus keeps it when the window grows.
+
+The `State` holds the length that the user wants. The layout limits it to the space, and does not write it back.
+A pane that is short in a small window thus gets its length back. A drag starts from the visible length, and stops at the limits.
+
+The line is one point wide, but the part that takes the drag has nine points. It is in front of both panes.

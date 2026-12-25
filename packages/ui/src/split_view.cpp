@@ -1,0 +1,119 @@
+#include "compose/ui/split_view.hpp"
+
+#include "compose/ui/platform/component.hpp"
+
+#include "compose/layout/node.hpp"
+#include "compose/reactive/remember.hpp"
+#include "compose/ui/widgets.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <format>
+#include <memory>
+#include <optional>
+#include <utility>
+
+namespace compose::ui {
+namespace {
+
+constexpr double kLine = 1;
+constexpr double kHandle = 9; // the part around the line that takes the drag
+constexpr double kStep = 10;  // for VoiceOver
+
+/// What the drag needs from the last layout.
+struct Placed {
+    double length = 0; // of the sized pane
+    double min = 0;    // the limits in the current space
+    double max = 0;
+    double pressed = 0; // the length at the press
+};
+
+/// Its children are the first pane, the second pane, and the handle.
+class SplitElement : public Element {
+public:
+    double length = 0;
+    SplitViewOptions options;
+    std::shared_ptr<Placed> placed;
+
+protected:
+    Size pick_size(Proposal proposal) override {
+        if (proposal.width && proposal.height) {
+            return {*proposal.width, *proposal.height};
+        }
+        // Without an offer, each pane has its ideal size.
+        std::optional<double> const across = horizontal() ? proposal.height : proposal.width;
+        double const own = std::clamp(length, options.min, std::max(options.min, options.max));
+        Size const sized = pane(true).measure(offer(own, across));
+        Size const rest = pane(false).measure(offer(std::nullopt, across));
+        double const along = own + kLine + std::max(options.min_rest, horizontal() ? rest.width : rest.height);
+        Size const ideal = horizontal() ? Size{along, std::max(sized.height, rest.height)} : Size{std::max(sized.width, rest.width), along};
+        return {proposal.width.value_or(ideal.width), proposal.height.value_or(ideal.height)};
+    }
+
+    void place_children(Proposal, Size size) override {
+        double const along = horizontal() ? size.width : size.height;
+        double const across = horizontal() ? size.height : size.width;
+        placed->max = std::max(0.0, std::min(options.max, along - kLine - options.min_rest));
+        placed->min = std::min(options.min, placed->max);
+        placed->length = std::clamp(length, placed->min, placed->max);
+        double const rest = std::max(0.0, along - kLine - placed->length);
+        double const first = options.sized == Pane::First ? placed->length : rest;
+        double const second = options.sized == Pane::First ? rest : placed->length;
+        children()[0]->place({}, offer(first, across));
+        children()[1]->place(at(first + kLine), offer(second, across));
+        children()[2]->place(at(first + (kLine - kHandle) / 2), offer(kHandle, across));
+    }
+
+private:
+    bool horizontal() const { return options.axis == Axis::Horizontal; }
+    Element &pane(bool sized) { return *children()[(options.sized == Pane::First) == sized ? 0 : 1]; }
+    Point at(double along) const { return horizontal() ? Point{along, 0} : Point{0, along}; }
+    Proposal offer(std::optional<double> along, std::optional<double> across) const { return horizontal() ? Proposal{along, across} : Proposal{across, along}; }
+};
+
+struct SplitNode : LayoutNode {
+    double length;
+    SplitViewOptions options;
+    std::shared_ptr<Placed> placed;
+    NodeBuilder parts; // declares the three children
+    SplitNode(double l, SplitViewOptions o, std::shared_ptr<Placed> p, NodeBuilder c) : length(l), options(o), placed(std::move(p)), parts(std::move(c)) {}
+    NodeList build_content() const override { return parts.build(); }
+    std::unique_ptr<Element> make_element() const override { return std::make_unique<SplitElement>(); }
+    void update(Element &element) const override {
+        auto &split = static_cast<SplitElement &>(element);
+        split.length = length;
+        split.options = options;
+        split.placed = placed;
+    }
+};
+
+} // namespace
+
+Chain SplitView(State<double> length, NodeBuilder first, NodeBuilder second) { return SplitView(std::move(length), {}, std::move(first), std::move(second)); }
+
+Chain SplitView(State<double> length, SplitViewOptions options, NodeBuilder first, NodeBuilder second) {
+    return component([=] {
+        std::shared_ptr<Placed> const placed = remember([] { return std::make_shared<Placed>(); });
+        bool const horizontal = options.axis == Axis::Horizontal;
+        auto const move_to = [=](double next) { length = std::clamp(next, placed->min, placed->max); };
+        auto const drag_line = [=](Drag const &drag) {
+            if (drag.phase == DragPhase::Begin) {
+                placed->pressed = placed->length;
+                return;
+            }
+            double const moved = horizontal ? drag.at.x - drag.start.x : drag.at.y - drag.start.y;
+            move_to(placed->pressed + (options.sized == Pane::First ? moved : -moved));
+        };
+        NodeBuilder const parts = [=] {
+            Box(first) | Frame{kInfinity, kInfinity};
+            Box(second) | Frame{kInfinity, kInfinity};
+            Fill(Rectangle{}, options.line.current()) | (horizontal ? Frame{.width = kLine} : Frame{.height = kLine}) | Frame{kInfinity, kInfinity}
+                | OnDrag{drag_line}
+                | Cursor{horizontal ? CursorShape::ResizeHorizontal : CursorShape::ResizeVertical}
+                | Accessibility{.role = Role::Splitter, .value = std::format("{:.0f}", *length), .on_step = [=](int steps) { move_to(placed->length + steps * kStep); }};
+        };
+        BuildContext::emit(std::make_shared<SplitNode>(*length, options, placed, parts));
+    });
+}
+
+} // namespace compose::ui

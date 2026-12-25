@@ -1,0 +1,75 @@
+// SplitView.
+#include "fixture.hpp"
+
+#include "compose/ui/widgets.hpp"
+
+#include "compose/reactive/state.hpp"
+
+#include <gtest/gtest.h>
+
+namespace compose::ui {
+namespace {
+
+/// Drags from one point to another, through the AppKit hit test.
+void drag(Fixture &f, NSPoint from, NSPoint to) {
+    NSView *target = [f.root() hitTest:[f.root().superview convertPoint:from fromView:f.root()]];
+    [target mouseDown:mouse(NSEventTypeLeftMouseDown, [f.root() convertPoint:from toView:nil])];
+    [target mouseDragged:mouse(NSEventTypeLeftMouseDragged, [f.root() convertPoint:to toView:nil])];
+    [target mouseUp:mouse(NSEventTypeLeftMouseUp, [f.root() convertPoint:to toView:nil])];
+    f.app.update();
+}
+
+/// A pane that fills its space, with a view.
+void pane() { Fill(Rectangle{}, {1, 0, 0}) | OnClick{[] {}}; }
+
+NSRect frame(Fixture &f, int n) { return [f.root() convertRect:button(f.root(), n).bounds fromView:button(f.root(), n)]; }
+
+} // namespace
+
+TEST(SplitView, ADragChangesTheLengthWithinTheLimits) {
+    State width{60.0};
+    Fixture f([=] { SplitView(width, {.min = 40, .max = 150, .min_rest = 80}, pane, pane); });
+    EXPECT_TRUE(NSEqualRects(frame(f, 0), NSMakeRect(0, 0, 60, 100)));
+    EXPECT_TRUE(NSEqualRects(frame(f, 1), NSMakeRect(61, 0, 139, 100)));
+
+    drag(f, NSMakePoint(63, 50), NSMakePoint(83, 90)); // the handle is wider than the line
+    EXPECT_EQ(*width, 80);
+    EXPECT_EQ(frame(f, 1).origin.x, 81);
+    drag(f, NSMakePoint(80, 50), NSMakePoint(199, 50));
+    EXPECT_EQ(*width, 119); // 200 - 1 - 80
+    drag(f, NSMakePoint(119, 50), NSMakePoint(-50, 50));
+    EXPECT_EQ(*width, 40);
+}
+
+TEST(SplitView, SizesTheSecondPaneBelowTheFirst) {
+    State height{30.0};
+    Fixture f([=] { SplitView(height, {.axis = Axis::Vertical, .sized = Pane::Second, .min = 10, .min_rest = 20}, pane, pane); });
+    EXPECT_TRUE(NSEqualRects(frame(f, 0), NSMakeRect(0, 0, 200, 69)));
+    EXPECT_TRUE(NSEqualRects(frame(f, 1), NSMakeRect(0, 70, 200, 30)));
+    drag(f, NSMakePoint(100, 69), NSMakePoint(100, 59));
+    EXPECT_EQ(*height, 40);
+}
+
+TEST(SplitView, KeepsTheLengthWhileTheWindowIsSmall) {
+    State width{150.0};
+    Fixture f([=] { SplitView(width, {.min = 100, .min_rest = 40}, pane, pane); });
+    [f.window() setContentSize:NSMakeSize(120, 100)];
+    f.app.update();
+    EXPECT_EQ(frame(f, 0).size.width, 79); // `min_rest` wins over `min`
+    EXPECT_EQ(*width, 150);
+    [f.window() setContentSize:NSMakeSize(200, 100)];
+    f.app.update();
+    EXPECT_EQ(frame(f, 0).size.width, 150);
+}
+
+TEST(SplitView, VoiceOverMovesTheLine) {
+    State width{60.0};
+    Fixture f([=] { SplitView(width, {.min = 40, .min_rest = 80}, pane, pane); });
+    NSView *line = find_named(f.root(), "ComposeRoleView");
+    EXPECT_TRUE([line.accessibilityRole isEqualToString:NSAccessibilitySplitterRole]);
+    [line accessibilityPerformIncrement];
+    f.app.update();
+    EXPECT_EQ(*width, 70);
+}
+
+} // namespace compose::ui

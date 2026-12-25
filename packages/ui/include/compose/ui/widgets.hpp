@@ -13,6 +13,7 @@
 #include "compose/ui/menu.hpp"           // IWYU pragma: export
 #include "compose/ui/presentation.hpp"   // IWYU pragma: export
 #include "compose/ui/shape.hpp"          // IWYU pragma: export
+#include "compose/ui/split_view.hpp"     // IWYU pragma: export
 #include "compose/ui/style.hpp"          // IWYU pragma: export
 
 #include "compose/composition/chain.hpp"

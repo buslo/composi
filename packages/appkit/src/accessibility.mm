@@ -147,6 +147,8 @@ NSAccessibilityRole native(Accessibility const &values) {
         return NSAccessibilitySliderRole;
     case Role::Stepper:
         return NSAccessibilityIncrementorRole;
+    case Role::Splitter:
+        return NSAccessibilitySplitterRole;
     case Role::Progress:
         return NSAccessibilityProgressIndicatorRole;
     case Role::Spinner:

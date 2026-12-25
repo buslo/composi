@@ -74,7 +74,7 @@ Component const sidebar([](Mailbox box) {
             Spacer();
             icon_button(*box.dark ? assets::icons::sun : assets::icons::moon, *box.dark ? "Light theme" : "Dark theme", false, [=] { box.dark = !*box.dark; });
         }) | Padding{16, 10};
-    }) | Frame{.width = 210}
+    }) | Frame{.width = kInfinity}
        | Background{background::sidebar};
 });
 
