@@ -1,15 +1,13 @@
 #include "drag_box.hpp"
 
+#include "presentation.hpp"
+
 #include <algorithm>
-#include <optional>
+#include <utility>
 #include <vector>
 
 namespace composi::ui {
 namespace {
-
-// The buttons are narrower than the ones of a title bar, because an app keeps only kWindowButtonsWidth free for them.
-constexpr double kEdge = 3;
-constexpr Size kButtons{kWindowButtonsWidth - 2 * kEdge, 28};
 
 /// All live elements, on the one UI thread.
 std::vector<DragBoxElement *> &elements() {
@@ -26,23 +24,34 @@ bool DragBoxElement::is_in(WindowElement const &window) {
     return std::ranges::any_of(elements(), [&](DragBoxElement const *box) { return box->window() == &window; });
 }
 
-std::optional<Rect> DragBoxElement::buttons_in(WindowElement const &window) {
-    auto const found = std::ranges::find_if(elements(), [&](DragBoxElement const *box) { return box->window_buttons && box->window() == &window; });
-    if (found == elements().end()) {
-        return std::nullopt;
+bool DragBoxElement::avoid(layout::Element const &element, Rect const &buttons, Point origin) {
+    bool changed = false;
+    for (layout::Element *child : element.children()) {
+        if (dynamic_cast<OverlayElement *>(child) != nullptr) {
+            continue;
+        }
+        Rect const rect{origin + child->frame().origin, child->frame().size};
+        if (auto *box = dynamic_cast<DragBoxElement *>(child)) {
+            Rect const covered = intersection(rect, buttons);
+            double const inset = covered.size.height > 0 ? covered.size.width : 0;
+            changed = std::exchange(box->inset_, inset) != inset || changed;
+        }
+        changed = avoid(*child, buttons, rect.origin) || changed;
     }
-    Rect const box = (*found)->rect_in_window();
-    Size const size{kButtons.width, std::min(kButtons.height, box.size.height)};
-    Alignment const align = *(*found)->window_buttons;
-    Point at = align.place(box.size, size);
-    at.x += align.x == Align::Start ? kEdge : align.x == Align::End ? -kEdge : 0;
-    return Rect{box.origin + at, size};
+    return changed;
 }
 
 /// Without this, a box with little content is smaller than its Frame.
 Size DragBoxElement::pick_size(Proposal proposal) {
     Size const content = children()[0]->measure(proposal);
     return {proposal.width.value_or(content.width), proposal.height.value_or(content.height)};
+}
+
+void DragBoxElement::place_children(Proposal proposal, Size size) {
+    if (inset_ > 0) {
+        proposal.width = std::max(0.0, size.width - inset_);
+    }
+    children()[0]->place({}, proposal);
 }
 
 } // namespace composi::ui

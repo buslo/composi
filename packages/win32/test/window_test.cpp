@@ -6,6 +6,7 @@
 #include "text.hpp"
 
 #include "composi/reactive/state.hpp"
+#include "composi/ui/platform/component.hpp"
 
 #include <stdexcept>
 #include <string>
@@ -82,6 +83,23 @@ TEST(Window, WithoutATitleBarTheContentStartsAtTheTop) {
     EXPECT_EQ(hit_test(f.window(), {300, 16}), HTMINBUTTON);
 }
 
+TEST(Window, GivesItsMetricsToItsContent) {
+    State<bool> bar{true};
+    WindowButtons found;
+    App app([&] {
+        Window({.width = 400, .height = 300, .title_bar = *bar}, [&] { component([&] { found = window_metrics.current().buttons; }); });
+    });
+    app.update();
+    EXPECT_FALSE(found.visible);
+    EXPECT_EQ(found.width_at(Align::End), 0);
+    bar = false;
+    app.update();
+    EXPECT_TRUE(found.visible);
+    EXPECT_EQ(found.width_at(Align::End), 3 * 46);
+    EXPECT_EQ(found.width_at(Align::Start), 0);
+    EXPECT_EQ(found.height, 32);
+}
+
 TEST(WindowDragBox, OnlyTheBoxMovesTheWindow) {
     int clicks = 0;
     Fixture f([&] {
@@ -99,17 +117,36 @@ TEST(WindowDragBox, OnlyTheBoxMovesTheWindow) {
     EXPECT_EQ(clicks, 1);
 }
 
-TEST(WindowDragBox, HasTheWindowButtonsAtItsStart) {
+TEST(WindowDragBox, KeepsItsContentClearOfTheWindowButtons) {
     Fixture f([] {
-        WindowDragBox() | Frame{.height = 48};
-        Spacer();
+        Column([] {
+            WindowDragBox([] {
+                Row([] {
+                    Spacer();
+                    Text("end");
+                });
+            }) | Frame{.height = 40};
+            WindowDragBox([] {
+                Row([] {
+                    Spacer();
+                    Text("below");
+                });
+            }) | Frame{.height = 40};
+            Spacer();
+        });
     },
               {.width = 400, .height = 300, .title_bar = false});
-    auto const buttons = DragBoxElement::buttons_in(f.window());
-    ASSERT_TRUE(buttons);
-    EXPECT_LE(buttons->origin.x + buttons->size.width, kWindowButtonsWidth);
-    Point const center{buttons->origin.x + buttons->size.width - 5, buttons->origin.y + buttons->size.height / 2};
-    EXPECT_EQ(hit_test(f.window(), center), HTCLOSE);
+    auto const end = [&](std::size_t i) {
+        Rect const rect = f.all<TextElement>().at(i)->rect_in_window();
+        return rect.origin.x + rect.size.width;
+    };
+    EXPECT_NEAR(end(0), 400 - 3 * 46, 1);
+    EXPECT_NEAR(end(1), 400, 1); // the buttons do not reach the second row
+    // The buttons have their normal size, also in a higher row.
+    EXPECT_EQ(hit_test(f.window(), {395, 30}), HTCLOSE);
+    EXPECT_EQ(hit_test(f.window(), {395, 36}), HTCAPTION);
+    EXPECT_EQ(hit_test(f.window(), {264, 20}), HTMINBUTTON);
+    EXPECT_EQ(hit_test(f.window(), {200, 20}), HTCAPTION);
 }
 
 TEST(Text, WrapsAtTheOfferedWidth) {

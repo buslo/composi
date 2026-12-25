@@ -24,7 +24,7 @@ struct WindowOptions {
     std::optional<double> max_height = {};
 
     /// False hides the bar and the title, and the content starts at the top edge of the window.
-    /// The close, minimize, and zoom buttons stay in the top left corner, in front of the content.
+    /// The close, minimize, and zoom buttons stay in the top left corner, or in the top right one on Windows, in front of the content.
     /// The user can still move the window by its top edge.
     bool title_bar = true;
 

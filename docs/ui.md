@@ -21,6 +21,7 @@ The headers in `composi/ui/platform` are for a platform package, and not for an 
 | `overlay.hpp` | A panel in front of the window. Its look and its place are in this package |
 | `row_lines.hpp` | The lines between the rows of a `Section` |
 | `secondary_click.hpp` | A right click |
+| `window_content.hpp` | The content of a `Window`, with the metrics of the window. The platform gives the values |
 | `look.hpp` | `drawn_click()` and `control_keys()`. Its other parts are in this package |
 
 The others, such as `locals.hpp` and `menu_entries.hpp`, are helpers for both halves.

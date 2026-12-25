@@ -29,16 +29,25 @@ The focus, the hover, and the order of Tab also belong to the window.
 The work for later runs from the messages of a hidden window, and not from our own loop.
 Windows has its own loop during a resize, a drag, and a file dialog, and the app thus also updates then.
 
-## Menus
+## Menus and popovers
 
-A menu can be larger than its window, so it has a native window of its own. That window only shows the menu, and it never gets the focus.
+A menu or a popover can go over the edge of its window, so it has a native window of its own. That window only shows it, and it never gets the focus.
 Its elements stay in the window of the app: their places count from there, and the popup gives each event of the pointer to its owner.
 The keys, the focus, and a screen reader thus work as for the other elements.
 
-The free space of a menu is the screen without the taskbar. It takes the monitor of its anchor, and keeps the scale of its window.
-A menu closes when the user goes to another app, or moves the window.
+The free space is the screen without the taskbar. It takes the monitor of its anchor, and keeps the scale of its window.
+A menu closes when the user goes to another app, or moves the window. A popover stays open, and follows its window.
 
-A `Popover`, a `Sheet`, and an `Alert` stay inside the window.
+A `Sheet` and an `Alert` stay inside the window, because they block it. A popover behind them is hidden until they close.
+
+## Window buttons
+
+Without a title bar, the window draws its own minimize, maximize, and close buttons in the top right corner. The snap layouts of Windows 11 work with them.
+Each one has the size of a normal title bar: 46 x 32 points.
+
+A `WindowDragBox` keeps its content clear of them. Only the layout knows which box is in the corner, so the window does the layout, and then again if the space changed.
+The `window_buttons` option of a box has no effect. An app without a box must keep the corner free itself.
+`window_metrics.current().buttons` has their side and their size.
 
 ## Scale
 
@@ -61,9 +70,9 @@ A provider can live longer than its element, and then each call fails.
 ## Differences from macOS
 
 - The Command key is Ctrl.
-- A menu can go over the edge of its window. On macOS, only the `MenuBar` can.
+- A menu and a popover can go over the edge of their window. On macOS, only the `MenuBar` can.
 - The `MenuBar` is in the window. A window without a title bar has no place for it, so Alt or F10 opens it as a menu.
-- A window without a title bar has small buttons of our own, in the place that the `WindowDragBox` gives them. The snap layouts of Windows 11 work with them.
+- The window buttons are always in the top right corner, and an app cannot move them.
 - An `Image` cannot show a PDF.
 - A `TextEditor` has no scroll bar.
 - A screen reader gets the whole text of an input, but not the place of the cursor in it. A `TextPattern` provider is missing.

@@ -89,6 +89,7 @@ Component const mail_list([](Mailbox box) {
 
     Column([=] {
         bool const hidden = *box.sidebar_hidden; // the window buttons are here then
+        double const buttons = window_metrics.current().buttons.width_at(Align::Start);
         WindowDragBox({.window_buttons = hidden ? std::optional(Alignment{Align::Start, Align::Center}) : std::nullopt}, [=] {
             Row({.spacing = 8}, [=] {
                 icon_button(assets::icons::panel_left, hidden ? "Show the sidebar" : "Hide the sidebar", false, [=] { box.sidebar_hidden = !hidden; });
@@ -98,7 +99,7 @@ Component const mail_list([](Mailbox box) {
                    | Foreground{foreground::muted};
                 Spacer();
                 icon_button(assets::icons::list_filter, "Show only unread messages", *box.only_unread, [=] { box.only_unread = !*box.only_unread; });
-            }) | Padding{hidden ? kWindowButtonsWidth : 12, 0, 12, 0};
+            }) | Padding{hidden ? std::max(12.0, buttons) : 12, 0, 12, 0};
         }) | Frame{.height = 52};
         Row({.spacing = 8}, [=] {
             icon(assets::icons::search, 14)

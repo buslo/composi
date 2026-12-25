@@ -17,6 +17,7 @@
 #include "composi/ui/split_view.hpp"     // IWYU pragma: export
 #include "composi/ui/state_flag.hpp"     // IWYU pragma: export
 #include "composi/ui/style.hpp"          // IWYU pragma: export
+#include "composi/ui/window_metrics.hpp" // IWYU pragma: export
 
 #include "composi/composition/chain.hpp"
 #include "composi/reactive/state.hpp"
@@ -65,12 +66,11 @@ Chain SelectableText(std::string text);
 
 struct WindowDragBoxOptions {
     /// The place of the close, minimize, and zoom buttons in the box. With std::nullopt, the box only moves the window.
+    /// On Windows, the buttons are always in the top right corner, and a box there keeps its content clear of them.
     /// If more than one box of a window has a place, the oldest box gets the buttons.
+    /// `window_metrics.current().buttons` has their size.
     std::optional<Alignment> window_buttons = Alignment{Align::Start, Align::Center};
 };
-
-/// The width that the window buttons need at the start or at the end of a box, with the space around them.
-inline constexpr double kWindowButtonsWidth = 78;
 
 /// Moves the window when the user drags it, for a Window with `.title_bar = false`:
 ///   WindowDragBox([] { Text("My app"); }) | Frame{.height = 48};

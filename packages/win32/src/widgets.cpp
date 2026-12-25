@@ -150,10 +150,8 @@ struct ClickNode : WrapperNode {
 };
 
 struct DragBoxNode : WrapperNode {
-    WindowDragBoxOptions options;
-    DragBoxNode(NodePtr node, WindowDragBoxOptions o) : WrapperNode(std::move(node)), options(o) {}
+    using WrapperNode::WrapperNode;
     std::unique_ptr<Element> make_element() const override { return std::make_unique<DragBoxElement>(); }
-    void update(Element &element) const override { static_cast<DragBoxElement &>(element).window_buttons = options.window_buttons; }
 };
 
 struct ScrollNode : WrapperNode {
@@ -220,9 +218,10 @@ struct ClipNode : WrapperNode {
 Chain Fill(Shape shape, Color color, std::optional<Border> border) { return Fill(std::move(shape), PaintStyle(color), border); }
 Chain Fill(Shape shape, PaintStyle style, std::optional<Border> border) { return Chain{std::make_shared<FillNode>(std::move(shape), style, border)}; }
 Chain WindowDragBox(NodeBuilder content) { return WindowDragBox({}, std::move(content)); }
-Chain WindowDragBox(WindowDragBoxOptions options, NodeBuilder content) {
+/// The options have only the place of the window buttons, and Windows has them always in the same corner.
+Chain WindowDragBox(WindowDragBoxOptions, NodeBuilder content) {
     Chain box = Box(std::move(content)) | Frame{.width = kInfinity, .height = kInfinity};
-    return Chain{std::make_shared<DragBoxNode>(std::move(box).release(), options)};
+    return Chain{std::make_shared<DragBoxNode>(std::move(box).release())};
 }
 Chain Scroll(NodeBuilder content) { return Scroll({}, std::move(content)); }
 Chain Scroll(ScrollOptions options, NodeBuilder content) {

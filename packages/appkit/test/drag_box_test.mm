@@ -79,15 +79,17 @@ TEST(WindowDragBox, PlacesTheButtons) {
 }
 
 TEST(WindowDragBox, AtTheStartTheButtonsKeepTheirStandardDistance) {
-    BarFixture f([] {
-        Column([] {
+    WindowButtons buttons;
+    BarFixture f([&buttons] {
+        Column([&buttons] {
+            buttons = window_metrics.current().buttons;
             WindowDragBox() | Frame{.height = 48};
             Spacer();
         });
     });
     EXPECT_EQ(NSMinX(f.buttons()), 9);
     EXPECT_NEAR(NSMidY(f.buttons()), 24, 1);
-    EXPECT_LE(NSMaxX(f.buttons()), kWindowButtonsWidth);
+    EXPECT_LE(NSMaxX(f.buttons()), buttons.width_at(Align::Start));
 }
 
 TEST(WindowDragBox, TheButtonsGoBackWithoutABox) {

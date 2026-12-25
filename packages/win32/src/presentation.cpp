@@ -1,6 +1,7 @@
 #include "presentation.hpp"
 
 #include "composi/ui/platform/component.hpp"
+#include "loop.hpp"
 #include "window.hpp"
 
 #include "composi/ui/widgets.hpp"
@@ -18,7 +19,7 @@
 namespace composi::ui {
 namespace {
 
-constexpr double kShadowSpace = 32; // around the panel of a menu, in its native window
+constexpr double kShadowSpace = 32; // around a panel in its native window
 
 /// All live elements, on the one UI thread, in the order in which they opened.
 std::vector<OverlayElement *> &elements() {
@@ -94,6 +95,10 @@ double OverlayElement::start_exit() {
     }
     Transition const fade{.animation = {.duration = 0.12, .curve = Curve::EaseOut}};
     animate_out(visual_, fade, {}, scale());
+    if (popup_ != nullptr) {
+        popup_->disconnect();
+        run_after(fade.animation.duration, [popup = std::exchange(popup_, nullptr)] {});
+    }
     return fade.animation.duration;
 }
 
@@ -197,7 +202,7 @@ void OverlayElement::update_layout(WindowElement &window) {
         anchor = {anchor.origin + *anchor_point, {}};
     }
     Rect space{{}, window.size()};
-    if (is_menu()) {
+    if (has_popup()) {
         Point const at = window.to_screen(anchor.origin);
         MONITORINFO monitor{};
         monitor.cbSize = sizeof monitor;
@@ -210,18 +215,22 @@ void OverlayElement::update_layout(WindowElement &window) {
     layout::Element::place({}, space.size);
 }
 
-void OverlayElement::place_popup() {
-    if (!is_menu()) {
+bool OverlayElement::has_popover(WindowElement const &window) {
+    return std::ranges::any_of(elements(), [&](OverlayElement const *element) { return element->window() == &window && element->kind_ == OverlayKind::Popover; });
+}
+
+void OverlayElement::place_popup(bool is_hidden) {
+    if (!has_popup()) {
         return;
     }
     if (popup_ == nullptr) {
-        popup_ = std::make_unique<PopupWindow>(*window(), visual_);
+        popup_ = std::make_shared<PopupWindow>(*window(), visual_);
     }
     Rect const panel = children()[0]->frame();
     Point const from = rect().origin + panel.origin - Point{kShadowSpace, kShadowSpace};
     Point const to = rect().origin + panel.origin + Point{panel.size.width + kShadowSpace, panel.size.height + kShadowSpace};
-    popup_->place({static_cast<LONG>(std::floor(from.x * scale())), static_cast<LONG>(std::floor(from.y * scale())), static_cast<LONG>(std::ceil(to.x * scale())),
-                   static_cast<LONG>(std::ceil(to.y * scale()))});
+    popup_->place({static_cast<LONG>(std::lround(from.x * scale())), static_cast<LONG>(std::lround(from.y * scale())), static_cast<LONG>(std::lround(to.x * scale())),
+                   static_cast<LONG>(std::lround(to.y * scale()))}, is_hidden);
 }
 
 void OverlayElement::place_children(layout::Proposal, Size size) { place_panel(kind_, *children()[0], anchor_frame_, size); }

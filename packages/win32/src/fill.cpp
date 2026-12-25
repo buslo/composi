@@ -14,13 +14,13 @@
 namespace composi::ui {
 namespace {
 
-bool is_in_menu(Visual const &visual) {
+bool is_in_popup(Visual const &visual) {
     Visual const *outer = &visual;
     while (outer->parent() != nullptr) {
         outer = outer->parent();
     }
     auto const *overlay = dynamic_cast<OverlayElement const *>(outer);
-    return overlay != nullptr && overlay->is_menu();
+    return overlay != nullptr && overlay->has_popup();
 }
 
 } // namespace
@@ -173,7 +173,7 @@ void FillElement::placed(Motion motion) {
     size_ = size;
     drawn_scale_ = scale();
     if (blurred_) {
-        blurred_->draw(shape_, size, scale(), std::get<Material>(paint_), line_, is_in_menu(*this));
+        blurred_->draw(shape_, size, scale(), std::get<Material>(paint_), line_, is_in_popup(*this));
         return;
     }
     auto const &color = std::get<Color>(paint_);

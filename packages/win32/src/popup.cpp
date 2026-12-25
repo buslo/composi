@@ -37,22 +37,30 @@ PopupWindow::PopupWindow(WindowElement &owner, wuc::Visual const &content) : own
     auto const interop = compositor.as<ABI::Windows::UI::Composition::Desktop::ICompositorDesktopInterop>();
     winrt::check_hresult(interop->CreateDesktopWindowTarget(handle_, FALSE, reinterpret_cast<ABI::Windows::UI::Composition::Desktop::IDesktopWindowTarget **>(winrt::put_abi(target_))));
     target_.Root(root_);
+    RegisterDragDrop(handle_, owner.drop_target());
 }
 
 PopupWindow::~PopupWindow() {
-    SetWindowLongPtrW(handle_, GWLP_USERDATA, 0);
+    disconnect();
     root_.Children().RemoveAll();
     target_.Root(nullptr);
     DestroyWindow(handle_);
 }
 
-void PopupWindow::place(RECT frame) {
+void PopupWindow::disconnect() {
+    RevokeDragDrop(handle_);
+    SetWindowLongPtrW(handle_, GWLP_USERDATA, 0);
+}
+
+void PopupWindow::place(RECT frame, bool is_hidden) {
     root_.Offset({static_cast<float>(-frame.left), static_cast<float>(-frame.top), 0});
     POINT origin{0, 0};
     ClientToScreen(owner_, &origin);
     OffsetRect(&frame, origin.x, origin.y);
-    bool const shows = IsWindowVisible(owner_) != FALSE && IsWindowVisible(handle_) == FALSE;
-    SetWindowPos(handle_, HWND_TOP, frame.left, frame.top, frame.right - frame.left, frame.bottom - frame.top, SWP_NOACTIVATE | SWP_NOOWNERZORDER | (shows ? SWP_SHOWWINDOW : SWP_NOZORDER));
+    bool const was_visible = IsWindowVisible(handle_) != FALSE;
+    bool const is_visible = !is_hidden && IsWindowVisible(owner_) != FALSE;
+    UINT const change = is_visible == was_visible ? SWP_NOZORDER : is_visible ? SWP_SHOWWINDOW : SWP_HIDEWINDOW;
+    SetWindowPos(handle_, HWND_TOP, frame.left, frame.top, frame.right - frame.left, frame.bottom - frame.top, SWP_NOACTIVATE | SWP_NOOWNERZORDER | change);
 }
 
 bool PopupWindow::is_at_pointer(HWND owner) {
@@ -83,6 +91,8 @@ LRESULT CALLBACK PopupWindow::handle_message(HWND window, UINT message, WPARAM w
         if (auto const result = owner->popup_message(window, message, wparam, lparam)) {
             return *result;
         }
+    } else if (message == WM_NCHITTEST) {
+        return HTTRANSPARENT;
     }
     return DefWindowProcW(window, message, wparam, lparam);
 }

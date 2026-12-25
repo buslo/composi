@@ -26,6 +26,7 @@ AppKit applies the limits only when the user changes the size. `WindowElement` a
 The title still names the window for Mission Control and VoiceOver.
 
 A `WindowDragBox` replaces the title bar: it moves the window, and the window buttons go to the place that its `window_buttons` option gives.
+`window_metrics.current().buttons` gives the side and the size of the buttons to a component. The `Window` provides it, because another platform has other buttons.
 AppKit has no function to move these buttons. `ComposiWindow` changes the frames of the native buttons and of the title bar around them, and it does that again after each resize.
 In full screen, macOS has its own title bar, so the buttons are not in the box.
 

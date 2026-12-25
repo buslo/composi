@@ -20,6 +20,7 @@
 #include "composi/composition/build_context.hpp"
 #include "composi/ui/platform/component.hpp"
 #include "composi/ui/platform/platform.hpp"
+#include "composi/ui/platform/window_content.hpp"
 
 #include <commctrl.h>
 #include <dwmapi.h>
@@ -44,7 +45,7 @@ constexpr DWORD kExStyle = WS_EX_NOREDIRECTIONBITMAP; // the window has only com
 constexpr double kDragDistance = 4;                   // of the pointer, before a press becomes a drag
 constexpr double kWheelStep = 100;                    // the points for one step of a wheel
 constexpr double kTopEdge = 32;                       // moves a window without a title bar and without a WindowDragBox
-constexpr Size kNativeButtons{3 * 46, 32};
+constexpr Size kNativeButtons{3 * 46, 32};            // the size in a normal title bar
 
 /// The nodes of a Window: the menus of the MenuBar, if the window shows them, and the content.
 struct WindowMenuNode : layout::WrapperNode {
@@ -57,7 +58,7 @@ struct WindowNode : layout::LayoutNode {
     NodeBuilder content;
     WindowNode(WindowOptions o, NodeBuilder c) : options(std::move(o)), content(std::move(c)) {}
     NodeList build_content() const override {
-        NodeList nodes = content_scope(content);
+        NodeList nodes = window_content(content, {.buttons = {.visible = !options.title_bar, .edge = Align::End, .width = kNativeButtons.width, .height = kNativeButtons.height}});
         if (options.title_bar) {
             nodes.push_back(component([] {
                                 if (NodePtr menu = window_menu()) {
@@ -354,10 +355,15 @@ void WindowElement::update_layout() {
     Size const all = size();
     reset();
     layout::Element::place({}, all);
+    Rect const buttons = options_.title_bar ? Rect{} : Rect{{all.width - kNativeButtons.width, 0}, kNativeButtons};
+    if (DragBoxElement::avoid(*this, buttons)) {
+        reset();
+        layout::Element::place({}, all);
+    }
     auto const overlays = OverlayElement::find_all(*this);
     std::vector<wuc::Visual> front;
     for (OverlayElement const *overlay : overlays) {
-        if (!overlay->is_menu()) { // a menu has its own native window
+        if (!overlay->has_popup()) {
             front.push_back(overlay->visual());
         }
     }
@@ -367,15 +373,15 @@ void WindowElement::update_layout() {
     for (OverlayElement *overlay : overlays) {
         overlay->update_layout(*this);
         placer.place_all(*overlay, {}, overlay);
-        overlay->place_popup();
+        bool const is_hidden = std::ranges::any_of(std::ranges::find(overlays, overlay), overlays.end(), [](OverlayElement const *later) { return !later->has_popup(); });
+        overlay->place_popup(is_hidden);
         overlay->animate_in_once();
     }
     placer.animate_in();
 
     buttons_.visual().IsVisible(!options_.title_bar);
     if (!options_.title_bar) {
-        Rect const native{{all.width - kNativeButtons.width, 0}, kNativeButtons};
-        buttons_.place(DragBoxElement::buttons_in(*this).value_or(native), scale_, IsZoomed(handle_) != FALSE);
+        buttons_.place(buttons, scale_, IsZoomed(handle_) != FALSE);
     }
 }
 
@@ -831,6 +837,8 @@ bool WindowElement::open_menu() {
     return true;
 }
 
+IDropTarget *WindowElement::drop_target() const { return drop_target_.get(); }
+
 std::optional<LRESULT> WindowElement::popup_message(HWND popup, UINT message, WPARAM wparam, LPARAM lparam) {
     switch (message) {
     case WM_MOUSEMOVE: {
@@ -848,6 +856,10 @@ std::optional<LRESULT> WindowElement::popup_message(HWND popup, UINT message, WP
         return 0;
     }
     case WM_LBUTTONDOWN:
+        if (!active_) { // a popover stays open while the user is in another app, and it cannot get the focus itself
+            SetForegroundWindow(handle_);
+        }
+        break;
     case WM_LBUTTONUP:
     case WM_RBUTTONUP:
         break;
@@ -892,8 +904,13 @@ LRESULT WindowElement::message(UINT message, WPARAM wparam, LPARAM lparam) {
     case WM_NCHITTEST:
         return hit_frame(lparam);
     case WM_NCRBUTTONDOWN:
-    case WM_MOVE: // a menu does not follow its window
         OverlayElement::close_menus(*this);
+        break;
+    case WM_MOVE:
+        OverlayElement::close_menus(*this);
+        if (IsIconic(handle_) == FALSE && OverlayElement::has_popover(*this)) {
+            update_app();
+        }
         break;
     case WM_NCMOUSEMOVE:
     case WM_NCMOUSELEAVE:

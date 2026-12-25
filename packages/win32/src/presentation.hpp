@@ -21,7 +21,7 @@ namespace composi::ui {
 class AnchorElement : public layout::WrapperElement, public ContainerPart {};
 
 /// Content in front of everything else in a window. It covers the whole window, so that no click goes behind it.
-/// A menu covers the whole screen around the window, and shows its panel in a native window of its own.
+/// A menu and a popover cover the whole screen around the window, and show their panel in a native window of its own.
 /// It is the root of its own layout, and its one child is the panel.
 class OverlayElement : public layout::Element, public Visual, public TransitioningElement {
 public:
@@ -64,8 +64,12 @@ public:
     /// Gives a frame to the panel. The anchor must have its place in the window.
     void update_layout(WindowElement &window);
 
-    /// Moves the native window of a menu to the panel. Call it after the Placer.
-    void place_popup();
+    /// Moves the native window to the panel. Call it after the Placer.
+    /// It is hidden while a later dialog is open, because that one is in the window behind it.
+    void place_popup(bool is_hidden);
+
+    /// True if a popover is open in the window. It follows a move of the window.
+    static bool has_popover(WindowElement const &window);
 
     PopupWindow const *popup() const { return popup_.get(); }
 
@@ -74,6 +78,9 @@ public:
 
     OverlayKind kind() const { return kind_; }
     bool is_menu() const { return kind_ == OverlayKind::Menu || kind_ == OverlayKind::SubMenu; }
+
+    /// True for the ones that show their panel in a native window. A dialog belongs into its window.
+    bool has_popup() const { return kind_ != OverlayKind::Dialog; }
 
 protected:
     Size pick_size(layout::Proposal proposal) override { return {proposal.width.value_or(0), proposal.height.value_or(0)}; }
@@ -89,7 +96,7 @@ private:
     bool has_focus_ = false;            // it got the focus once
     std::weak_ptr<Visual *> old_focus_; // the one with the focus before it opened
     wuc::SpriteVisual visual_ = Graphics::get().compositor().CreateSpriteVisual();
-    std::unique_ptr<PopupWindow> popup_; // of a menu
+    std::shared_ptr<PopupWindow> popup_; // shared with the task that closes it after the way out
 };
 
 } // namespace composi::ui

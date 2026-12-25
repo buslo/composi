@@ -16,6 +16,7 @@
 #include "composi/layout/element.hpp"
 #include "composi/layout/lazy_stack.hpp"
 #include "composi/layout/node.hpp"
+#include "composi/ui/platform/window_content.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -415,11 +416,17 @@ void notify_appearance(Element &element) {
     }
 }
 
+// The standard buttons at the start of a title bar, with the space around them.
+constexpr double kButtonsWidth = 78;
+constexpr double kButtonsHeight = 28;
+
 struct WindowNode : layout::LayoutNode {
     WindowOptions options;
     NodeBuilder content;
     WindowNode(WindowOptions o, NodeBuilder c) : options(std::move(o)), content(std::move(c)) {}
-    NodeList build_content() const override { return content_scope(content); }
+    NodeList build_content() const override {
+        return window_content(content, {.buttons = {.visible = !options.title_bar, .edge = layout::Align::Start, .width = kButtonsWidth, .height = kButtonsHeight}});
+    }
     std::size_t identity_salt() const override { return content.identity(); }
     std::unique_ptr<Element> make_element() const override { return std::make_unique<WindowElement>(); }
     void update(Element &element) const override { static_cast<WindowElement &>(element).set(options); }

@@ -70,6 +70,11 @@ Component const member_list([] {
     };
 
     Column([=] {
+        bool const has_buttons = window_metrics.current().buttons.width_at(Align::End) > 0; // they need the top row
+        if (has_buttons) {
+            WindowDragBox({.window_buttons = std::nullopt})
+               | Frame{.height = 48};
+        }
         Row({.spacing = 6}, [=] {
             icon(assets::icons::search, 14)
                | Foreground{foreground::muted};
@@ -78,7 +83,7 @@ Component const member_list([] {
            | Background{[] {
                  Fill(RoundedRectangle{4}, background::rail);
              }}
-           | Padding{12, 12, 12, 0};
+           | Padding{12, has_buttons ? 0.0 : 12.0, 12, 0};
         Scroll([=] {
             Column([=] {
                 group("ONLINE", true);

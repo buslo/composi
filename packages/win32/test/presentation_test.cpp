@@ -49,6 +49,39 @@ TEST(Popover, AClickOutsideOrEscapeClosesIt) {
     EXPECT_FALSE(open.peek());
 }
 
+TEST(Popover, GoesOverTheEdgeAndFollowsItsWindow) {
+    State<bool> open{true};
+    State<bool> ask{false};
+    Fixture f([=] {
+        Text("anchor") | Popover{open, [] { Text("inside") | Frame{300, 200}; }} | Sheet{ask, [] { Text("question"); }} | kWindow;
+    },
+              {.width = 120, .height = 80});
+    HWND const popup = f.all<OverlayElement>().at(0)->popup()->handle();
+    RECT before{};
+    GetWindowRect(popup, &before);
+    EXPECT_GT((before.right - before.left) / f.window().scale(), 300);
+
+    // Away from the edges of the screen, the popover has the same place below its anchor.
+    auto const distance = [&](LONG x, LONG y) {
+        SetWindowPos(f.window().handle(), nullptr, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        f.app.update(); // WM_MOVE does it only in a window that is on the screen
+        RECT frame{};
+        GetWindowRect(popup, &frame);
+        return frame.top - y;
+    };
+    EXPECT_EQ(distance(500, 100), distance(520, 140));
+
+    ask = true;
+    f.app.update();
+    EXPECT_EQ(open_overlays(f), 2U);
+    EXPECT_NE(f.all<OverlayElement>().at(0)->popup(), nullptr);
+    EXPECT_EQ(f.all<OverlayElement>().at(1)->popup(), nullptr); // a dialog stays in its window
+    ask = false;
+    open = false;
+    f.app.update();
+    EXPECT_FALSE(IsWindow(popup));
+}
+
 TEST(Sheet, BlocksTheWindowAndGivesTheFocusBack) {
     State<bool> open{false};
     State<std::string> text{""};

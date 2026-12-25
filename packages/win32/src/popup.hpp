@@ -6,7 +6,7 @@ namespace composi::ui {
 
 class WindowElement;
 
-/// A native window without a frame that shows a menu, so that the menu can be larger than the window of the app.
+/// A native window without a frame that shows a menu or a popover, so that it can go over the edge of the window of the app.
 /// It only shows: it never gets the focus, and it gives each event of the pointer to its owner, with a place in the owner.
 class PopupWindow {
 public:
@@ -16,8 +16,11 @@ public:
     ~PopupWindow();
 
     /// `frame` is in pixels, from the top left corner of the content of the owner.
-    /// The place of the content also counts from there. The popup becomes visible if the owner is.
-    void place(RECT frame);
+    /// The place of the content also counts from there. The popup is visible if the owner is, and if it is not `is_hidden`.
+    void place(RECT frame, bool is_hidden);
+
+    /// The owner gets no more events. The popup only shows its last picture, and a click goes to what is behind it.
+    void disconnect();
 
     HWND handle() const { return handle_; }
 
