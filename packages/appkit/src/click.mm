@@ -1,6 +1,7 @@
 #include "click.hpp"
 
 #include "accessibility.hpp"
+#include "drag_drop.hpp"
 #include "text.hpp"
 
 #include <functional>
@@ -58,7 +59,8 @@
 }
 
 - (void)mouseDragged:(NSEvent *)event {
-    [self showPressed:_enabled && [self contains:event]];
+    [super mouseDragged:event]; // for a Draggable around this view
+    [self showPressed:_enabled && !compose::ui::DragSession::is_active() && [self contains:event]];
 }
 
 - (void)mouseUp:(NSEvent *)event {

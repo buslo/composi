@@ -71,6 +71,7 @@ Component const mail_row([](Mailbox box, Mail mail) {
                  }}
        | OnClick{[=] { box.show(mail.id); }}
        | Hovered{hovered}
+       | Draggable{MailId{mail.id}}
        | ContextMenu{[=] {
              MenuItem(mail.unread ? "Mark as read" : "Mark as unread", [=] { box.toggle_unread(mail.id); });
              MenuItem("Star", [=] { box.toggle_star(mail.id); }, {.checked = mail.starred});

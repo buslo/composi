@@ -1,5 +1,7 @@
 #include "text_input.hpp"
 
+#include "drag_drop.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -79,7 +81,7 @@ NSColor *placeholder_color(NSColor *text) {
 
 @end
 
-@interface ComposeTextView : NSTextView <NSTextViewDelegate>
+@interface ComposeTextView : ComposeDropTextView <NSTextViewDelegate>
 @property(nonatomic) compose::ui::TextEditorElement *element; // null after the element is gone
 @property(nonatomic, copy) NSString *placeholder;
 @property(nonatomic, strong) NSUndoManager *history; // its own one, because the window shares one with all views

@@ -4,6 +4,7 @@
 #include "animated.hpp"
 #include "app.hpp"
 #include "drag_box.hpp"
+#include "drag_drop.hpp"
 #include "focus.hpp"
 #include "hover.hpp"
 #include "presentation.hpp"
@@ -188,6 +189,7 @@
 
 @implementation ComposeWindowView {
     std::optional<NSPoint> _pointer; // the place in the window, or nothing outside of it
+    ComposeDropTextView *_editor;    // of the text field with the focus
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
@@ -264,6 +266,18 @@
 
 - (BOOL)windowShouldClose:(NSWindow *)__unused sender {
     return _element == nullptr || _element->request_close();
+}
+
+/// The standard editor does not know a DropTarget around its field. A password keeps its own editor.
+- (id)windowWillReturnFieldEditor:(NSWindow *)__unused sender toObject:(id)client {
+    if (![client isKindOfClass:NSTextField.class] || [client isKindOfClass:NSSecureTextField.class]) {
+        return nil;
+    }
+    if (_editor == nil) {
+        _editor = [[ComposeDropTextView alloc] initWithFrame:NSZeroRect];
+        _editor.fieldEditor = YES;
+    }
+    return _editor;
 }
 
 - (void)windowWillClose:(NSNotification *)__unused notification {

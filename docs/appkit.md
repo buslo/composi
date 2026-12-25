@@ -45,6 +45,7 @@ Each window is the root of its own layout. A `Window` inside another one is an e
 | `SplitView` | Nothing for the panes, and an `NSView` for the line |
 | `DatePicker` | An `NSDatePicker` |
 | `Opacity`, `Shadow`, `Tooltip`, `Cursor`, `OnDrag`, `OnKey`, `Accessibility` with a role | An `NSView` around the element |
+| `Draggable`, `DropTarget` | An `NSView` around the element |
 | `Popover`, `Sheet`, `Alert`, `ContextMenu` | The same, and an `NSView` in front of the window while it is open |
 | `ProgressView`, `Spinner` | A `CALayer` in an `NSView` for VoiceOver |
 | `SelectableText` | An `NSTextView` |
@@ -279,6 +280,20 @@ A `Drag` counts from the corner that the element has at the press, because the d
 `OnKey` gets a key from the view with the focus, or from a view inside it. A key that it does not use goes to the next `OnKey` around it.
 The keys have names of our own, such as `kLeftKey`, and `src/input.mm` has the AppKit codes.
 The order is: a `Shortcut`, Escape for a popover or a menu, the view with the focus, and then the `OnKey` around it.
+
+## Drag and drop
+
+`Draggable` and `DropTarget<T>` meet by the C++ type of the value. The pasteboard cannot hold such a value, so `DragSession` keeps it, and the pasteboard gets only a mark.
+Another app thus cannot read it. Only `Files` and `std::string` have a type that other apps know.
+
+AppKit asks only the innermost view that knows the type on the pasteboard. That view thus looks for the nearest `DropTarget` around it that accepts the value.
+A native text view is such a view too. It would write the path of a file into the text, so `ComposeDropTextView` asks the targets around it first. It keeps a text.
+The window gives this class to a `TextField` as its editor. A `SecureField` keeps its own editor, so a file on it does not go to the target while it has the focus.
+
+A press can become a click or a drag. The drag starts after 4 points, and `ComposeClickView` then ends its press without a click.
+AppKit sends no release after that. A new press also ends an old drag, so a lost message cannot block the next one.
+
+A drop from our own source is a move, and every other drop is a copy. A native text view deletes its text after a move.
 
 ## Menus and shortcuts
 

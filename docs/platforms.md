@@ -21,7 +21,7 @@ A platform thus supplies these parts:
 - Text input, with input methods, selection, and Undo
 - Accessibility
 - Animation of the position, the size, and the opacity
-- File dialogs and the clipboard
+- File dialogs, the clipboard, and drag and drop
 
 Text input is the largest risk on each platform. An input method and a screen reader need much work without a native text view.
 

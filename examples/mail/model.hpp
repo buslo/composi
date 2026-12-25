@@ -50,6 +50,11 @@ struct Mail {
     bool operator==(Mail const &) const = default; // State compares its values
 };
 
+/// What the pointer carries while the user drags a message.
+struct MailId {
+    int value = 0;
+};
+
 extern std::string const kMe; // the address of the user
 
 std::vector<Mail> sample_mails();

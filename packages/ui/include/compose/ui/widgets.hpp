@@ -7,6 +7,7 @@
 #include "compose/ui/animation.hpp"      // IWYU pragma: export
 #include "compose/ui/clipboard.hpp"      // IWYU pragma: export
 #include "compose/ui/controls.hpp"       // IWYU pragma: export
+#include "compose/ui/drag_drop.hpp"      // IWYU pragma: export
 #include "compose/ui/effects.hpp"        // IWYU pragma: export
 #include "compose/ui/file_dialog.hpp"    // IWYU pragma: export
 #include "compose/ui/input.hpp"          // IWYU pragma: export
@@ -14,6 +15,7 @@
 #include "compose/ui/presentation.hpp"   // IWYU pragma: export
 #include "compose/ui/shape.hpp"          // IWYU pragma: export
 #include "compose/ui/split_view.hpp"     // IWYU pragma: export
+#include "compose/ui/state_flag.hpp"     // IWYU pragma: export
 #include "compose/ui/style.hpp"          // IWYU pragma: export
 
 #include "compose/composition/chain.hpp"
@@ -23,7 +25,6 @@
 #include <limits>
 #include <optional>
 #include <string>
-#include <type_traits>
 
 /// The widgets. This package declares them, and a platform package such as appkit draws them.
 namespace compose::ui {
@@ -177,24 +178,6 @@ struct OnClick {
 /// Cuts the element and its clicks to a shape: `Image("me.png", Fit::Cover) | Frame{40, 40} | Clip{Circle{}}`.
 struct Clip {
     Shape shape;
-};
-
-/// A State that says yes or no for one element, or a State that holds the value of one element among several.
-struct StateFlag {
-    std::function<bool()> read;
-    std::function<void(bool)> write;
-
-    StateFlag(State<bool> state) : read([=] { return *state; }), write([=](bool on) { state = on; }) {}
-
-    template <class T>
-    StateFlag(State<std::optional<T>> state, std::type_identity_t<T> value)
-        : read([=] { return *state == value; }), write([=](bool on) {
-              if (on) {
-                  state = value;
-              } else if (*state == value) { // it can hold the value of another element already
-                  state = std::nullopt;
-              }
-          }) {}
 };
 
 /// Connects the keyboard focus to a State. A write moves the focus, and a click or Tab writes the State:

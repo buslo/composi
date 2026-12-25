@@ -16,6 +16,8 @@
 namespace mail {
 
 Component const editor([](Mailbox box) {
+    State over{false}; // a file is above the editor
+    auto const attach = [=](std::vector<std::filesystem::path> const &files) { box.attachment = files[0].filename().string(); };
     auto const line = [] {
         Fill(Rectangle{}, background::line)
            | Frame{.height = 1};
@@ -43,7 +45,7 @@ Component const editor([](Mailbox box) {
         Row({.spacing = 8}, [=] {
             Button("Discard", [=] { box.finish(std::nullopt); }, ButtonStyle::Destructive);
             Button([=] { Label((*box.attachment).empty() ? "Attach…" : *box.attachment, assets::icons::paperclip); }, [=] {
-                open_file_dialog({.button = "Attach"}, [=](std::vector<std::filesystem::path> files) { box.attachment = files[0].filename().string(); });
+                open_file_dialog({.button = "Attach"}, attach);
             }) | MaxLines{1};
             Spacer();
             Button("Save draft", [=] { box.finish(Folder::Drafts); })
@@ -54,7 +56,8 @@ Component const editor([](Mailbox box) {
         });
     }) | Padding{20}
        | Frame{560, 440}
-       | Background{[] { Fill(RoundedRectangle{14}, background::paper); }}
+       | Background{[=] { Fill(RoundedRectangle{14}, background::paper, Border{*over ? foreground::accent : background::paper, 2}); }}
+       | DropTarget<Files>{[=](Files const &files) { attach(files.paths); }, over}
        | Foreground{foreground::primary};
 });
 

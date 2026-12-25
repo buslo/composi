@@ -19,12 +19,14 @@ namespace {
 
 Component const folder_row([](Mailbox box, FolderInfo info) {
     State hovered{false};
+    State over{false}; // a message is above the folder
+    bool const can_take = info.folder == Folder::Inbox || info.folder == Folder::Archive || info.folder == Folder::Trash;
     bool const selected = *box.folder == info.folder;
     auto const count = std::ranges::count_if(*box.mails, [=](Mail const &mail) {
         return mail.folder == info.folder && (mail.unread || info.folder == Folder::Drafts);
     });
 
-    Row({.spacing = 10}, [=] {
+    Chain row = Row({.spacing = 10}, [=] {
         icon(info.icon, 16)
            | Foreground{selected ? foreground::accent : foreground::muted};
         Text(info.name)
@@ -40,9 +42,15 @@ Component const folder_row([](Mailbox box, FolderInfo info) {
              if (selected || *hovered) {
                  Fill(RoundedRectangle{9}, selected ? background::selected : background::hovered);
              }
+             if (*over) {
+                 Fill(RoundedRectangle{9}, background::selected, Border{foreground::accent, 2});
+             }
          }}
        | OnClick{[=] { box.show_folder(info.folder); }}
        | Hovered{hovered};
+    if (can_take) {
+        std::move(row) | DropTarget<MailId>{[=](MailId id) { box.put(id.value, info.folder); }, over};
+    }
 });
 
 } // namespace
