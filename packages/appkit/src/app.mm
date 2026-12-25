@@ -8,9 +8,9 @@
 #include "transition.hpp"
 #include "window.hpp"
 
-#include "compose/appkit/run.hpp"
 #include "compose/layout/lazy_stack.hpp"
 #include "compose/reactive/drain.hpp"
+#include "compose/ui/run.hpp"
 
 #import <QuartzCore/QuartzCore.h>
 
@@ -19,7 +19,7 @@
 #include <utility>
 #include <vector>
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 App *g_current = nullptr;
@@ -181,7 +181,7 @@ void App::update() {
     }
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui
 
 @interface ComposeAppDelegate : NSObject <NSApplicationDelegate>
 @end
@@ -189,13 +189,13 @@ void App::update() {
 @implementation ComposeAppDelegate
 
 - (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)__unused sender {
-    compose::appkit::stop_loop();
+    compose::ui::stop_loop();
     return NSTerminateCancel;
 }
 
 @end
 
-int compose::appkit::run(NodeBuilder content) {
+int compose::ui::run(NodeBuilder content) {
     @autoreleasepool {
         NSApplication *app = [NSApplication sharedApplication];
         app.activationPolicy = NSApplicationActivationPolicyRegular;

@@ -3,16 +3,16 @@
 #include "safe_area.hpp"
 #include "visual.hpp"
 
-#include "compose/appkit/widgets.hpp"
 #include "compose/layout/lazy_stack.hpp"
 #include "compose/layout/node.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include <optional>
 #include <vector>
 
 @class ComposeDocumentView;
 
-namespace compose::appkit {
+namespace compose::ui {
 
 /// The element of Scroll: an NSScrollView, and a document view with the content in it.
 class ScrollElement : public layout::Element, public Visual, public SafeArea {
@@ -66,4 +66,4 @@ private:
     bool follow_end_ = true; // the user sees the end, and it must stay visible
 };
 
-} // namespace compose::appkit
+} // namespace compose::ui

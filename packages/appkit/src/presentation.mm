@@ -1,11 +1,11 @@
 #include "presentation.hpp"
 
 #include "accessibility.hpp"
-#include "component.hpp"
+#include "compose/ui/platform/component.hpp"
+#include "compose/ui/platform/locals.hpp"
 #include "focus.hpp"
-#include "locals.hpp"
 
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -19,7 +19,7 @@
 
 /// Takes each click, scroll, and key that the panel does not use.
 @interface ComposeOverlayView : NSView
-@property(nonatomic) compose::appkit::OverlayElement *element; // null after the element is gone
+@property(nonatomic) compose::ui::OverlayElement *element; // null after the element is gone
 @end
 
 @implementation ComposeOverlayView
@@ -33,7 +33,7 @@
 }
 
 - (NSView *)hitTest:(NSPoint)point {
-    return compose::appkit::is_leaving(self) ? nil : [super hitTest:point];
+    return compose::ui::is_leaving(self) ? nil : [super hitTest:point];
 }
 
 - (BOOL)acceptsFirstResponder {
@@ -80,16 +80,16 @@
 }
 
 - (NSArray *)accessibilityChildren {
-    return _element != nullptr ? compose::appkit::accessibility_children(*_element, self) : @[];
+    return _element != nullptr ? compose::ui::accessibility_children(*_element, self) : @[];
 }
 
 - (id)accessibilityHitTest:(NSPoint)point {
-    return compose::appkit::accessibility_hit(self, point);
+    return compose::ui::accessibility_hit(self, point);
 }
 
 @end
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 constexpr double kMargin = 8; // between a panel and the edge of the window
@@ -347,52 +347,6 @@ struct AnchorNode : layout::WrapperNode {
     std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<AnchorElement>(); }
 };
 
-void alert_button(State<bool> const &open, AlertButton const &button, bool is_default) {
-    ButtonStyle const style = button.role == AlertRole::Destructive ? ButtonStyle::Destructive : is_default ? ButtonStyle::Primary
-                                                                                                             : ButtonStyle::Normal;
-    auto const click = [open, action = button.action] {
-        open = false;
-        if (action) {
-            action();
-        }
-    };
-    Chain chain = Button([label = button.label] { Text(label) | Frame{.width = kInfinity}; }, click, style);
-    if (button.role == AlertRole::Cancel) {
-        std::move(chain) | Shortcut{.key = kEscapeKey, .command = false};
-    } else if (is_default) {
-        std::move(chain) | Shortcut{.key = kReturnKey, .command = false};
-    }
-}
-
-void alert_content(Alert const &alert) {
-    std::vector<AlertButton> buttons = alert.buttons;
-    if (buttons.empty()) {
-        buttons.push_back({"OK"});
-    }
-    Column({.spacing = 16, .align = Align::Start}, [=] {
-        Column({.spacing = 6, .align = Align::Start}, [=] {
-            Text(alert.title) | Font{.size = 14, .weight = Weight::Semibold};
-            if (!alert.message.empty()) {
-                Text(alert.message);
-            }
-        });
-        auto const add = [=](std::size_t i) { alert_button(alert.open, buttons[i], i == 0 && buttons[i].role == AlertRole::Normal); };
-        if (buttons.size() <= 2) {
-            Row({.spacing = 8}, [=] {
-                for (std::size_t i = buttons.size(); i > 0; --i) { // the first one is on the right
-                    add(i - 1);
-                }
-            });
-        } else {
-            Column({.spacing = 8}, [=] {
-                for (std::size_t i = 0; i < buttons.size(); ++i) {
-                    add(i);
-                }
-            });
-        }
-    }) | Padding{20} | Frame{.width = 280};
-}
-
 } // namespace
 
 Chain present(Chain chain, OverlayKind kind, StateFlag open, NodeBuilder content, std::function<std::optional<layout::Point>()> at) {
@@ -402,11 +356,4 @@ Chain present(Chain chain, OverlayKind kind, StateFlag open, NodeBuilder content
     });
 }
 
-Chain operator|(Chain chain, Popover popover) { return present(std::move(chain), OverlayKind::Popover, std::move(popover.open), std::move(popover.content)); }
-Chain operator|(Chain chain, Sheet sheet) { return present(std::move(chain), OverlayKind::Dialog, std::move(sheet.open), std::move(sheet.content)); }
-Chain operator|(Chain chain, Alert alert) {
-    State<bool> const open = alert.open;
-    return present(std::move(chain), OverlayKind::Dialog, open, [alert = std::move(alert)] { alert_content(alert); });
-}
-
-} // namespace compose::appkit
+} // namespace compose::ui

@@ -1,6 +1,6 @@
 // A counter, with a second window for the help. Run it with `pnpm example:appkit`.
-#include "compose/appkit/run.hpp"
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/run.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "compose/composition/component.hpp"
 #include "compose/reactive/state.hpp"
@@ -8,7 +8,7 @@
 #include <string>
 
 using namespace compose;
-using namespace compose::appkit;
+using namespace compose::ui;
 
 namespace {
 

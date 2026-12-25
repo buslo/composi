@@ -6,7 +6,7 @@
 
 #include <functional>
 
-namespace compose::appkit {
+namespace compose::ui {
 
 /// The element of Focused: it keeps the State and the focus of its content the same.
 class FocusElement : public layout::WrapperElement {
@@ -41,4 +41,4 @@ private:
     bool changed_ = false; // the app changed the State, and the focus did not follow yet
 };
 
-} // namespace compose::appkit
+} // namespace compose::ui

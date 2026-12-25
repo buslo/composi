@@ -9,7 +9,7 @@
 
 @class ComposeHoverView;
 
-namespace compose::appkit {
+namespace compose::ui {
 
 /// The element of Hovered: a view around its content that knows if the pointer is on it.
 class HoverElement : public layout::WrapperElement, public Visual {
@@ -32,4 +32,4 @@ private:
     ComposeHoverView *view_;
 };
 
-} // namespace compose::appkit
+} // namespace compose::ui

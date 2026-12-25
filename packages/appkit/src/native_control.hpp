@@ -2,8 +2,8 @@
 
 #include "visual.hpp"
 
-#include "compose/appkit/controls.hpp"
 #include "compose/layout/element.hpp"
+#include "compose/ui/controls.hpp"
 
 #include <chrono>
 #include <functional>
@@ -12,7 +12,7 @@
 
 @class ComposeTarget;
 
-namespace compose::appkit {
+namespace compose::ui {
 
 /// The part that the native controls share. A subclass owns the view.
 class NativeControlElement : public layout::Element, public Visual {
@@ -50,4 +50,4 @@ private:
     NSDatePicker *view_ = [[NSDatePicker alloc] initWithFrame:NSZeroRect];
 };
 
-} // namespace compose::appkit
+} // namespace compose::ui

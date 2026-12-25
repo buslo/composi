@@ -1,7 +1,7 @@
 // The native controls, and the containers of a form.
 #include "fixture.hpp"
 
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "compose/reactive/state.hpp"
 
@@ -10,7 +10,7 @@
 #include <chrono>
 #include <string>
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 /// Runs the action of a control, as after a change of the user.
@@ -305,14 +305,14 @@ TEST(Disabled, TurnsOffEverythingInside) {
     click_button();
     EXPECT_EQ(clicks, 0);
     EXPECT_FALSE(button.accessibilityEnabled);
-    EXPECT_FALSE(compose::appkit::button(f.root(), 1).accessibilityEnabled); // the outer one wins
+    EXPECT_FALSE(compose::ui::button(f.root(), 1).accessibilityEnabled); // the outer one wins
     EXPECT_FALSE(find<NSTextField>(f.root()).enabled);
     off = false;
     f.app.update();
     click_button();
     EXPECT_EQ(clicks, 1);
     EXPECT_EQ(button.alphaValue, 1);
-    EXPECT_TRUE(compose::appkit::button(f.root(), 1).accessibilityEnabled);
+    EXPECT_TRUE(compose::ui::button(f.root(), 1).accessibilityEnabled);
     EXPECT_TRUE(find<NSTextField>(f.root()).enabled);
 }
 
@@ -342,4 +342,4 @@ TEST(Effects, SetTheView) {
     EXPECT_STREQ(opacity.subviews[0].toolTip.UTF8String, "help");
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

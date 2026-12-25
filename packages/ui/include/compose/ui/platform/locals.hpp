@@ -1,0 +1,24 @@
+#pragma once
+
+#include "compose/composition/local.hpp"
+
+#include <string>
+
+/// The Local values that more than one source file reads.
+namespace compose::ui {
+
+inline Local<double> const font_size{13};
+
+/// The title of the LabeledContent or the Toggle around a control, for VoiceOver. Empty outside of them.
+inline Local<std::string> const control_label{""};
+
+/// True for the content of a LabeledContent, which is at the right edge.
+inline Local<bool> const align_right{false};
+
+/// True inside a Disabled.
+inline Local<bool> const is_disabled{false};
+
+/// True for the content of a Section.
+inline Local<bool> const in_section{false};
+
+} // namespace compose::ui

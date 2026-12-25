@@ -2,14 +2,14 @@
 
 #include "model.hpp"
 
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "compose/composition/component.hpp"
 
 namespace mail {
 
 using namespace compose;
-using namespace compose::appkit;
+using namespace compose::ui;
 
 /// The folders, the messages, and the reader. The editor opens in front of them.
 extern Component<void(Mailbox box)> const mail_screen;

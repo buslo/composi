@@ -2,14 +2,14 @@
 
 #include "model.hpp"
 
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "compose/composition/component.hpp"
 
 namespace mail {
 
 using namespace compose;
-using namespace compose::appkit;
+using namespace compose::ui;
 
 /// The open message, with its actions.
 extern Component<void(Mailbox box)> const reader;

@@ -1,7 +1,7 @@
 // The text inputs, with the real AppKit editors.
 #include "fixture.hpp"
 
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "compose/reactive/state.hpp"
 
@@ -9,7 +9,7 @@
 
 #include <string>
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 NSTextField *field(Fixture &f) { return static_cast<NSTextField *>(f.root().subviews[0]); }
@@ -144,4 +144,4 @@ TEST(TextEditor, UndoBelongsToOneState) {
     EXPECT_EQ(*second, "other");
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

@@ -2,7 +2,7 @@
 
 #include "model.hpp"
 
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "compose/composition/component.hpp"
 #include "compose/reactive/state.hpp"
@@ -10,7 +10,7 @@
 namespace chat {
 
 using namespace compose;
-using namespace compose::appkit;
+using namespace compose::ui;
 
 /// The input for a new message.
 extern Component<void(ChannelPtr channel, State<bool> focused)> const composer;

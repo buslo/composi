@@ -1,7 +1,7 @@
 // The scroll position, the clicks inside a scroll, and the animations.
 #include "fixture.hpp"
 
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "compose/reactive/state.hpp"
 
@@ -10,7 +10,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 NSScrollView *scroll_view(Fixture &f) { return static_cast<NSScrollView *>(f.root().subviews[0]); }
@@ -240,4 +240,4 @@ TEST(Animation, ANewTextAndANewSizeAppearAtOnce) {
     EXPECT_EQ(found, "");
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

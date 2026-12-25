@@ -26,7 +26,7 @@
 
 @end
 
-namespace compose::appkit {
+namespace compose::ui {
 
 SafeArea &SafeAreaInsetElement::inner() const {
     auto *area = dynamic_cast<SafeArea *>(children()[0]);
@@ -78,4 +78,4 @@ bool BarElement::covers(NSView *view, NSPoint pointer) {
     return false;
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

@@ -1,27 +1,23 @@
-#include "compose/appkit/controls.hpp"
+#include "compose/ui/controls.hpp"
 
 #include "accessibility.hpp"
-#include "component.hpp"
-#include "locals.hpp"
-#include "look.hpp"
+#include "compose/ui/platform/component.hpp"
+#include "compose/ui/platform/locals.hpp"
+#include "compose/ui/platform/look.hpp"
 #include "native_control.hpp"
 #include "rows.hpp"
 #include "text.hpp"
 
-#include "compose/appkit/widgets.hpp"
 #include "compose/composition/component.hpp"
 #include "compose/layout/node.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include <chrono>
-#include <cstddef>
-#include <functional>
 #include <memory>
-#include <optional>
 #include <string>
 #include <utility>
-#include <vector>
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 constexpr Color kLink{0.2, 0.5, 0.95};
@@ -47,13 +43,6 @@ struct DatePickerNode : LayoutNode {
 
 } // namespace
 
-/// The value goes to the content in a component, because only that one can read the Disabled around it.
-Chain operator|(Chain chain, Disabled disabled) {
-    return component_around(std::move(chain), [=](NodePtr const &wrapped) {
-        ProvideLocal(is_disabled, disabled.disabled || is_disabled.current(), [=] { BuildContext::emit(wrapped); });
-    });
-}
-
 Chain Link(std::string label, std::string url) {
     auto const open = [=] {
         if (NSURL *address = [NSURL URLWithString:native_string(url)]) {
@@ -65,66 +54,8 @@ Chain Link(std::string label, std::string url) {
     return Text(std::move(label)) | Foreground{kLink} | OnClick{open} | Accessibility{.role = Role::Link} | Cursor{CursorShape::Hand};
 }
 
-Chain Divider(Axis axis) {
-    Frame const frame = axis == Axis::Horizontal ? Frame{.width = kInfinity, .height = 1} : Frame{.width = 1, .height = kInfinity};
-    return Fill(Rectangle{}, kLineGray) | frame;
-}
-
-Chain Label(std::string title, std::string image_file) {
-    return Row({.spacing = 6}, [=] {
-        double const size = font_size.current() + 3; // about the height of a line
-        Image(image_file, Fit::Contain) | Frame{.width = size, .height = size};
-        Text(title);
-    });
-}
-
-Chain Toggle(std::string label, State<bool> on) {
-    return detail::labeled(std::move(label), [=] { Toggle(on); });
-}
-
-Chain detail::labeled(std::string label, std::function<void()> control) {
-    return component([=] {
-        if (in_section.current()) {
-            LabeledContent(label, control);
-            return;
-        }
-        Row({.spacing = 8}, [=] {
-            Text(label);
-            ProvideLocal(control_label, label, control);
-        });
-    });
-}
-
 Chain DatePicker(State<std::chrono::sys_seconds> date, DatePickerOptions options) {
     return component([=] { BuildContext::emit(std::make_shared<DatePickerNode>(date, options)); });
-}
-
-Chain LabeledContent(std::string title, NodeBuilder content) {
-    return Row({.spacing = 8}, [=] {
-        Text(title);
-        Spacer();
-        ProvideLocal(control_label, title, [=] { ProvideLocal(align_right, true, content); });
-    });
-}
-
-Chain LabeledContent(std::string title, std::string value) {
-    return LabeledContent(std::move(title), [=] { Text(value) | Foreground{kTextGray}; });
-}
-
-Chain GroupBox(NodeBuilder content) { return GroupBox("", std::move(content)); }
-Chain GroupBox(std::string title, NodeBuilder content) {
-    return Column({.spacing = 6, .align = Align::Start}, [=] {
-        if (!title.empty()) {
-            Text(title) | Font{.weight = Weight::Semibold} | Padding{12, 0};
-        }
-        Column({.spacing = 8, .align = Align::Start}, content) | Padding{12} | Background{[] { Fill(RoundedRectangle{8}, kBoxGray); }};
-    });
-}
-
-SectionPart::SectionPart(std::string text) {
-    if (!text.empty()) {
-        content_ = [text = std::move(text)] { Text(text); };
-    }
 }
 
 Chain Section(NodeBuilder content) { return Section(SectionOptions{}, std::move(content)); }
@@ -142,8 +73,4 @@ Chain Section(SectionOptions options, NodeBuilder content) {
     });
 }
 
-Chain Form(NodeBuilder content) {
-    return Column({.spacing = 20, .align = Align::Start}, std::move(content)) | Padding{20} | Frame{.width = kInfinity};
-}
-
-} // namespace compose::appkit
+} // namespace compose::ui

@@ -4,7 +4,7 @@
 #include "../src/presentation.hpp"
 #include "fixture.hpp"
 
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "compose/reactive/state.hpp"
 
@@ -13,7 +13,7 @@
 #include <optional>
 #include <string>
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 constexpr Color kRed{1, 0, 0};
@@ -219,4 +219,4 @@ TEST(Alert, RunsTheActionOfItsButton) {
     EXPECT_FALSE(*open);
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

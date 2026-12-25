@@ -23,7 +23,7 @@
 
 @end
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 id native(Color const &color) { return CFBridgingRelease(CGColorCreateSRGB(color.red, color.green, color.blue, color.alpha)); }
@@ -145,4 +145,4 @@ Size FillElement::pick_size(Proposal proposal) {
     return {proposal.width.value_or(10), proposal.height.value_or(10)};
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

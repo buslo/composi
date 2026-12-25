@@ -3,15 +3,15 @@
 #include "model.hpp"
 #include "screens/mail_screen.hpp"
 
-#include "compose/appkit/run.hpp"
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/run.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "compose/reactive/remember.hpp"
 
 #include <optional>
 
 using namespace compose;
-using namespace compose::appkit;
+using namespace compose::ui;
 using namespace mail;
 
 int main() {

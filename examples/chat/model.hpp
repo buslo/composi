@@ -1,6 +1,6 @@
 #pragma once
 
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "compose/reactive/state.hpp"
 
@@ -12,7 +12,7 @@
 namespace chat {
 
 using namespace compose;
-using namespace compose::appkit;
+using namespace compose::ui;
 
 struct Person {
     std::string name;

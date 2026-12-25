@@ -1,10 +1,10 @@
 #pragma once
 
-#include "look.hpp"
+#include "compose/ui/platform/look.hpp"
 #include "visual.hpp"
 
-#include "compose/appkit/input.hpp"
 #include "compose/layout/node.hpp"
+#include "compose/ui/input.hpp"
 
 #include <functional>
 #include <optional>
@@ -13,7 +13,7 @@
 @class ComposeDragSourceView;
 @class ComposeKeyView;
 
-namespace compose::appkit {
+namespace compose::ui {
 
 /// The key of an event, with its modifiers.
 KeyPress key_press(NSEvent *event);
@@ -55,4 +55,4 @@ private:
     ComposeKeyView *view_;
 };
 
-} // namespace compose::appkit
+} // namespace compose::ui

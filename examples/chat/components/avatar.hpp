@@ -1,6 +1,6 @@
 #pragma once
 
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "compose/composition/component.hpp"
 
@@ -9,7 +9,7 @@
 namespace chat {
 
 using namespace compose;
-using namespace compose::appkit;
+using namespace compose::ui;
 
 /// The initials of a person, with a dot for the status. `around` is the color behind the avatar.
 extern Component<void(std::size_t person, double size, ColorStyle around)> const avatar;

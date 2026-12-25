@@ -1,6 +1,6 @@
 # The appkit package
 
-This document gives the reasons behind the code in `packages/appkit`. The headers say what each function does.
+This document gives the reasons behind the code in `packages/appkit`. It draws the widgets that [the ui package](ui.md) declares, so the headers are there.
 
 ## Windows
 
@@ -174,66 +174,12 @@ If the same input gets another `State`, it starts a new Undo history. Give it a 
 
 ## Controls and forms
 
-`Toggle`, `Slider`, `Stepper`, `Picker`, `Menu`, `ProgressView`, and `Spinner` use only our own elements, so another platform can show the same ones.
-Their `.cpp` files have no AppKit code. `src/platform.hpp` has the two things that they need from the system: the accent color, and the symbols of the keys.
-A `Spinner`, and a `ProgressView` without a value, also need `src/motion.hpp`. Core Animation moves their layers, so no update runs for them.
-`DatePicker` is still native, because it needs a calendar.
+[The ui package](ui.md) draws most of the controls. This package adds the parts that need AppKit:
 
-A `Toggle` and the segments of a `Picker` animate a change of their value, with `Animated` in their style.
-
-A `State` holds the value of a control, as for a text input. Each control is its own component, so a drag runs only the readers of the `State`.
-
-The others are made of the layout elements, `Text`, and `Fill`:
-
-```cpp
-Form([=] {
-    Section("Sound", [=] {
-        Toggle("Microphone", microphone);
-        LabeledContent("Volume", [=] { Slider(volume, {.max = 100, .step = 5}); });
-    });
-});
-```
-
-`Local` values connect them. A `Section` tells a `Toggle` and a `Picker` to go to the right edge.
-A `LabeledContent` gives its title to the control inside it for VoiceOver, and aligns a `TextField` to the right.
-
-A `Section` draws a line between two rows. Only the layout knows the rows, because a component can declare none or many.
-`RowsElement` thus places the rows first, and then gives the places of the lines to one layer.
-
-The header and the footer of a `Section` take a text or any content: `.header = [=] { Text("Sound"); Spacer(); Button("Reset", reset); }`.
-
-`Disabled` is a `Local` too, but the outer one wins: `Disabled{false}` inside a disabled form changes nothing.
-
-A `Form` does not scroll, so it also fits into a `Scroll` with other content. `GroupBox` has no lines, and is only as large as its content.
-
-### Styles of controls
-
-`ButtonStyle`, `ToggleStyle`, `SliderStyle`, `PickerStyle`, and `ProgressViewStyle` replace the whole look of a control. Each one is a function that gets the state of the control:
-
-```cpp
-ToggleStyle const square_toggle_style{[](ToggleStyleConfiguration const &configuration) {
-    Fill(RoundedRectangle{4}, configuration.is_on ? green : gray) | Frame{20, 20};
-}};
-Form(...) | square_toggle_style;   // each Toggle in the form
-```
-
-The style is a `Local`, so the nearest one wins. A style in the call wins over it, so `ButtonStyle::Primary` in a dialog stays blue.
-The control puts the click, the keys, and the `Accessibility` around the drawing. A style thus cannot break them.
-
-The style draws the pressed and the disabled state too. An `OnClick` of the app still becomes pale by itself, because it has no style.
-A style runs as its own component, and can thus have a `State`, for example for `Hovered`. Another style starts with a new one.
-
-A `Menu` and a `Picker` use `ButtonStyle::Normal`, because a style for a button does not know the arrow.
-
-In some controls, the place of a part depends on the value. The configuration then has a function that places what the style draws:
-
-| Style | Function | The control adds |
-| --- | --- | --- |
-| `SliderStyle` | `place_parts({.track, .filled, .knob})` | The places from the value, and the drag. It measures the knob, so the knob can have any size |
-| `ProgressViewStyle` | `place_parts({.track, .filled, .shape})` | The length from the value, and the motion without a value. A style that is not a bar does not call it |
-| `PickerStyle` | `choice(index, content)` | The click, and the role for VoiceOver. The style puts the choices into a `Row`, a `Column`, or something else |
-
-`PickerStyle::Menu` is the exception. Its choices are in an overlay, so the control makes a `Menu` for it and no style draws it.
+- `DatePicker` is native, because it needs a calendar.
+- A `Section` draws a line between two rows. Only the layout knows the rows, because a component can declare none or many.
+  `RowsElement` thus places the rows first, and then gives the places of the lines to one layer.
+- Core Animation moves the layers of a `Spinner`, and of a `ProgressView` without a value. No update runs for them.
 
 ## Popovers, sheets, and alerts
 

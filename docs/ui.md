@@ -1,0 +1,91 @@
+# The ui package
+
+This document gives the reasons behind the code in `packages/ui`. The headers say what each function does.
+
+The package declares everything that an app uses: the widgets, the modifiers, `Window`, and `run()`. It has no platform code.
+An app includes `compose/ui/widgets.hpp`, and links a platform package such as `compose::appkit`. The same source can thus run on another platform.
+
+## The two halves
+
+| Half | Where | Content |
+| --- | --- | --- |
+| Our own elements | `packages/ui/src` | The controls, the menus, the dialogs, the forms, and the styles |
+| The platform | A platform package | The other functions of the headers, such as `Text`, `Fill`, `OnClick`, `Scroll`, and `Window` |
+
+The headers in `compose/ui/platform` are for a platform package, and not for an app. Some declare what the platform must supply:
+
+| Header | Content |
+| --- | --- |
+| `platform.hpp` | The accent color, and the symbols of the keys |
+| `motion.hpp` | Motion that repeats, for a `Spinner` |
+| `overlay.hpp` | A panel in front of the window |
+| `secondary_click.hpp` | A right click |
+| `look.hpp` | `drawn_click()` and `control_keys()`. Its other parts are in this package |
+
+The others, such as `locals.hpp` and `menu_entries.hpp`, are helpers for both halves.
+
+There is no interface class between the halves. The linker connects them, because an app has only one platform.
+A function without its platform half is thus an error of the linker, and not of the app at run time.
+
+The two halves call each other, and a linker can read a static library only once. The package is thus an `OBJECT` library in CMake,
+and its code goes into the library of the platform. It cannot link alone, so its tests are in `packages/appkit/test`.
+
+The `tui` package does not use it, because a terminal has no pixels.
+
+## Controls and forms
+
+`Toggle`, `Slider`, `Stepper`, `Picker`, `Menu`, `ProgressView`, and `Spinner` use only our own elements, so each platform shows the same ones.
+The platform supplies the `DatePicker` and the `Section`.
+
+A `Toggle` and the segments of a `Picker` animate a change of their value, with `Animated` in their style.
+
+A `State` holds the value of a control, as for a text input. Each control is its own component, so a drag runs only the readers of the `State`.
+
+The others are made of the layout elements, `Text`, and `Fill`:
+
+```cpp
+Form([=] {
+    Section("Sound", [=] {
+        Toggle("Microphone", microphone);
+        LabeledContent("Volume", [=] { Slider(volume, {.max = 100, .step = 5}); });
+    });
+});
+```
+
+`Local` values connect them. A `Section` tells a `Toggle` and a `Picker` to go to the right edge.
+A `LabeledContent` gives its title to the control inside it for VoiceOver, and aligns a `TextField` to the right.
+
+The header and the footer of a `Section` take a text or any content: `.header = [=] { Text("Sound"); Spacer(); Button("Reset", reset); }`.
+
+`Disabled` is a `Local` too, but the outer one wins: `Disabled{false}` inside a disabled form changes nothing.
+
+A `Form` does not scroll, so it also fits into a `Scroll` with other content. `GroupBox` has no lines, and is only as large as its content.
+
+### Styles of controls
+
+`ButtonStyle`, `ToggleStyle`, `SliderStyle`, `PickerStyle`, and `ProgressViewStyle` replace the whole look of a control. Each one is a function that gets the state of the control:
+
+```cpp
+ToggleStyle const square_toggle_style{[](ToggleStyleConfiguration const &configuration) {
+    Fill(RoundedRectangle{4}, configuration.is_on ? green : gray) | Frame{20, 20};
+}};
+Form(...) | square_toggle_style;   // each Toggle in the form
+```
+
+The style is a `Local`, so the nearest one wins. A style in the call wins over it, so `ButtonStyle::Primary` in a dialog stays blue.
+The control puts the click, the keys, and the `Accessibility` around the drawing. A style thus cannot break them.
+
+The style draws the pressed and the disabled state too. An `OnClick` of the app still becomes pale by itself, because it has no style.
+A style runs as its own component, and can thus have a `State`, for example for `Hovered`. Another style starts with a new one.
+
+A `Menu` and a `Picker` use `ButtonStyle::Normal`, because a style for a button does not know the arrow.
+
+In some controls, the place of a part depends on the value. The configuration then has a function that places what the style draws:
+
+| Style | Function | The control adds |
+| --- | --- | --- |
+| `SliderStyle` | `place_parts({.track, .filled, .knob})` | The places from the value, and the drag. It measures the knob, so the knob can have any size |
+| `ProgressViewStyle` | `place_parts({.track, .filled, .shape})` | The length from the value, and the motion without a value. A style that is not a bar does not call it |
+| `PickerStyle` | `choice(index, content)` | The click, and the role for VoiceOver. The style puts the choices into a `Row`, a `Column`, or something else |
+
+`PickerStyle::Menu` is the exception. Its choices are in an overlay, so the control makes a `Menu` for it and no style draws it.

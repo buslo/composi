@@ -1,11 +1,11 @@
 #pragma once
 
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/widgets.hpp"
 
 namespace mail {
 
 using namespace compose;
-using namespace compose::appkit;
+using namespace compose::ui;
 
 /// An icon from Lucide. It has the color of the text.
 Chain icon(char const *file, double size);

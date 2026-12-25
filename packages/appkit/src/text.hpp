@@ -3,15 +3,15 @@
 #include "accessibility.hpp"
 #include "visual.hpp"
 
-#include "compose/appkit/widgets.hpp"
 #include "compose/layout/element.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include <optional>
 #include <string>
 
 @class ComposeTextLayer;
 
-namespace compose::appkit {
+namespace compose::ui {
 
 struct TextStyle {
     double size = 13;
@@ -68,4 +68,4 @@ private:
     ComposeTextLayer *layer_;
 };
 
-} // namespace compose::appkit
+} // namespace compose::ui

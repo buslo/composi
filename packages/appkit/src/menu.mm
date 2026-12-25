@@ -1,8 +1,8 @@
 #include "menu.hpp"
 
-#include "component.hpp"
+#include "compose/ui/platform/component.hpp"
+#include "compose/ui/platform/menu_entries.hpp"
 #include "input.hpp"
-#include "menu_entries.hpp"
 #include "presentation.hpp"
 #include "text.hpp"
 
@@ -38,7 +38,7 @@
 
 @end
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 NSEventModifierFlags native_flags(Shortcut const &shortcut) {
@@ -70,14 +70,14 @@ NSMenuItem *make_item(EntryNode const &entry) {
 }
 
 } // namespace
-} // namespace compose::appkit
+} // namespace compose::ui
 
 @implementation ComposeMenu
 
 - (void)fill {
     [self removeAllItems];
-    for (auto const &entry : compose::appkit::menu_entries(_content)) {
-        [self addItem:compose::appkit::make_item(*entry)];
+    for (auto const &entry : compose::ui::menu_entries(_content)) {
+        [self addItem:compose::ui::make_item(*entry)];
     }
 }
 
@@ -94,7 +94,7 @@ NSMenuItem *make_item(EntryNode const &entry) {
 
 @end
 
-namespace compose::appkit {
+namespace compose::ui {
 
 namespace {
 
@@ -241,4 +241,4 @@ Chain MenuBar(NodeBuilder content) {
     });
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

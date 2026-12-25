@@ -2,7 +2,7 @@
 #include "../src/input.hpp"
 #include "fixture.hpp"
 
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "compose/reactive/state.hpp"
 
@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 /// The view that a press at a point goes to, from the top left corner.
@@ -102,4 +102,4 @@ TEST(OnKey, ConvertsAnEvent) {
     EXPECT_STREQ(native_key("s").UTF8String, "s");
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

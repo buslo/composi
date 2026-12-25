@@ -1,6 +1,6 @@
 #include "components/color_strip.hpp"
 
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "compose/composition/component.hpp"
 #include "compose/reactive/state.hpp"

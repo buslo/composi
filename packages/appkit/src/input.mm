@@ -1,7 +1,7 @@
 #include "input.hpp"
 
 #include "accessibility.hpp"
-#include "locals.hpp"
+#include "compose/ui/platform/locals.hpp"
 #include "text.hpp"
 
 #include <array>
@@ -11,7 +11,7 @@
 #include <utility>
 
 @interface ComposeKeyView : NSView
-@property(nonatomic) compose::appkit::KeyElement *element; // null after the element is gone
+@property(nonatomic) compose::ui::KeyElement *element; // null after the element is gone
 @property(nonatomic, readonly) BOOL takesClicks;
 @end
 
@@ -22,7 +22,7 @@
 }
 
 - (BOOL)acceptsFirstResponder {
-    if (_element == nullptr || !_element->enabled || _element->control == compose::appkit::KeyFocus::Inside) {
+    if (_element == nullptr || !_element->enabled || _element->control == compose::ui::KeyFocus::Inside) {
         return NO;
     }
     return !_element->control || NSApp.currentEvent.type != NSEventTypeLeftMouseDown;
@@ -39,7 +39,7 @@
 
 /// In a menu, VoiceOver follows the highlight.
 - (id)accessibilityFocusedUIElement {
-    id const item = _element != nullptr ? compose::appkit::highlighted_item(*_element) : nil;
+    id const item = _element != nullptr ? compose::ui::highlighted_item(*_element) : nil;
     return item != nil ? item : [super accessibilityFocusedUIElement];
 }
 
@@ -54,7 +54,7 @@
 - (void)keyDown:(NSEvent *)event {
     if (_element != nullptr && _element->enabled) {
         auto const action = _element->action; // a copy, because the action can replace the original
-        if (action && action(compose::appkit::key_press(event))) {
+        if (action && action(compose::ui::key_press(event))) {
             return;
         }
     }
@@ -64,7 +64,7 @@
 @end
 
 @interface ComposeDragSourceView : NSView
-@property(nonatomic) compose::appkit::DragElement *element; // null after the element is gone
+@property(nonatomic) compose::ui::DragElement *element; // null after the element is gone
 @end
 
 @implementation ComposeDragSourceView {
@@ -81,14 +81,14 @@
     return NO;
 }
 
-- (void)report:(compose::appkit::DragPhase)phase event:(NSEvent *)event {
+- (void)report:(compose::ui::DragPhase)phase event:(NSEvent *)event {
     if (_element == nullptr || !_element->enabled) {
         _dragging = NO;
         return;
     }
     // The y of a window goes up.
     NSPoint const at = NSMakePoint(event.locationInWindow.x - _origin.x, _origin.y - event.locationInWindow.y);
-    if (phase == compose::appkit::DragPhase::Begin) {
+    if (phase == compose::ui::DragPhase::Begin) {
         _start = at;
     }
     auto const action = _element->action; // a copy, because the action can replace the original
@@ -111,25 +111,25 @@
     }
     _dragging = YES;
     _origin = [self convertPoint:NSZeroPoint toView:nil];
-    [self report:compose::appkit::DragPhase::Begin event:event];
+    [self report:compose::ui::DragPhase::Begin event:event];
 }
 
 - (void)mouseDragged:(NSEvent *)event {
     if (_dragging) {
-        [self report:compose::appkit::DragPhase::Move event:event];
+        [self report:compose::ui::DragPhase::Move event:event];
     }
 }
 
 - (void)mouseUp:(NSEvent *)event {
     if (_dragging) {
-        [self report:compose::appkit::DragPhase::End event:event];
+        [self report:compose::ui::DragPhase::End event:event];
         _dragging = NO;
     }
 }
 
 @end
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 struct NamedKey {
@@ -246,4 +246,4 @@ Chain operator|(Chain chain, OnKey on_key) {
     return Chain{std::make_shared<InputNode<KeyElement, std::function<bool(KeyPress const &)>>>(std::move(chain).release(), std::move(on_key.action))};
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

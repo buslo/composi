@@ -2,14 +2,14 @@
 
 #include "visual.hpp"
 
-#include "compose/appkit/widgets.hpp"
 #include "compose/layout/element.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include <optional>
 
 @class ComposeMaterialView;
 
-namespace compose::appkit {
+namespace compose::ui {
 
 /// A Border with the color of the current theme.
 struct Line {
@@ -43,4 +43,4 @@ private:
     ComposeMaterialView *view_ = nil;            // nil for a color
 };
 
-} // namespace compose::appkit
+} // namespace compose::ui

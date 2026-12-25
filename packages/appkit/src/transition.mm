@@ -15,12 +15,12 @@
 @implementation ComposeTransitionView
 
 - (NSView *)hitTest:(NSPoint)point {
-    return compose::appkit::is_leaving(self) ? nil : [super hitTest:point];
+    return compose::ui::is_leaving(self) ? nil : [super hitTest:point];
 }
 
 @end
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 NSString *const kOpacity = @"transition opacity";
@@ -148,4 +148,4 @@ bool is_leaving(NSView *view) { return [leaving_views() containsObject:view]; }
 Chain operator|(Chain chain, Transition transition) { return std::move(chain) | AsymmetricTransition{transition, transition}; }
 Chain operator|(Chain chain, AsymmetricTransition transition) { return Chain{std::make_shared<TransitionNode>(std::move(chain).release(), transition)}; }
 
-} // namespace compose::appkit
+} // namespace compose::ui

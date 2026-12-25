@@ -9,7 +9,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace compose::appkit {
+namespace compose::ui {
 
 /// The lines between the rows of a Section. Each one has a layer, so that it can move with its row.
 class RowLinesElement : public layout::Element, public Visual {
@@ -53,4 +53,4 @@ struct RowsNode : layout::WrapperNode {
     std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<RowsElement>(); }
 };
 
-} // namespace compose::appkit
+} // namespace compose::ui

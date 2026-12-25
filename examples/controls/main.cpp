@@ -1,13 +1,13 @@
 // All the controls in one window. Run it with `pnpm example:controls`.
 #include "screens/settings.hpp"
 
-#include "compose/appkit/run.hpp"
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/run.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "compose/reactive/state.hpp"
 
 using namespace compose;
-using namespace compose::appkit;
+using namespace compose::ui;
 using namespace controls;
 
 int main() {

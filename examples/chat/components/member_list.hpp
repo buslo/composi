@@ -1,13 +1,13 @@
 #pragma once
 
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "compose/composition/component.hpp"
 
 namespace chat {
 
 using namespace compose;
-using namespace compose::appkit;
+using namespace compose::ui;
 
 /// The people, with a search.
 extern Component<void()> const member_list;

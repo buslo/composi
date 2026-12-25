@@ -1,7 +1,7 @@
-#include "compose/appkit/effects.hpp"
+#include "compose/ui/effects.hpp"
 
+#include "compose/ui/platform/secondary_click.hpp"
 #include "pass_view.hpp"
-#include "secondary_click.hpp"
 #include "text.hpp"
 #include "visual.hpp"
 
@@ -10,7 +10,7 @@
 #include <memory>
 #include <utility>
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 class EffectElement : public layout::WrapperElement, public Visual {
@@ -99,4 +99,4 @@ Chain operator|(Chain chain, Tooltip tooltip) { return effect(std::move(chain), 
 Chain operator|(Chain chain, Cursor cursor) { return effect(std::move(chain), cursor); }
 Chain operator|(Chain chain, SecondaryClick click) { return effect(std::move(chain), std::move(click)); }
 
-} // namespace compose::appkit
+} // namespace compose::ui

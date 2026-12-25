@@ -1,12 +1,12 @@
 #pragma once
 
-#include "overlay.hpp"
+#include "compose/ui/platform/overlay.hpp"
 #include "pass_view.hpp"
 #include "transition.hpp"
 #include "visual.hpp"
 
-#include "compose/appkit/presentation.hpp"
 #include "compose/layout/node.hpp"
+#include "compose/ui/presentation.hpp"
 
 #include <cstddef>
 #include <functional>
@@ -15,7 +15,7 @@
 
 @class ComposeOverlayView;
 
-namespace compose::appkit {
+namespace compose::ui {
 
 /// The element of Popover, of Sheet, and of Alert: a view around the content of the window, which has the place for a popover.
 /// While it is open, its OverlayElement is the second child. The layout and the Placer ignore that one here.
@@ -89,4 +89,4 @@ private:
     ComposeOverlayView *view_;
 };
 
-} // namespace compose::appkit
+} // namespace compose::ui

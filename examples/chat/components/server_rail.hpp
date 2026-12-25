@@ -2,7 +2,7 @@
 
 #include "model.hpp"
 
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "compose/composition/component.hpp"
 #include "compose/reactive/state.hpp"
@@ -12,7 +12,7 @@
 namespace chat {
 
 using namespace compose;
-using namespace compose::appkit;
+using namespace compose::ui;
 
 /// The servers, at the left edge.
 extern Component<void(std::vector<ServerPtr> servers, State<ServerPtr> open)> const server_rail;

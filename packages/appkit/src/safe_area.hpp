@@ -2,12 +2,12 @@
 
 #include "visual.hpp"
 
-#include "compose/appkit/widgets.hpp"
 #include "compose/layout/node.hpp"
+#include "compose/ui/widgets.hpp"
 
 @class ComposeBarView;
 
-namespace compose::appkit {
+namespace compose::ui {
 
 /// The space at the top and at the bottom of a Scroll that its content can scroll behind.
 struct Insets {
@@ -61,4 +61,4 @@ private:
     ComposeBarView *view_;
 };
 
-} // namespace compose::appkit
+} // namespace compose::ui

@@ -187,9 +187,9 @@ importers:
 
   packages/appkit:
     dependencies:
-      '@compose/layout':
+      '@compose/ui':
         specifier: workspace:*
-        version: link:../layout
+        version: link:../ui
 
   packages/composition:
     dependencies:
@@ -210,3 +210,9 @@ importers:
       '@compose/composition':
         specifier: workspace:*
         version: link:../composition
+
+  packages/ui:
+    dependencies:
+      '@compose/layout':
+        specifier: workspace:*
+        version: link:../layout

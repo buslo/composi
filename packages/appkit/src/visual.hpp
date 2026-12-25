@@ -5,7 +5,7 @@
 #import <AppKit/AppKit.h>
 #import <QuartzCore/QuartzCore.h>
 
-namespace compose::appkit {
+namespace compose::ui {
 
 /// True while the reconciler removes an element with a way out. See transition.hpp.
 inline bool keeps_views = false;
@@ -57,4 +57,4 @@ public:
     virtual void appearance_changed() {}
 };
 
-} // namespace compose::appkit
+} // namespace compose::ui

@@ -62,7 +62,7 @@ NSColor *placeholder_color(NSColor *text) {
 @end
 
 @interface ComposeFieldDelegate : NSObject <NSTextFieldDelegate>
-@property(nonatomic) compose::appkit::TextFieldElement *element; // null after the element is gone
+@property(nonatomic) compose::ui::TextFieldElement *element; // null after the element is gone
 @end
 
 @implementation ComposeFieldDelegate
@@ -80,7 +80,7 @@ NSColor *placeholder_color(NSColor *text) {
 @end
 
 @interface ComposeTextView : NSTextView <NSTextViewDelegate>
-@property(nonatomic) compose::appkit::TextEditorElement *element; // null after the element is gone
+@property(nonatomic) compose::ui::TextEditorElement *element; // null after the element is gone
 @property(nonatomic, copy) NSString *placeholder;
 @property(nonatomic, strong) NSUndoManager *history; // its own one, because the window shares one with all views
 @end
@@ -119,7 +119,7 @@ NSColor *placeholder_color(NSColor *text) {
 
 @end
 
-namespace compose::appkit {
+namespace compose::ui {
 
 void TextInputElement::set(State<std::string> const &state, std::string const &text, std::function<void()> on_submit) {
     bool const same = state_ && state_->cell() == state.cell();
@@ -299,4 +299,4 @@ void TextEditorElement::show(NSString *text, bool undo) {
     view_.needsDisplay = YES;
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

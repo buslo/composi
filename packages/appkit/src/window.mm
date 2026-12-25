@@ -45,7 +45,7 @@
 /// The container cuts its content, so it must reach down to the buttons. It lets the clicks on its empty part through.
 - (void)placeButtons {
     BOOL const native = (self.styleMask & NSWindowStyleMaskFullSizeContentView) == 0 || (self.styleMask & NSWindowStyleMaskFullScreen) != 0;
-    compose::appkit::DragBoxElement const *box = native ? nullptr : compose::appkit::DragBoxElement::with_buttons(self);
+    compose::ui::DragBoxElement const *box = native ? nullptr : compose::ui::DragBoxElement::with_buttons(self);
     if (_placing || (box == nullptr && _standardFrames.empty())) {
         return;
     }
@@ -120,7 +120,7 @@
         if (next == view) {
             return;
         }
-        if (next != nil && !compose::appkit::OverlayElement::covers(next)) {
+        if (next != nil && !compose::ui::OverlayElement::covers(next)) {
             [self makeFirstResponder:next];
             return;
         }
@@ -128,7 +128,7 @@
 }
 
 - (void)selectKeyViewFollowingView:(NSView *)view {
-    if (compose::appkit::OverlayElement::front(self) == nullptr) {
+    if (compose::ui::OverlayElement::front(self) == nullptr) {
         [super selectKeyViewFollowingView:view];
         return;
     }
@@ -136,7 +136,7 @@
 }
 
 - (void)selectKeyViewPrecedingView:(NSView *)view {
-    if (compose::appkit::OverlayElement::front(self) == nullptr) {
+    if (compose::ui::OverlayElement::front(self) == nullptr) {
         [super selectKeyViewPrecedingView:view];
         return;
     }
@@ -144,8 +144,8 @@
 }
 
 - (void)selectNextKeyView:(id)sender {
-    NSResponder *focused = compose::appkit::FocusElement::focused_view(self);
-    if (compose::appkit::OverlayElement::front(self) == nullptr || ![focused isKindOfClass:NSView.class]) {
+    NSResponder *focused = compose::ui::FocusElement::focused_view(self);
+    if (compose::ui::OverlayElement::front(self) == nullptr || ![focused isKindOfClass:NSView.class]) {
         [super selectNextKeyView:sender];
         return;
     }
@@ -153,8 +153,8 @@
 }
 
 - (void)selectPreviousKeyView:(id)sender {
-    NSResponder *focused = compose::appkit::FocusElement::focused_view(self);
-    if (compose::appkit::OverlayElement::front(self) == nullptr || ![focused isKindOfClass:NSView.class]) {
+    NSResponder *focused = compose::ui::FocusElement::focused_view(self);
+    if (compose::ui::OverlayElement::front(self) == nullptr || ![focused isKindOfClass:NSView.class]) {
         [super selectPreviousKeyView:sender];
         return;
     }
@@ -164,15 +164,15 @@
 - (BOOL)makeFirstResponder:(NSResponder *)responder {
     // The editor of a text field comes after the field itself, so it needs no check.
     BOOL const editor = [responder isKindOfClass:NSTextView.class] && static_cast<NSTextView *>(responder).fieldEditor;
-    if (!editor && [responder isKindOfClass:NSView.class] && compose::appkit::OverlayElement::covers(static_cast<NSView *>(responder))) {
+    if (!editor && [responder isKindOfClass:NSView.class] && compose::ui::OverlayElement::covers(static_cast<NSView *>(responder))) {
         return NO;
     }
     BOOL const accepted = [super makeFirstResponder:responder];
     // An update that replaces the focused view takes its focus away. The update reports the result at its end.
-    compose::appkit::App const *app = compose::appkit::App::current();
+    compose::ui::App const *app = compose::ui::App::current();
     if (app != nullptr && !app->is_updating()) {
-        compose::appkit::FocusElement::report_all();
-        compose::appkit::ScrollElement::request_items(); // a lazy stack keeps the item with the focus
+        compose::ui::FocusElement::report_all();
+        compose::ui::ScrollElement::request_items(); // a lazy stack keeps the item with the focus
     }
     return accepted;
 }
@@ -182,7 +182,7 @@
 /// The content view and the delegate of one window. It follows the pointer for all elements, because AppKit sends
 /// no event to a view that appears, moves, or scrolls below a pointer that does not move.
 @interface ComposeWindowView : NSView <NSWindowDelegate>
-@property(nonatomic) compose::appkit::WindowElement *element; // null after the element is gone
+@property(nonatomic) compose::ui::WindowElement *element; // null after the element is gone
 - (void)reportHover;
 @end
 
@@ -201,7 +201,7 @@
 
 /// With a WindowDragBox, only the box moves the window.
 - (BOOL)mouseDownCanMoveWindow {
-    return !compose::appkit::DragBoxElement::is_in(self.window);
+    return !compose::ui::DragBoxElement::is_in(self.window);
 }
 
 - (void)windowDidExitFullScreen:(NSNotification *)__unused notification {
@@ -214,7 +214,7 @@
 }
 
 - (void)reportHover {
-    compose::appkit::HoverElement::report_all(self.window, _pointer);
+    compose::ui::HoverElement::report_all(self.window, _pointer);
 }
 
 - (void)mouseEntered:(NSEvent *)event {
@@ -234,9 +234,9 @@
 }
 
 - (void)scrolled:(NSNotification *)notification {
-    compose::appkit::App const *app = compose::appkit::App::current();
+    compose::ui::App const *app = compose::ui::App::current();
     if (static_cast<NSView *>(notification.object).window == self.window && app != nullptr && !app->is_updating()) {
-        compose::appkit::ScrollElement::request_items(); // this writes a State, so an update follows
+        compose::ui::ScrollElement::request_items(); // this writes a State, so an update follows
         [self reportHover];
     }
 }
@@ -275,23 +275,23 @@
     if (_element == nullptr) {
         return @[];
     }
-    compose::appkit::OverlayElement const *overlay = compose::appkit::OverlayElement::front(self.window);
-    return overlay != nullptr ? @[ overlay->view() ] : compose::appkit::accessibility_children(*_element, self);
+    compose::ui::OverlayElement const *overlay = compose::ui::OverlayElement::front(self.window);
+    return overlay != nullptr ? @[ overlay->view() ] : compose::ui::accessibility_children(*_element, self);
 }
 
 - (id)accessibilityHitTest:(NSPoint)point {
-    return compose::appkit::accessibility_hit(self, point);
+    return compose::ui::accessibility_hit(self, point);
 }
 
 - (void)updateApp {
-    if (_element != nullptr && compose::appkit::App::current() != nullptr) {
-        compose::appkit::App::current()->update();
+    if (_element != nullptr && compose::ui::App::current() != nullptr) {
+        compose::ui::App::current()->update();
     }
 }
 
 @end
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 using layout::Element;
@@ -510,4 +510,4 @@ void WindowElement::place_children(layout::Proposal proposal, layout::Size size)
     }
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

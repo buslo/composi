@@ -1,6 +1,6 @@
 #pragma once
 
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "compose/composition/component.hpp"
 
@@ -9,7 +9,7 @@
 namespace mail {
 
 using namespace compose;
-using namespace compose::appkit;
+using namespace compose::ui;
 
 /// The first letter of the name, with a color that depends on the name.
 extern Component<void(std::string name, double size)> const avatar;

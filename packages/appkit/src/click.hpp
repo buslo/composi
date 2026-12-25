@@ -9,7 +9,7 @@
 
 @class ComposeClickView;
 
-namespace compose::appkit {
+namespace compose::ui {
 
 /// The element of OnClick: a view around the layers of its content.
 class ClickElement : public layout::WrapperElement, public Visual {
@@ -43,4 +43,4 @@ private:
     ComposeClickView *view_;
 };
 
-} // namespace compose::appkit
+} // namespace compose::ui

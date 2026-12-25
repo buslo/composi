@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 /// All live elements, on the one UI thread.
@@ -94,4 +94,4 @@ void FocusElement::report_all() {
     }
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

@@ -4,7 +4,7 @@
 #include "compose/layout/element.hpp"
 #include "compose/layout/node.hpp"
 
-#include "compose/appkit/menu.hpp"
+#include "compose/ui/menu.hpp"
 
 #import <AppKit/AppKit.h>
 
@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace compose::appkit {
+namespace compose::ui {
 
 /// The element of MenuBar(). It has no place in a window.
 class MenuBarElement : public layout::Element {
@@ -45,4 +45,4 @@ public:
     static bool perform(NSEvent *event, NSWindow *window);
 };
 
-} // namespace compose::appkit
+} // namespace compose::ui

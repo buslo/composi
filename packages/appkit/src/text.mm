@@ -16,7 +16,7 @@ struct Cut {
 };
 
 Cut find_cut(CTFramesetterRef framesetter, CFIndex length, int max_lines, double width) {
-    if (max_lines == compose::appkit::kUnlimited) {
+    if (max_lines == compose::ui::kUnlimited) {
         return {0, length, false};
     }
     CTTypesetterRef typesetter = CTFramesetterGetTypesetter(framesetter);
@@ -121,7 +121,7 @@ CTLineRef create_last_line(NSAttributedString *text, Cut const &cut, double widt
 
 @end
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 NSFontWeight native(Weight weight) {
@@ -212,4 +212,4 @@ Size TextElement::pick_size(Proposal proposal) {
     return known->size;
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

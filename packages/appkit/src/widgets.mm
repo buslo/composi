@@ -1,15 +1,15 @@
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "accessibility.hpp"
 #include "click.hpp"
 #include "clip.hpp"
+#include "compose/ui/platform/locals.hpp"
+#include "compose/ui/platform/look.hpp"
 #include "drag_box.hpp"
 #include "fill.hpp"
 #include "focus.hpp"
 #include "hover.hpp"
 #include "image.hpp"
-#include "locals.hpp"
-#include "look.hpp"
 #include "safe_area.hpp"
 #include "scroll.hpp"
 #include "text.hpp"
@@ -26,7 +26,7 @@
 #include <utility>
 #include <vector>
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 Local<Weight> font_weight{Weight::Regular};
@@ -253,4 +253,4 @@ Chain operator|(Chain chain, Clip clip) { return Chain{std::make_shared<ClipNode
 Chain operator|(Chain chain, Focused focused) { return connect<FocusElement>(std::move(chain), std::move(focused)); }
 Chain operator|(Chain chain, Hovered hovered) { return connect<HoverElement>(std::move(chain), std::move(hovered)); }
 
-} // namespace compose::appkit
+} // namespace compose::ui

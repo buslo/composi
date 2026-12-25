@@ -21,7 +21,7 @@
 
 @end
 
-namespace compose::appkit {
+namespace compose::ui {
 
 /// The frame of a native control can be larger than the part that the user sees.
 void NativeControlElement::placed() { view().frame = [view() frameForAlignmentRect:view().frame]; }
@@ -71,4 +71,4 @@ void DatePickerElement::set(State<Date> const &state, Date value, DatePickerOpti
     }
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

@@ -7,7 +7,7 @@
 #include <optional>
 #include <utility>
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 struct RowLinesNode : layout::LayoutNode {
@@ -64,4 +64,4 @@ void RowsElement::place_children(layout::Proposal proposal, layout::Size size) {
 
 NodeList RowsNode::build_content() const { return {std::make_shared<RowLinesNode>(), wrapped}; }
 
-} // namespace compose::appkit
+} // namespace compose::ui

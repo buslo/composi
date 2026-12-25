@@ -1,7 +1,10 @@
-# compose_add_package(<name> [DEPS <target>...])
+# compose_add_package(<name> [OBJECT] [DEPS <target>...])
 #
 # Defines the library compose_<name> (alias compose::<name>) from include/ and src/, and the test
 # binary compose_<name>_tests from test/. Objective-C++ files (.mm) use ARC. CTest gives each test the label <name>.
+#
+# With OBJECT, the code goes into each library that links this one directly. Use it for a package that calls functions of the
+# library above it, because a linker reads two static libraries only once. It has no test binary, because it cannot link alone.
 
 if(BUILD_TESTING)
   include(FetchContent)
@@ -16,18 +19,24 @@ if(BUILD_TESTING)
 endif()
 
 function(compose_add_package name)
-  cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "DEPS")
+  cmake_parse_arguments(PARSE_ARGV 1 arg "OBJECT" "" "DEPS")
   set(target compose_${name})
 
   file(GLOB_RECURSE sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/src/*.mm")
-  add_library(${target} ${sources})
+  if(arg_OBJECT)
+    add_library(${target} OBJECT ${sources})
+  else()
+    add_library(${target} ${sources})
+  endif()
   add_library(compose::${name} ALIAS ${target})
-  target_include_directories(${target} PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+  if(IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    target_include_directories(${target} PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+  endif()
   target_compile_features(${target} PUBLIC cxx_std_23)
   target_link_libraries(${target} PUBLIC ${arg_DEPS})
   compose_enable_warnings(${target})
 
-  if(BUILD_TESTING)
+  if(BUILD_TESTING AND NOT arg_OBJECT)
     file(GLOB_RECURSE tests CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/test/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/test/*.mm")
     add_executable(${target}_tests ${tests})
     target_include_directories(${target}_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/test")

@@ -7,7 +7,7 @@
 #include <optional>
 #include <string>
 
-namespace compose::appkit {
+namespace compose::ui {
 
 ImageElement::ImageElement() {
     layer_.masksToBounds = YES;                     // for Fit::Cover
@@ -111,4 +111,4 @@ Size ImageElement::pick_size(Proposal proposal) {
     return {proposal.width.value_or(whole.width), proposal.height.value_or(whole.height)};
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

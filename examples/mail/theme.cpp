@@ -1,6 +1,6 @@
 #include "theme.hpp"
 
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/widgets.hpp"
 
 namespace mail {
 

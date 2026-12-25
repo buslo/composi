@@ -3,7 +3,7 @@
 #include "../src/presentation.hpp"
 #include "fixture.hpp"
 
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "compose/composition/component.hpp"
 #include "compose/reactive/state.hpp"
@@ -13,7 +13,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 /// Sends a key to the view with the focus, and runs an update.
@@ -249,4 +249,4 @@ TEST(Shortcut, LeavesTheKeysOfAnInput) {
     EXPECT_EQ(clicks, 2);
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

@@ -1,7 +1,7 @@
 // The focus as a State, with the real first responder of a window.
 #include "fixture.hpp"
 
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "compose/composition/component.hpp"
 #include "compose/reactive/state.hpp"
@@ -11,7 +11,7 @@
 #include <optional>
 #include <string>
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 enum class Field { Name,
@@ -131,4 +131,4 @@ TEST(Focus, AChangeDoesNotRunTheCaller) {
     EXPECT_EQ(runs, 1);
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

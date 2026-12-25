@@ -26,16 +26,9 @@ Text input is the largest risk on each platform. An input method and a screen re
 
 ## Shared code
 
-These files have no AppKit code, but they are in `packages/appkit`:
+[The ui package](ui.md) has the headers for the app, and the controls that need no platform code. A platform package links it and supplies the rest.
 
-- `src/drawn_controls.cpp`
-- `src/styled_controls.cpp`
-- `src/menu_panel.cpp`
-- `src/menu_entries.cpp`
-- `src/style.cpp`
-
-A second platform needs them too. They must thus move to a common package, with the public headers that they use.
-`src/platform.hpp`, `src/motion.hpp`, and `src/overlay.hpp` declare most of what the controls need from a platform.
+The `Section`, and the look of a dialog and of a popover, are still in `packages/appkit`. The second platform needs them too, and they must then move.
 
 ## Windows
 
@@ -97,8 +90,7 @@ GTK 4 also runs on Windows. It is not the choice there, because its text input, 
 
 ## Order of work
 
-1. Move the shared code to a common package. The AppKit tests must still pass.
-2. For each platform, build a prototype with one `Window`, a `Text`, a `Scroll`, and a `TextField`.
-3. Test the `TextField` with a Japanese input method and with a screen reader.
-4. If the test fails, use the second choice: WinUI 3 on Windows, or Qt on Linux.
-5. Add the other elements.
+1. For each platform, build a prototype with one `Window`, a `Text`, a `Scroll`, and a `TextField`.
+2. Test the `TextField` with a Japanese input method and with a screen reader.
+3. If the test fails, use the second choice: WinUI 3 on Windows, or Qt on Linux.
+4. Add the other elements.

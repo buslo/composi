@@ -1,7 +1,7 @@
 // The motion between two looks of an element.
 #include "fixture.hpp"
 
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "compose/reactive/state.hpp"
 
@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 constexpr Color kRed{1, 0, 0};
@@ -374,4 +374,4 @@ TEST_F(TransitionTest, TheWindowCanCloseDuringIt) {
     wait(0.1);
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

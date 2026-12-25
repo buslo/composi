@@ -1,4 +1,4 @@
-#include "platform.hpp"
+#include "compose/ui/platform/platform.hpp"
 
 #include "text.hpp"
 
@@ -8,7 +8,7 @@
 #include <string>
 #include <utility>
 
-namespace compose::appkit {
+namespace compose::ui {
 
 Color accent_color() {
     NSColor *color = [NSColor.controlAccentColor colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
@@ -36,4 +36,4 @@ std::string shortcut_label(Shortcut const &shortcut) {
     return std::string(shortcut.control ? "⌃" : "") + (shortcut.option ? "⌥" : "") + (shortcut.shift ? "⇧" : "") + (shortcut.command ? "⌘" : "") + key;
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

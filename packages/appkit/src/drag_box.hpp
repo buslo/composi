@@ -2,14 +2,14 @@
 
 #include "visual.hpp"
 
-#include "compose/appkit/widgets.hpp"
 #include "compose/layout/node.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include <optional>
 
 @class ComposeDragView;
 
-namespace compose::appkit {
+namespace compose::ui {
 
 /// The element of WindowDragBox: a view that moves the window.
 class DragBoxElement : public layout::WrapperElement, public Visual {
@@ -35,4 +35,4 @@ private:
     ComposeDragView *view_;
 };
 
-} // namespace compose::appkit
+} // namespace compose::ui

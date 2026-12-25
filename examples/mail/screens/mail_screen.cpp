@@ -7,7 +7,7 @@
 #include "screens/editor.hpp"
 #include "theme.hpp"
 
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "compose/composition/component.hpp"
 

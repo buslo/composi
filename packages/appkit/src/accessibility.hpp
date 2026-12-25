@@ -1,8 +1,8 @@
 #pragma once
 
-#include "compose/appkit/accessibility.hpp"
 #include "compose/composition/local.hpp"
 #include "compose/layout/node.hpp"
+#include "compose/ui/accessibility.hpp"
 
 #import <AppKit/AppKit.h>
 #import <QuartzCore/QuartzCore.h>
@@ -12,7 +12,7 @@
 @class ComposeLayerAccessibility;
 @class ComposeRoleView;
 
-namespace compose::appkit {
+namespace compose::ui {
 
 /// The label and the hint of an Accessibility without a role. The nearest one wins.
 inline Local<std::string> const accessibility_label{""};
@@ -65,4 +65,4 @@ id highlighted_item(layout::Element const &element);
 /// True if `view` is a part of an element with a role, so VoiceOver must not see it.
 bool is_in_role(NSView *view);
 
-} // namespace compose::appkit
+} // namespace compose::ui

@@ -37,7 +37,7 @@
 
 @end
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 bool has_view(layout::Element const &element) {
@@ -94,4 +94,4 @@ void ClipElement::placed() {
     CGPathRelease(path);
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

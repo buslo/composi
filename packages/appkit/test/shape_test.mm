@@ -2,7 +2,7 @@
 #include "../src/image.hpp"
 #include "fixture.hpp"
 
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "compose/reactive/state.hpp"
 
@@ -11,7 +11,7 @@
 #include <optional>
 #include <string>
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 constexpr Color kRed{1, 0, 0};
@@ -211,4 +211,4 @@ TEST(Clip, CutsTheClicks) {
     EXPECT_EQ(log, "inner outer ");
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

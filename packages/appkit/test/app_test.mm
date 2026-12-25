@@ -2,7 +2,7 @@
 #include "../src/text.hpp"
 #include "fixture.hpp"
 
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "compose/composition/composition.hpp"
 #include "compose/reactive/state.hpp"
@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-namespace compose::appkit {
+namespace compose::ui {
 
 TEST(Window, AnElementIsALayerUntilItHasAnEvent) {
     Fixture f([] {
@@ -245,4 +245,4 @@ TEST(Pixels, ATextIsUprightAndAtTheTop) {
     EXPECT_GT(bitmap.dark(last - 5, last), 2 * bitmap.dark(first, first + 5));
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

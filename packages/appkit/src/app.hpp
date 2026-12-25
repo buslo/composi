@@ -9,7 +9,7 @@
 #include <unordered_set>
 #include <vector>
 
-namespace compose::appkit {
+namespace compose::ui {
 
 class WindowElement;
 
@@ -62,4 +62,4 @@ private:
     bool requesting_items_ = false;
 };
 
-} // namespace compose::appkit
+} // namespace compose::ui

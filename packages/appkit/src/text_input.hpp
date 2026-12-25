@@ -3,8 +3,8 @@
 #include "text.hpp"
 #include "visual.hpp"
 
-#include "compose/appkit/widgets.hpp"
 #include "compose/layout/element.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include <functional>
 #include <optional>
@@ -13,7 +13,7 @@
 @class ComposeFieldDelegate;
 @class ComposeTextView;
 
-namespace compose::appkit {
+namespace compose::ui {
 
 /// The part that TextField and TextEditor share: the text goes from the State to the view, and back.
 class TextInputElement : public layout::Element, public Visual {
@@ -92,4 +92,4 @@ private:
     ComposeTextView *view_;
 };
 
-} // namespace compose::appkit
+} // namespace compose::ui

@@ -39,7 +39,7 @@
 
 @end
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 /// All live elements, on the one UI thread.
@@ -78,4 +78,4 @@ Size DragBoxElement::pick_size(Proposal proposal) {
     return {proposal.width.value_or(content.width), proposal.height.value_or(content.height)};
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

@@ -25,7 +25,7 @@
 
 @end
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 /// All live elements, on the one UI thread.
@@ -73,4 +73,4 @@ void HoverElement::report_all(NSWindow *window, std::optional<NSPoint> pointer) 
     }
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

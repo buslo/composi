@@ -1,7 +1,7 @@
 // Style keys, themes, and materials.
 #include "fixture.hpp"
 
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "compose/composition/component.hpp"
 #include "compose/reactive/state.hpp"
@@ -11,7 +11,7 @@
 #include <concepts>
 #include <string>
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 constexpr Color kRed{1, 0, 0};
@@ -140,4 +140,4 @@ TEST(Material, LetsAClickThrough) {
     EXPECT_EQ(log, "click");
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

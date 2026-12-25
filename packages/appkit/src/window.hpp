@@ -1,14 +1,14 @@
 #pragma once
 
-#include "compose/appkit/run.hpp"
 #include "compose/layout/element.hpp"
+#include "compose/ui/run.hpp"
 
 #import <AppKit/AppKit.h>
 
 @class ComposeWindow;
 @class ComposeWindowView;
 
-namespace compose::appkit {
+namespace compose::ui {
 
 /// The element of Window(). It is the root of its own layout, with the size of the native window.
 class WindowElement : public layout::Element {
@@ -48,4 +48,4 @@ private:
     ComposeWindowView *view_;
 };
 
-} // namespace compose::appkit
+} // namespace compose::ui

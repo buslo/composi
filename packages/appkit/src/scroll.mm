@@ -10,7 +10,7 @@
 #include <vector>
 
 @interface ComposeDocumentView : NSView
-@property(nonatomic) compose::appkit::ScrollElement *element; // null after the element is gone
+@property(nonatomic) compose::ui::ScrollElement *element; // null after the element is gone
 @end
 
 @implementation ComposeDocumentView
@@ -24,11 +24,11 @@
 }
 
 - (NSArray *)accessibilityChildren {
-    return _element != nullptr ? compose::appkit::accessibility_children(*_element, self) : @[];
+    return _element != nullptr ? compose::ui::accessibility_children(*_element, self) : @[];
 }
 
 - (id)accessibilityHitTest:(NSPoint)point {
-    return compose::appkit::accessibility_hit(self, point);
+    return compose::ui::accessibility_hit(self, point);
 }
 
 @end
@@ -47,7 +47,7 @@
 
 /// The items of a menu are directly in the menu for VoiceOver.
 - (BOOL)isAccessibilityElement {
-    return !compose::appkit::OverlayElement::is_in_menu(self);
+    return !compose::ui::OverlayElement::is_in_menu(self);
 }
 
 /// AppKit drops a scroll in the other direction. Here it goes to the scroll around this one.
@@ -78,7 +78,7 @@
 
 @end
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 /// All live elements, on the one UI thread.
@@ -219,4 +219,4 @@ void ScrollElement::placed() {
     [view_ reflectScrolledClipView:clip];
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

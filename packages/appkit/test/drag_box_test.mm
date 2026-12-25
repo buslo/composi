@@ -3,8 +3,8 @@
 #include "../src/window.hpp"
 #include "fixture.hpp"
 
-#include "compose/appkit/run.hpp"
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/run.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "compose/reactive/state.hpp"
 
@@ -15,7 +15,7 @@
 #include <optional>
 #include <string>
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 int g_drags = 0;
@@ -135,4 +135,4 @@ TEST(WindowDragBox, OnlyTheBoxMovesTheWindow) {
     EXPECT_FALSE(f.window().contentView.mouseDownCanMoveWindow);
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

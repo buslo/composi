@@ -1,7 +1,7 @@
 // The items that a LazyColumn and a LazyRow create, and the scroll position while the heights and the rows change.
 #include "fixture.hpp"
 
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "compose/reactive/effect.hpp"
 #include "compose/reactive/state.hpp"
@@ -19,7 +19,7 @@
 #include <string>
 #include <vector>
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 using Ids = std::vector<std::size_t>;
@@ -400,4 +400,4 @@ TEST(LazyColumn, AScrollInAnAppCreatesTheRowsWithoutAnUpdateCall) {
     EXPECT_TRUE(covers(f));
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

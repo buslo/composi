@@ -1,7 +1,7 @@
 // The looks of Button and Toggle.
 #include "fixture.hpp"
 
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "compose/reactive/state.hpp"
 
@@ -9,7 +9,7 @@
 
 #include <string>
 
-namespace compose::appkit {
+namespace compose::ui {
 namespace {
 
 constexpr Pixel kRed{255, 0, 0};
@@ -246,4 +246,4 @@ TEST(ProgressViewStyle, DrawsABarOrSomethingElse) {
     EXPECT_EQ(corner(f, 12), kBlue);
 }
 
-} // namespace compose::appkit
+} // namespace compose::ui

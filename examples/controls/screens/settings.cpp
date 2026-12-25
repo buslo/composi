@@ -5,7 +5,7 @@
 #include "screens/password_sheet.hpp"
 #include "styles.hpp"
 
-#include "compose/appkit/widgets.hpp"
+#include "compose/ui/widgets.hpp"
 
 #include "compose/composition/component.hpp"
 #include "compose/reactive/state.hpp"
