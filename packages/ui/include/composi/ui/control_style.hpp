@@ -199,6 +199,27 @@ public:
     static ListStyle const Plain; // the default: the selected row is in the accent color, or gray while the List does not have the focus
 };
 
+/// The state of one row of a Table, or of its header.
+struct TableStyleConfiguration {
+    /// Declares the cells in their columns. Call it once. Give the header and the rows the same space at the sides, because the columns must match.
+    std::function<Chain()> cells;
+    bool is_header = false;
+    std::size_t index = 0; // of the row, for example for stripes
+    bool is_selected = false;
+    bool is_hovered = false;
+    bool is_focused = false; // the Table has the keys
+    bool is_enabled = true;
+};
+
+/// Sets the look of each Table inside the element. The nearest one wins. It runs one time for the header, and one time for each row.
+class TableStyle : public ControlStyle<TableStyleConfiguration> {
+public:
+    using ControlStyle::ControlStyle;
+
+    static TableStyle const Plain;   // the default: the same rows as ListStyle::Plain
+    static TableStyle const Striped; // each second row has a gray background
+};
+
 /// The state of one screen of a NavigationStack.
 struct NavigationStyleConfiguration {
     std::string title; // from the NavigationTitle in the screen, or empty
@@ -296,6 +317,7 @@ Chain operator|(Chain chain, PickerStyle style);
 Chain operator|(Chain chain, ProgressViewStyle style);
 Chain operator|(Chain chain, TabViewStyle style);
 Chain operator|(Chain chain, ListStyle style);
+Chain operator|(Chain chain, TableStyle style);
 Chain operator|(Chain chain, NavigationStyle style);
 
 } // namespace composi::ui

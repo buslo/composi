@@ -9,7 +9,7 @@ An app includes `composi/ui/widgets.hpp`, and links a platform package such as `
 
 | Half | Where | Content |
 | --- | --- | --- |
-| Our own elements | `packages/ui/src` | The controls, the menus, the dialogs, the forms, the styles, `List`, `SplitView`, `TabView`, `NavigationStack`, and `NavigationSplitView` |
+| Our own elements | `packages/ui/src` | The controls, the menus, the dialogs, the forms, the styles, `List`, `Table`, `SplitView`, `TabView`, `NavigationStack`, and `NavigationSplitView` |
 | The platform | A platform package | The other functions of the headers, such as `Text`, `Fill`, `OnClick`, `Scroll`, and `Window` |
 
 The headers in `composi/ui/platform` are for a platform package, and not for an app. Some declare what the platform must supply:
@@ -73,7 +73,7 @@ A `Form` does not scroll, so it also fits into a `Scroll` with other content. `G
 
 ### Styles of controls
 
-`ButtonStyle`, `ToggleStyle`, `SliderStyle`, `PickerStyle`, `ProgressViewStyle`, `TabViewStyle`, `NavigationStyle`, and `ListStyle` replace the whole look of a control. Each one is a function that gets the state of the control:
+`ButtonStyle`, `ToggleStyle`, `SliderStyle`, `PickerStyle`, `ProgressViewStyle`, `TabViewStyle`, `NavigationStyle`, `ListStyle`, and `TableStyle` replace the whole look of a control. Each one is a function that gets the state of the control:
 
 ```cpp
 ToggleStyle const square_toggle_style{[](ToggleStyleConfiguration const &configuration) {
@@ -99,6 +99,7 @@ In some controls, the place of a part depends on the value. The configuration th
 | `TabViewStyle` | `tab(index, content)` and `pages()` | The click, the keys, the role for VoiceOver, and the pages. The style decides where the tabs are |
 | `NavigationStyle` | `back_button(content)`, `actions()`, and `screen()` | The click, the keys, and the label of the back button. The style decides where the bar is, and it knows the title of the screen before |
 | `ListStyle` | `row()` | The press, the keys, the role for VoiceOver, and the scroll. The style draws one row, and it knows if the list has the focus |
+| `TableStyle` | `cells()` | The same as for a `ListStyle`, and the columns, the click that sorts, and the lines that change the widths. It draws the header too |
 | `PickerStyle` | `choice(index, content)` | The click, and the role for VoiceOver. The style puts the choices into a `Row`, a `Column`, or something else |
 
 `TabView` and `NavigationStack` come with more than one style:
@@ -218,6 +219,22 @@ A key can thus select a row that does not exist yet. The list gives a `RevealIte
 
 `.around_row` adds modifiers around a whole row, with the part that the `ListStyle` draws: a `Draggable`, a `DropTarget`, or a `ContextMenu`. The same modifiers in the content of a row work only on the content.
 A press on one of several selected rows changes nothing until the release, because it can be the start of a drag of all of them. VoiceOver reads a row as one element.
+
+### Tables
+
+`Table` is a `List` with columns. Below the header it uses the same rows, so the selection, the keys, and `.around_row` are the same:
+
+```cpp
+Table(ids, selected, {
+    {.title = "Name", .cell = [=](int id) { Text(file(id).name); }, .less = by_name},
+    {.title = "Size", .cell = [=](int id) { Text(size_of(id)); }, .width = 80, .align = Align::End},
+});
+```
+
+A click on a title sorts a copy of the ids with the `less` of the column. The app does not sort, and the selection stays correct because it uses ids. A `less` that reads a `State` sorts again after a change.
+
+The header and each row find the widths of the columns with the same function, so they need no contact. A `TableStyle` draws both. It must thus give them the same space at the sides.
+The columns without a width share the rest. A drag of a line moves space between the two columns next to it, so the table always fills its width. There is no sideways scroll.
 
 ## Size tiers
 

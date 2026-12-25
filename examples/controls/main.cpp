@@ -1,5 +1,6 @@
 // All the controls in one window. Run it with `pnpm example:controls`.
 #include "assets.hpp"
+#include "screens/file_table.hpp"
 #include "screens/long_list.hpp"
 #include "screens/settings.hpp"
 
@@ -13,7 +14,8 @@ using namespace composi::ui;
 using namespace controls;
 
 enum class Page { Controls,
-                  List };
+                  List,
+                  Table };
 
 enum class Tabs { Top,
                   Segments,
@@ -61,6 +63,7 @@ int main() {
                    TabView(page, {
                                      {Page::Controls, "Controls", assets::icons::sliders_horizontal, [=] { Scroll([=] { settings(locked); }); }},
                                      {Page::List, "List", assets::icons::list, [] { long_list(); }},
+                                     {Page::Table, "Table", assets::icons::table, [] { file_table(); }},
                                  })
                       | tab_style(*tabs) | (*large_titles ? NavigationStyle::LargeTitle : NavigationStyle::Bar);
                });

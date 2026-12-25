@@ -170,13 +170,14 @@ Chain detail::list(ListData data) {
                     component([=] {
                         State hovered{false};
                         bool const is_selected = std::ranges::binary_search(*selected, i);
-                        Chain row = draw_control<ListStyleConfiguration>(style, {
-                                                                        .row = [=] { return Box([=] { shared->row(i); }); },
-                                                                        .is_selected = is_selected,
-                                                                        .is_hovered = *hovered,
-                                                                        .is_focused = has_focus,
-                                                                        .is_enabled = is_enabled,
-                                                                    })
+                        ListStyleConfiguration configuration{
+                            .row = [=] { return Box([=] { shared->row(i); }); },
+                            .is_selected = is_selected,
+                            .is_hovered = *hovered,
+                            .is_focused = has_focus,
+                            .is_enabled = is_enabled,
+                        };
+                        Chain row = (shared->draw ? shared->draw(i, std::move(configuration)) : draw_control<ListStyleConfiguration>(style, std::move(configuration)))
                             | Frame{.width = kInfinity};
                         (shared->around ? shared->around(i, std::move(row)) : std::move(row))
                             | OnDrag{[=](Drag const &drag) { selector.drag(i, drag); }}

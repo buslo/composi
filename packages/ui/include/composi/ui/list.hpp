@@ -75,11 +75,15 @@ struct ListData {
     std::function<void(std::vector<std::size_t> const &)> select;
     std::function<void(std::size_t)> open; // or empty
     std::function<Chain(std::size_t, Chain)> around; // or empty
+    std::function<Chain(std::size_t, ListStyleConfiguration)> draw; // or empty for the ListStyle
     bool is_multiple = false;
     double spacing = 0;
     layout::Padding padding{0};
 };
 Chain list(ListData data);
+
+template <class Id>
+ListData list_data(std::shared_ptr<std::vector<Id> const> all, ListSelection<Id> const &selection, std::function<void(Id const &)> const &row, ListOptions<Id> const &options);
 
 } // namespace detail
 
@@ -91,8 +95,12 @@ Chain list(ListData data);
 template <std::equality_comparable Id>
     requires requires(Id const &id) { std::hash<Id>{}(id); }
 Chain List(std::vector<Id> ids, std::type_identity_t<ListSelection<Id>> selection, std::type_identity_t<std::function<void(Id const &)>> row, std::type_identity_t<ListOptions<Id>> options = {}) {
-    auto const all = std::make_shared<std::vector<Id> const>(std::move(ids));
-    detail::ListData data{
+    return detail::list(detail::list_data<Id>(std::make_shared<std::vector<Id> const>(std::move(ids)), selection, row, options));
+}
+
+template <class Id>
+detail::ListData detail::list_data(std::shared_ptr<std::vector<Id> const> all, ListSelection<Id> const &selection, std::function<void(Id const &)> const &row, ListOptions<Id> const &options) {
+    ListData data{
         .row = [=](std::size_t i) { row((*all)[i]); },
         .selected = [all, read = selection.read] {
             auto const chosen = read();
@@ -122,7 +130,7 @@ Chain List(std::vector<Id> ids, std::type_identity_t<ListSelection<Id>> selectio
     if (options.around_row) {
         data.around = [all, around = options.around_row](std::size_t i, Chain chain) { return around((*all)[i], std::move(chain)); };
     }
-    return detail::list(std::move(data));
+    return data;
 }
 
 } // namespace composi::ui

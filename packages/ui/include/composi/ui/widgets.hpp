@@ -22,6 +22,7 @@
 #include "composi/ui/style.hpp"          // IWYU pragma: export
 #include "composi/ui/system_appearance.hpp" // IWYU pragma: export
 #include "composi/ui/tab_view.hpp"       // IWYU pragma: export
+#include "composi/ui/table.hpp"          // IWYU pragma: export
 #include "composi/ui/window_metrics.hpp" // IWYU pragma: export
 
 #include "composi/composition/chain.hpp"
