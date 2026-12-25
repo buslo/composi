@@ -18,6 +18,8 @@ struct AnimationOptions {
     double duration = 0.2; // in seconds
     Curve curve = Curve::EaseInOut;
     double delay = 0; // in seconds, before the motion starts. The element keeps its old look until then
+
+    bool operator==(AnimationOptions const &) const = default;
 };
 
 /// Moves everything inside the element to its new look when `value` changes:
@@ -49,7 +51,10 @@ struct Transition {
     double opacity = 0;
     double scale = 1;           // around the center
     layout::Point offset = {}; // to the right and down
+    layout::Point offset_fraction = {}; // the same as a part of its own size: {1, 0} is its whole width to the right
     AnimationOptions animation = {};
+
+    bool operator==(Transition const &) const = default;
 };
 Chain operator|(Chain chain, Transition transition);
 
@@ -62,6 +67,8 @@ Chain operator|(Chain chain, Transition transition);
 struct AsymmetricTransition {
     Transition enter = {};
     Transition exit = {};
+
+    bool operator==(AsymmetricTransition const &) const = default;
 };
 Chain operator|(Chain chain, AsymmetricTransition transition);
 

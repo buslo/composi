@@ -149,18 +149,20 @@ SliderStyle const SliderStyle::Normal{[](SliderStyleConfiguration const &configu
 /// detail::picker() makes a Menu() for this one, because its choices are not in the window.
 PickerStyle const PickerStyle::Menu{[](PickerStyleConfiguration const &) {}};
 
+void segment(std::string const &label, bool on) {
+    Chain text = Text(label) | MaxLines{1};
+    (on ? std::move(text) | Foreground{kWhite} : std::move(text)) | Padding{12, 4} | Background{[=] {
+        Color color = accent_color();
+        color.alpha = on ? color.alpha : 0; // always there, so that it can fade
+        Fill(RoundedRectangle{6}, color);
+    }} | Animated{on, {.duration = 0.15}};
+}
+
 PickerStyle const PickerStyle::Segments{[](PickerStyleConfiguration const &configuration) {
     Row([=] {
         for (std::size_t i = 0; i < configuration.labels.size(); ++i) {
             bool const on = configuration.selected_index == std::optional(i);
-            configuration.choice(i, [=] {
-                Chain label = Text(configuration.labels[i]) | MaxLines{1};
-                (on ? std::move(label) | Foreground{kWhite} : std::move(label)) | Padding{12, 4} | Background{[=] {
-                    Color color = accent_color();
-                    color.alpha = on ? color.alpha : 0; // always there, so that it can fade
-                    Fill(RoundedRectangle{6}, color);
-                }} | Animated{on, {.duration = 0.15}};
-            });
+            configuration.choice(i, [=] { segment(configuration.labels[i], on); });
         }
     }) | Background{[] { Fill(RoundedRectangle{6}, kButtonGray); }};
 }};

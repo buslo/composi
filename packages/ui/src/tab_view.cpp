@@ -4,6 +4,7 @@
 #include "composi/ui/platform/locals.hpp"
 #include "composi/ui/platform/look.hpp"
 #include "composi/ui/platform/platform.hpp"
+#include "drawn_controls.hpp"
 
 #include "composi/composition/component.hpp"
 #include "composi/reactive/remember.hpp"
@@ -18,6 +19,11 @@
 #include <vector>
 
 namespace composi::ui {
+namespace {
+
+constexpr double kSidebar = 180;
+
+} // namespace
 
 TabViewStyle const TabViewStyle::Top{[](TabViewStyleConfiguration const &configuration) {
     Column([=] {
@@ -39,6 +45,40 @@ TabViewStyle const TabViewStyle::Top{[](TabViewStyleConfiguration const &configu
             }
         }) | Padding{8, 6} | fade(false, configuration.is_enabled);
         Fill(Rectangle{}, kLineGray) | Frame{.height = 1};
+        configuration.pages();
+    });
+}};
+
+TabViewStyle const TabViewStyle::Segments{[](TabViewStyleConfiguration const &configuration) {
+    Column([=] {
+        Row([=] {
+            for (std::size_t i = 0; i < configuration.tabs.size(); ++i) {
+                configuration.tab(i, [=] { segment(configuration.tabs[i].text, configuration.selected_index == std::optional(i)); });
+            }
+        }) | Background{[] { Fill(RoundedRectangle{6}, kButtonGray); }} | Padding{8, 10} | fade(false, configuration.is_enabled);
+        Fill(Rectangle{}, kLineGray) | Frame{.height = 1};
+        configuration.pages();
+    });
+}};
+
+TabViewStyle const TabViewStyle::Sidebar{[](TabViewStyleConfiguration const &configuration) {
+    Row([=] {
+        Column({.spacing = 2}, [=] {
+            for (std::size_t i = 0; i < configuration.tabs.size(); ++i) {
+                bool const on = configuration.selected_index == std::optional(i);
+                TabLabel const label = configuration.tabs[i];
+                configuration.tab(i, [=] {
+                    Row({.spacing = 8}, [=] {
+                        if (!label.icon.empty()) {
+                            Image(label.icon) | Frame{16, 16} | Foreground{accent_color()};
+                        }
+                        Text(label.text) | MaxLines{1};
+                    }) | Padding{8, 6} | Frame{.width = kInfinity, .align = {Align::Start, Align::Center}}
+                        | Background{[=] { Fill(RoundedRectangle{6}, on ? kButtonGray : Color{0.5, 0.5, 0.5, 0}); }};
+                });
+            }
+        }) | Padding{8} | Frame{.width = kSidebar, .height = kInfinity, .align = {Align::Start, Align::Start}} | fade(false, configuration.is_enabled);
+        Fill(Rectangle{}, kLineGray) | Frame{.width = 1};
         configuration.pages();
     });
 }};

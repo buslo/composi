@@ -30,6 +30,7 @@ public:
 
     std::function<void()> dismiss;     // writes false to the State
     std::optional<Point> anchor_point; // in the anchor. It replaces the whole anchor
+    bool animated = true;              // false: it opens and closes at once
 
     wuc::ContainerVisual visual() const override { return visual_; }
     Hits hits() const override { return Hits::All; }
@@ -51,6 +52,9 @@ public:
 
     /// True if a Visual is behind the front overlay of its window. It then gets no click, no key, and no hover.
     static bool covers(Visual const &visual);
+
+    /// The next move_focus() gives the focus to `visual`, if nothing else in its window has it.
+    static void give_back_focus(std::weak_ptr<Visual *> visual);
 
     /// Moves the focus into each new overlay, and back to its old place after an overlay is gone.
     static void move_focus();

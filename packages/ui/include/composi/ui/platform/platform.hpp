@@ -14,4 +14,7 @@ Color accent_color();
 /// The keys as a menu shows them: "⇧⌘S".
 std::string shortcut_label(Shortcut const &shortcut);
 
+/// The keys that go back in a NavigationStack.
+Shortcut back_shortcut();
+
 } // namespace composi::ui

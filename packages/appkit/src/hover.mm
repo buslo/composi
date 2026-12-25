@@ -2,6 +2,7 @@
 
 #include "presentation.hpp"
 #include "safe_area.hpp"
+#include "transition.hpp"
 
 #include <functional>
 #include <optional>
@@ -91,7 +92,7 @@ void HoverElement::report_all(NSWindow *window, std::optional<NSPoint> pointer) 
             continue;
         }
         bool hovered = false;
-        if (pointer && view.window != nil) { // a hidden element is not hovered
+        if (pointer && is_in_use(view)) { // a hidden element is not hovered
             NSPoint const inside = [view convertPoint:*pointer fromView:nil];
             // A scroll or a clip can hide a part of the view.
             hovered = NSPointInRect(inside, view.bounds) && NSPointInRect(inside, view.visibleRect) && !BarElement::covers(view, *pointer) && !OverlayElement::covers(view);

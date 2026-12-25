@@ -140,7 +140,7 @@ Chain DatePicker(State<Date> date, DatePickerOptions options) {
                     });
                 }
             }) | Padding{12};
-        });
+        }, {}, false);
     });
 }
 

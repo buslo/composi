@@ -15,10 +15,21 @@ using namespace controls;
 enum class Page { Controls,
                   List };
 
+enum class Tabs { Top,
+                  Segments,
+                  Sidebar };
+
+static TabViewStyle const &tab_style(Tabs tabs) {
+    return tabs == Tabs::Top ? TabViewStyle::Top : tabs == Tabs::Segments ? TabViewStyle::Segments
+                                                                          : TabViewStyle::Sidebar;
+}
+
 int main() {
     return run([] {
         State locked{false};
         State page{Page::Controls};
+        State tabs{Tabs::Top};
+        State large_titles{false};
 
         MenuBar([=] {
             SubMenu("Profile",
@@ -32,6 +43,12 @@ int main() {
                                      .checked = *locked,
                                  });
                     });
+            SubMenu("View", [=] {
+                MenuItem("Tabs at the Top", [=] { tabs = Tabs::Top; }, {.checked = *tabs == Tabs::Top});
+                MenuItem("Tabs as Segments", [=] { tabs = Tabs::Segments; }, {.checked = *tabs == Tabs::Segments});
+                MenuItem("Tabs in a Sidebar", [=] { tabs = Tabs::Sidebar; }, {.checked = *tabs == Tabs::Sidebar});
+                MenuItem("Large Titles", [=] { large_titles = !*large_titles; }, {.checked = *large_titles});
+            });
         });
 
         Window({
@@ -44,7 +61,8 @@ int main() {
                    TabView(page, {
                                      {Page::Controls, "Controls", assets::icons::sliders_horizontal, [=] { Scroll([=] { settings(locked); }); }},
                                      {Page::List, "List", assets::icons::list, [] { long_list(); }},
-                                 });
+                                 })
+                      | tab_style(*tabs) | (*large_titles ? NavigationStyle::LargeTitle : NavigationStyle::Bar);
                });
     });
 }

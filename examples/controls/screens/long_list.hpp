@@ -9,7 +9,7 @@ namespace controls {
 using namespace composi;
 using namespace composi::ui;
 
-/// A list with a filter. Both stay as they are while another tab is visible.
+/// A list with a filter. A click on a row opens its screen, and a way back finds the list as it was.
 extern Component<void()> const long_list;
 
 } // namespace controls

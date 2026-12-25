@@ -36,4 +36,6 @@ std::string shortcut_label(Shortcut const &shortcut) {
     return std::string(shortcut.control ? "⌃" : "") + (shortcut.option ? "⌥" : "") + (shortcut.shift ? "⇧" : "") + (shortcut.command ? "⌘" : "") + key;
 }
 
+Shortcut back_shortcut() { return {.key = "["}; }
+
 } // namespace composi::ui

@@ -44,4 +44,6 @@ std::string shortcut_label(Shortcut const &shortcut) {
     return std::string(ctrl ? "Ctrl+" : "") + (shortcut.option ? "Alt+" : "") + (shortcut.shift ? "Shift+" : "") + label;
 }
 
+Shortcut back_shortcut() { return {.key = kLeftKey, .command = false, .option = true}; }
+
 } // namespace composi::ui

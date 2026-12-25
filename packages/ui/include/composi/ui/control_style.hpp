@@ -2,6 +2,7 @@
 
 #include "composi/composition/chain.hpp"
 #include "composi/composition/node_builder.hpp"
+#include "composi/ui/animation.hpp"
 #include "composi/ui/shape.hpp"
 
 #include <concepts>
@@ -175,7 +176,99 @@ class TabViewStyle : public ControlStyle<TabViewStyleConfiguration> {
 public:
     using ControlStyle::ControlStyle;
 
-    static TabViewStyle const Top; // the default: icons with their labels above the pages
+    static TabViewStyle const Top;      // the default: icons with their labels above the pages
+    static TabViewStyle const Segments; // only the labels, side by side in one box, for a few short ones
+    static TabViewStyle const Sidebar;  // a list at the left of the pages, for many tabs or long labels
+};
+
+/// The state of one screen of a NavigationStack.
+struct NavigationStyleConfiguration {
+    std::string title; // from the NavigationTitle in the screen, or empty
+    std::string previous_title; // of the screen that the back button opens, or empty
+    bool can_go_back = false;
+    bool has_actions = false;
+
+    /// Declares the back button with your content. The stack adds the click, the keys, and the label. Without a call, the keys do nothing.
+    std::function<Chain(NodeBuilder content)> back_button;
+
+    /// Declares the content of the NavigationActions in the screen.
+    std::function<Chain()> actions;
+
+    /// Declares the screen, which takes all the space that is left. Call it once.
+    std::function<Chain()> screen;
+};
+
+/// How two screens of a NavigationStack change places. It has one Transition for each screen and direction, and all run at the same time.
+/// A NavigationStyle has one for the whole stack. A screen can have its own one, and the screen in front decides for a push and for a pop:
+///   Form(...) | NavigationTitle{"New message"} | NavigationTransition::SlideUp;
+/// A duration of 0 turns one part off. Two screens without a background are both visible where they overlap.
+struct NavigationTransition {
+    static constexpr AnimationOptions kSlide{.duration = 0.3};
+
+    /// The screen in front: `enter` is where it comes from on a push, and `exit` is where it goes to on a pop.
+    AsymmetricTransition top{
+        .enter = {.opacity = 1, .offset_fraction = {1, 0}, .animation = kSlide},
+        .exit = {.opacity = 1, .offset_fraction = {1, 0}, .animation = kSlide},
+    };
+
+    /// The screen below it: `exit` is where it goes to on a push, and `enter` is where it comes from on a pop.
+    AsymmetricTransition below{
+        .enter = {.opacity = 1, .offset_fraction = {-1, 0}, .animation = kSlide},
+        .exit = {.opacity = 1, .offset_fraction = {-1, 0}, .animation = kSlide},
+    };
+
+    bool operator==(NavigationTransition const &) const = default;
+
+    static NavigationTransition const Slide;   // the default: both screens slide sideways, over the whole width
+    static NavigationTransition const SlideUp; // the screen in front comes from the bottom, and the one below it fades
+    static NavigationTransition const Fade;    // one screen fades into the other
+    static NavigationTransition const None;    // the screen changes at once
+};
+
+inline constexpr NavigationTransition NavigationTransition::Slide{};
+inline constexpr NavigationTransition NavigationTransition::SlideUp{
+    .top = {
+        .enter = {.opacity = 1, .offset_fraction = {0, 1}, .animation = kSlide},
+        .exit = {.opacity = 1, .offset_fraction = {0, 1}, .animation = kSlide},
+    },
+    // Only while the other screen covers less than a half, because both have no background.
+    .below = {
+        .enter = {.animation = {.duration = 0.15, .delay = 0.15}},
+        .exit = {.animation = {.duration = 0.15}},
+    },
+};
+inline constexpr NavigationTransition NavigationTransition::Fade{.top = {}, .below = {}};
+inline constexpr NavigationTransition NavigationTransition::None{
+    .top = {.enter = {.animation = {.duration = 0}}, .exit = {.animation = {.duration = 0}}},
+    .below = {.enter = {.animation = {.duration = 0}}, .exit = {.animation = {.duration = 0}}},
+};
+
+/// Sets the look of each NavigationStack inside the element. The nearest one wins. It runs once for each screen, so a screen has its own bar.
+/// `with()` changes the motion of a style: `NavigationStyle::Bar.with(NavigationTransition::Fade)`.
+class NavigationStyle : public ControlStyle<NavigationStyleConfiguration> {
+public:
+    using ControlStyle::ControlStyle;
+
+    static NavigationStyle const Bar;        // the default: a bar above the screen. A first screen without a title and actions has none
+    static NavigationStyle const LargeTitle; // the title is below the bar, and the back button has the title of the screen before
+
+    /// The same look, with another motion.
+    NavigationStyle with(NavigationTransition transition) const {
+        NavigationStyle copy = *this;
+        copy.transition_ = transition;
+        return copy;
+    }
+
+    /// Only the screen in front moves: with `enter` on a push, and with `exit` on a pop. The one below it changes at once.
+    NavigationStyle with(AsymmetricTransition top) const {
+        return with(NavigationTransition{.top = top, .below = NavigationTransition::None.below});
+    }
+    NavigationStyle with(Transition top) const { return with(AsymmetricTransition{top, top}); }
+
+    NavigationTransition const &transition() const { return transition_; }
+
+private:
+    NavigationTransition transition_;
 };
 
 Chain operator|(Chain chain, ButtonStyle style);
@@ -184,5 +277,6 @@ Chain operator|(Chain chain, SliderStyle style);
 Chain operator|(Chain chain, PickerStyle style);
 Chain operator|(Chain chain, ProgressViewStyle style);
 Chain operator|(Chain chain, TabViewStyle style);
+Chain operator|(Chain chain, NavigationStyle style);
 
 } // namespace composi::ui

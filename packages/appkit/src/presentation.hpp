@@ -40,6 +40,7 @@ public:
 
     std::function<void()> dismiss;             // writes false to the State
     std::optional<layout::Point> anchor_point; // in the anchor. It replaces the whole anchor
+    bool animated = true;                      // false: it opens and closes at once
 
     /// The view around the panel, in the window of the app or in the popup.
     NSView *view() const;
@@ -77,6 +78,9 @@ public:
     static bool is_in_menu(NSView *view);
 
     NSAccessibilityRole native_role() const;
+
+    /// The next move_focus() gives the focus to `view`, if nothing else in its window has it.
+    static void give_back_focus(NSView *view);
 
     /// Moves the focus into each new overlay, and back to its old place after an overlay is gone.
     static void move_focus();

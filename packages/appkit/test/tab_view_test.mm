@@ -224,17 +224,19 @@ TEST(TabView, ARemovedPageStartsAgain) {
     EXPECT_EQ(*starts, 2);
 }
 
-TEST(TabView, TheDefaultStyleShowsTheTabsToVoiceOver) {
-    State page{Page::One};
-    Fixture f([=] { TabView(page, {{Page::One, "One", "", [] { Text("a"); }}, {Page::Two, "Two", "", [] { Text("b"); }}}); });
-    NSArray *children = [f.root() accessibilityChildren];
-    ASSERT_EQ(children.count, 3U); // two tabs, and the text of the page
-    EXPECT_STREQ([children[1] accessibilityLabel].UTF8String, "Two");
-    EXPECT_FALSE([children[1] isAccessibilitySelected]);
-    EXPECT_TRUE([children[1] accessibilityPerformPress]);
-    f.app.update();
-    EXPECT_EQ(page.peek(), Page::Two);
-    EXPECT_TRUE([[f.root() accessibilityChildren][1] isAccessibilitySelected]);
+TEST(TabView, EachOfOurStylesShowsTheTabsToVoiceOver) {
+    for (TabViewStyle const &style : {TabViewStyle::Top, TabViewStyle::Segments, TabViewStyle::Sidebar}) {
+        State page{Page::One};
+        Fixture f([=] { TabView(page, {{Page::One, "One", "", [] { Text("a"); }}, {Page::Two, "Two", "", [] { Text("b"); }}}) | style; });
+        NSArray *children = [f.root() accessibilityChildren];
+        ASSERT_EQ(children.count, 3U); // two tabs, and the text of the page
+        EXPECT_STREQ([children[1] accessibilityLabel].UTF8String, "Two");
+        EXPECT_FALSE([children[1] isAccessibilitySelected]);
+        EXPECT_TRUE([children[1] accessibilityPerformPress]);
+        f.app.update();
+        EXPECT_EQ(page.peek(), Page::Two);
+        EXPECT_TRUE([[f.root() accessibilityChildren][1] isAccessibilitySelected]);
+    }
 }
 
 } // namespace composi::ui

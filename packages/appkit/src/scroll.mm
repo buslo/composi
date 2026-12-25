@@ -3,6 +3,7 @@
 #include "accessibility.hpp"
 #include "focus.hpp"
 #include "presentation.hpp"
+#include "transition.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -119,7 +120,7 @@ NSView *ScrollElement::content_view() const { return document_; }
 bool ScrollElement::request_items() {
     bool requested = false;
     for (ScrollElement *element : elements()) {
-        if (element->view_.window == nil) {
+        if (!is_in_use(element->view_)) {
             continue; // it is hidden, so it had no layout and its lazy stacks can be gone
         }
         NSRect const visible = element->view_.contentView.bounds;

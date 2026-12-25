@@ -43,6 +43,9 @@ public:
     void leave(wuc::Visual const &visual);
     void remove_leaving(wuc::Visual const &visual);
 
+    /// Stops the way out of a visual that is in the next set() again. Returns false if none runs.
+    bool stop_leaving(wuc::Visual const &visual) { return std::erase(leaving_, visual) > 0; }
+
     /// A pointer that is empty after this object is gone.
     std::weak_ptr<ShownChildren *> weak() const { return alive_; }
 

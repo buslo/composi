@@ -9,14 +9,14 @@ An app includes `composi/ui/widgets.hpp`, and links a platform package such as `
 
 | Half | Where | Content |
 | --- | --- | --- |
-| Our own elements | `packages/ui/src` | The controls, the menus, the dialogs, the forms, the styles, `SplitView`, and `TabView` |
+| Our own elements | `packages/ui/src` | The controls, the menus, the dialogs, the forms, the styles, `SplitView`, `TabView`, and `NavigationStack` |
 | The platform | A platform package | The other functions of the headers, such as `Text`, `Fill`, `OnClick`, `Scroll`, and `Window` |
 
 The headers in `composi/ui/platform` are for a platform package, and not for an app. Some declare what the platform must supply:
 
 | Header | Content |
 | --- | --- |
-| `platform.hpp` | The accent color, and the symbols of the keys |
+| `platform.hpp` | The accent color, the symbols of the keys, and the keys that go back |
 | `calendar.hpp` | The time zone, and the names and the formats of the dates, for a `DatePicker` |
 | `motion.hpp` | Motion that repeats, for a `Spinner` |
 | `overlay.hpp` | A panel in front of the window. Its look and its place are in this package |
@@ -39,7 +39,7 @@ The `tui` package does not use it, because a terminal has no pixels.
 
 `Toggle`, `Slider`, `Stepper`, `Picker`, `DatePicker`, `Menu`, `ProgressView`, and `Spinner` use only our own elements, so each platform shows the same ones.
 
-A `DatePicker` is a button that opens a calendar in a `Popover`. The calendar always has the Gregorian months. The system decides the language and the first day of the week.
+A `DatePicker` is a button that opens a calendar in a `Popover`. The calendar opens and closes at once, without the motion of a `Popover`. The calendar always has the Gregorian months. The system decides the language and the first day of the week.
 
 The icons in the controls are from [Lucide](https://lucide.dev), in `src/icons.cpp`. The package has no files at run time, so each icon is the source of an SVG for `Image`.
 
@@ -72,7 +72,7 @@ A `Form` does not scroll, so it also fits into a `Scroll` with other content. `G
 
 ### Styles of controls
 
-`ButtonStyle`, `ToggleStyle`, `SliderStyle`, `PickerStyle`, `ProgressViewStyle`, and `TabViewStyle` replace the whole look of a control. Each one is a function that gets the state of the control:
+`ButtonStyle`, `ToggleStyle`, `SliderStyle`, `PickerStyle`, `ProgressViewStyle`, `TabViewStyle`, and `NavigationStyle` replace the whole look of a control. Each one is a function that gets the state of the control:
 
 ```cpp
 ToggleStyle const square_toggle_style{[](ToggleStyleConfiguration const &configuration) {
@@ -96,7 +96,42 @@ In some controls, the place of a part depends on the value. The configuration th
 | `SliderStyle` | `place_parts({.track, .filled, .knob})` | The places from the value, and the drag. It measures the knob, so the knob can have any size |
 | `ProgressViewStyle` | `place_parts({.track, .filled, .shape})` | The length from the value, and the motion without a value. A style that is not a bar does not call it |
 | `TabViewStyle` | `tab(index, content)` and `pages()` | The click, the keys, the role for VoiceOver, and the pages. The style decides where the tabs are |
+| `NavigationStyle` | `back_button(content)`, `actions()`, and `screen()` | The click, the keys, and the label of the back button. The style decides where the bar is, and it knows the title of the screen before |
 | `PickerStyle` | `choice(index, content)` | The click, and the role for VoiceOver. The style puts the choices into a `Row`, a `Column`, or something else |
+
+`TabView` and `NavigationStack` come with more than one style:
+
+| Style | Look |
+| --- | --- |
+| `TabViewStyle::Top` | The default. Icons with their labels above the pages |
+| `TabViewStyle::Segments` | Only the labels, side by side in one box |
+| `TabViewStyle::Sidebar` | A list at the left of the pages |
+| `NavigationStyle::Bar` | The default. The back button, the title, and the actions in one bar |
+| `NavigationStyle::LargeTitle` | A large title below the bar. The back button has the title of the screen before |
+
+A `NavigationStyle` also has the motion of a push and a pop. `with()` changes it, for our styles and for a style of the app:
+
+```cpp
+NavigationStack(...) | NavigationStyle::Bar.with(NavigationTransition::Fade);
+```
+
+`with()` takes one of three types:
+
+| Type | Motion |
+| --- | --- |
+| `Transition` | Only the screen in front moves, with the same look for a push and a pop |
+| `AsymmetricTransition` | The same, with `enter` for a push and `exit` for a pop |
+| `NavigationTransition` | Both screens move: `.top` is the screen in front, and `.below` is the one below it |
+
+A `NavigationTransition` has four ready versions: `Slide` (the default), `SlideUp`, `Fade`, and `None`.
+A screen can have its own one, as a modifier: `Form(...) | NavigationTransition::SlideUp`. It wins over the one of the style.
+The screen in front decides for a push and for a pop, and its transition also moves the screen below it.
+
+By default, both screens slide over the whole width of the stack, side by side. Two screens without a background thus never mix.
+`.offset_fraction` counts in the size of the element, so a slide does not need the width in points.
+
+The motion is not a part of the function, because the stack puts it around the whole screen.
+A change of the style at run time starts the pages or the screens again, because they get another place. The path and the selected tab stay.
 
 `PickerStyle::Menu` is the exception. Its choices are in an overlay, so the control makes a `Menu` for it and no style draws it.
 
@@ -109,8 +144,26 @@ Each of them thus skips a hidden element without its own check. The platform als
 
 Some lists of a platform hold elements without a walk, such as the one of the scrolls. They skip an element that has no window.
 
+`KeptAlive` can have a `.transition`. Its native parts then stay in the window until the end of the way out, but they get no event and no focus. On macOS, `is_in_use()` finds this state.
+
 `TabView` puts each page into a `KeptAlive`. A page starts when it is visible for the first time, so an app does not pay for a tab that nobody opens.
+An input that had the focus gets it back when its element is visible again, but only if nothing else has the focus then.
 Each tab handles the arrow keys itself, because a handler around the whole view would take them from the page.
+
+## Navigation
+
+A `NavigationStack` shows the last route of a `NavigationPath`. The path is data in a `State` of the app, so a push, a link into the app, and a saved path are all a write.
+There is no global navigator, and no route in the form of a URL. An app can make a path from a URL itself.
+
+A route is one type of a `std::variant`. The compiler thus finds a route without a screen. A large app can put the variant of a module into its own one.
+
+Each open screen has a number. The same route can be in the path two times, and each of them has its own `State`. `set()` keeps the numbers of the screens that stay.
+
+Each screen has its own bar, because its title and its actions belong to it. The bar is outside of the content, so `NavigationTitle` and `NavigationActions` write to a `State` that the bar reads.
+Each run of the content makes new actions. Only a component inside the bar reads them, or the content would run again without an end.
+
+The screens below the visible one are in a `KeptAlive`. A new screen moves in with a `Transition`, and the one below it moves out with the `.transition` of its `KeptAlive`. Both come from the `NavigationStyle`.
+The stack cuts its content to its own frame, so a screen does not slide over a sidebar next to it.
 
 ## Split views
 

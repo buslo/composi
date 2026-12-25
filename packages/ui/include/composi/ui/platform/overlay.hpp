@@ -26,6 +26,6 @@ void place_panel(OverlayKind kind, layout::Element &panel, layout::Rect const &a
 
 /// Shows `content` in front of the window of `chain` while `open` is true.
 /// `at` gives a point in the element that replaces the element as the anchor, for the place of a click.
-Chain present(Chain chain, OverlayKind kind, StateFlag open, NodeBuilder content, std::function<std::optional<layout::Point>()> at = {});
+Chain present(Chain chain, OverlayKind kind, StateFlag open, NodeBuilder content, std::function<std::optional<layout::Point>()> at = {}, bool animated = true);
 
 } // namespace composi::ui

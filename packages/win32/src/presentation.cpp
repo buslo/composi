@@ -78,7 +78,7 @@ OverlayElement::~OverlayElement() {
 /// The dark background only fades, and the panel in front of it also changes its size a little.
 /// A menu opens at once.
 void OverlayElement::animate_in_once() {
-    if (!std::exchange(is_inserted, false) || is_menu() || !can_animate(*this)) {
+    if (!std::exchange(is_inserted, false) || is_menu() || !animated || !can_animate(*this)) {
         return;
     }
     AnimationOptions const options{.duration = 0.15, .curve = Curve::EaseOut};
@@ -90,7 +90,7 @@ void OverlayElement::animate_in_once() {
 }
 
 double OverlayElement::start_exit() {
-    if (is_menu()) {
+    if (is_menu() || !animated) {
         return 0; // its native window closes at once
     }
     Transition const fade{.animation = {.duration = 0.12, .curve = Curve::EaseOut}};
@@ -123,6 +123,8 @@ bool OverlayElement::covers(Visual const &visual) {
     OverlayElement const *overlay = visual.window() != nullptr ? front(*visual.window()) : nullptr;
     return overlay != nullptr && !visual.is_inside(*overlay);
 }
+
+void OverlayElement::give_back_focus(std::weak_ptr<Visual *> visual) { lost_focus().push_back(std::move(visual)); }
 
 void OverlayElement::move_focus() {
     auto const all_lost = std::exchange(lost_focus(), {});
@@ -242,8 +244,9 @@ struct OverlayNode : layout::LayoutNode {
     std::function<void(bool)> write;
     std::optional<Point> at;
     NodeBuilder content;
+    bool animated;
 
-    OverlayNode(OverlayKind k, std::function<void(bool)> w, std::optional<Point> p, NodeBuilder c) : kind(k), write(std::move(w)), at(p), content(std::move(c)) {}
+    OverlayNode(OverlayKind k, std::function<void(bool)> w, std::optional<Point> p, NodeBuilder c, bool a) : kind(k), write(std::move(w)), at(p), content(std::move(c)), animated(a) {}
 
     NodeList build_content() const override { return overlay_panel(kind, content); }
     std::size_t identity_salt() const override { return content.identity() ^ static_cast<std::size_t>(kind); }
@@ -252,6 +255,7 @@ struct OverlayNode : layout::LayoutNode {
         auto &overlay = static_cast<OverlayElement &>(element);
         overlay.dismiss = [write = write] { write(false); };
         overlay.anchor_point = at;
+        overlay.animated = animated;
     }
 };
 
@@ -264,9 +268,9 @@ struct AnchorNode : layout::WrapperNode {
 
 } // namespace
 
-Chain present(Chain chain, OverlayKind kind, StateFlag open, NodeBuilder content, std::function<std::optional<Point>()> at) {
+Chain present(Chain chain, OverlayKind kind, StateFlag open, NodeBuilder content, std::function<std::optional<Point>()> at, bool animated) {
     return component_around(std::move(chain), [=](NodePtr const &wrapped) {
-        NodePtr overlay = open.read() ? std::make_shared<OverlayNode>(kind, open.write, at ? at() : std::nullopt, content) : nullptr;
+        NodePtr overlay = open.read() ? std::make_shared<OverlayNode>(kind, open.write, at ? at() : std::nullopt, content, animated) : nullptr;
         BuildContext::emit(std::make_shared<AnchorNode>(wrapped, std::move(overlay)));
     });
 }

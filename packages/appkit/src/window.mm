@@ -7,6 +7,7 @@
 #include "drag_drop.hpp"
 #include "focus.hpp"
 #include "hover.hpp"
+#include "kept_alive.hpp"
 #include "popup.hpp"
 #include "presentation.hpp"
 #include "scroll.hpp"
@@ -384,10 +385,11 @@ public:
         }
     }
 
-    /// Gives the current appearance to the elements that were hidden. All views must be in the window.
+    /// Gives the current appearance, the way in, and the focus to the elements that were hidden. All views must be in the window.
     void refresh_returned() const {
-        for (layout::KeptAliveElement *element : returned_) {
+        for (KeptAliveView *element : returned_) {
             notify_appearance(*element);
+            element->come_back();
         }
     }
 
@@ -397,8 +399,16 @@ private:
             if (dynamic_cast<OverlayElement const *>(child) != nullptr) {
                 continue; // the window places it in front of everything
             }
+            auto *kept = dynamic_cast<KeptAliveView *>(child);
+            bool const changed = kept != nullptr && kept->take_change();
             if (child->is_hidden()) {
-                continue; // its view leaves the window, and thus gets no event and no focus
+                if (changed) {
+                    kept->hide();
+                }
+                continue; // its view leaves the window, at once or after its way out, and thus gets no event and no focus
+            }
+            if (changed) {
+                kept->show();
             }
             Rect const &frame = child->frame();
             Point const at{origin.x + frame.origin.x, origin.y + frame.origin.y};
@@ -432,7 +442,7 @@ private:
                 place_all(*child, {at.x - rect.origin.x, at.y - rect.origin.y}, content != nil ? content.layer : layer, content, {}, animation);
             }
             visual->placed();
-            if (auto *kept = dynamic_cast<layout::KeptAliveElement *>(child); kept != nullptr && kept->take_change()) {
+            if (changed) {
                 returned_.push_back(kept);
             }
             if (auto *transitioning = view != nil ? dynamic_cast<TransitioningElement *>(child) : nullptr; transitioning != nullptr && transitioning->is_inserted) {
@@ -446,7 +456,7 @@ private:
 
     double scale_;
     mutable std::vector<TransitioningElement *> inserted_;
-    mutable std::vector<layout::KeptAliveElement *> returned_;
+    mutable std::vector<KeptAliveView *> returned_;
 };
 
 // The standard buttons at the start of a title bar, with the space around them.

@@ -1,13 +1,19 @@
 // The motion between two looks of an element.
 #include "fixture.hpp"
 
+#include "../src/hover.hpp"
+#include "../src/transition.hpp"
+
 #include "composi/ui/widgets.hpp"
 
 #include "composi/reactive/state.hpp"
 
 #include <gtest/gtest.h>
 
+#include <chrono>
+#include <cstddef>
 #include <string>
+#include <variant>
 #include <vector>
 
 namespace composi::ui {
@@ -191,7 +197,18 @@ protected:
     }
 
     static void wait(double seconds) { [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:seconds]]; }
+
+    /// Waits for the end of a motion, for two seconds at most. A busy computer can run the end late.
+    static bool wait_until(auto const &done) {
+        for (int i = 0; i < 100 && !done(); ++i) {
+            wait(0.02);
+        }
+        return done();
+    }
 };
+
+/// The horizontal place at the start or at the end of the motion of a Transition.
+double slide(NSValue *transform) { return transform.CATransform3DValue.m41; }
 
 constexpr Transition kShort{.scale = 0.5, .animation = {.duration = 0.05}};
 
@@ -356,6 +373,139 @@ TEST_F(TransitionTest, ADialogFreesTheWindowAtOnceAndFadesOut) {
     wait(0.25);
     EXPECT_EQ(f.root().subviews.count, 2u);
     EXPECT_EQ(overlay.superview, nil);
+}
+
+TEST_F(TransitionTest, TheCalendarOfADatePickerOpensAndClosesAtOnce) {
+    State date{std::chrono::sys_seconds{}};
+    Fixture f([=] { DatePicker(date); });
+    show(f);
+    click(f.root(), button(f.root()));
+    f.app.update();
+    NSWindow *popup = f.front_window();
+    ASSERT_NE(popup, f.window());
+    EXPECT_EQ(popup.alphaValue, 1);
+    EXPECT_EQ(f.front_root().subviews.firstObject.layer.animationKeys.count, 0u);
+    OverlayElement::escape(f.window());
+    f.app.update();
+    EXPECT_FALSE(popup.visible);
+}
+
+TEST_F(TransitionTest, AHiddenElementHasAWayOutAndAWayBack) {
+    State hidden{false};
+    State hovered{false};
+    State exists{true};
+    Transition const side{.opacity = 1, .offset_fraction = {-1, 0}, .animation = {.duration = 0.1}};
+    Fixture f([=] {
+        Box([=] {
+            Scroll([=] {
+                if (*exists) {
+                    LazyColumn(100, [](std::size_t i) { return i; }, [](std::size_t) { Fill(Rectangle{}, kRed) | Frame{.height = 30}; });
+                }
+            });
+        }) | Hovered{hovered} | KeptAlive{.hidden = *hidden, .transition = AsymmetricTransition{side, side}};
+    });
+    show(f);
+    NSView *view = f.root().subviews.firstObject;
+    EXPECT_EQ(view.layer.animationKeys.count, 0u); // it did not come back from anything
+    static_cast<ComposiPointerView *>(f.root()).pointer = NSMakePoint(100, 50);
+    f.app.update();
+    EXPECT_TRUE(hovered.peek());
+
+    hidden = true;
+    f.app.update();
+    ASSERT_EQ(view.superview, f.root());
+    EXPECT_EQ(slide(animations(view.layer, @"transform").at(0).toValue), -200);
+    EXPECT_EQ([f.root() hitTest:[f.root().superview convertPoint:NSMakePoint(100, 50) fromView:f.root()]], f.root());
+    f.app.update();
+    EXPECT_FALSE(hovered.peek());
+    exists = false; // the scroll must not use the old stack
+    f.app.update();
+    EXPECT_TRUE(wait_until([&] { return view.superview == nil; }));
+    EXPECT_EQ(view.layer.animationKeys.count, 0u);
+
+    hidden = false;
+    f.app.update();
+    ASSERT_EQ(view.superview, f.root());
+    EXPECT_EQ(slide(animations(view.layer, @"transform").at(0).fromValue), -200);
+    hidden = true; // and back before the end
+    f.app.update();
+    hidden = false;
+    f.app.update();
+    wait(0.2);
+    EXPECT_EQ(view.superview, f.root());
+    EXPECT_FALSE(is_leaving(view));
+}
+
+TEST_F(TransitionTest, BothScreensOfANavigationStackMove) {
+    using Route = std::variant<int>;
+    NavigationPath<Route> const path{0};
+    Fixture f([=] {
+        NavigationStack(path, {[](int number) {
+                            Button(std::to_string(number), [] {});
+                        }});
+    });
+    show(f);
+    auto const moving = [&] { return find_named(f.root(), "ComposiClipView").subviews; };
+    ASSERT_EQ(moving().count, 1u);
+    NSView *first = moving()[0];
+    NSView *content = first.subviews[0]; // of the KeptAlive
+
+    path.push(1);
+    f.app.update();
+    ASSERT_EQ(moving().count, 2u);
+    NSView *second = moving()[1];
+    EXPECT_EQ(slide(animations(second.layer, @"transform").at(0).fromValue), 200);
+    EXPECT_EQ(content.superview, first);
+    EXPECT_TRUE(NSEqualRects([f.root() convertRect:content.bounds fromView:content], f.root().bounds)); // it does not jump
+    EXPECT_EQ(slide(animations(content.layer, @"transform").at(0).toValue), -200);
+    EXPECT_TRUE(wait_until([&] { return content.superview == nil; }));
+
+    path.pop();
+    f.app.update();
+    EXPECT_EQ(content.superview, first);
+    EXPECT_EQ(slide(animations(content.layer, @"transform").at(0).fromValue), -200);
+    EXPECT_EQ(slide(animations(second.layer, @"transform").at(0).toValue), 200);
+    EXPECT_TRUE(wait_until([&] { return moving().count == 1; }));
+}
+
+TEST_F(TransitionTest, TheScreenInFrontDecidesHowANavigationStackMoves) {
+    using Route = std::variant<int>;
+    NavigationPath<Route> const path{0};
+    Fixture f([=] {
+        Box([=] {
+            NavigationStack(path, {[](int number) {
+                                Chain screen = Button(std::to_string(number), [] {});
+                                if (number == 2) {
+                                    std::move(screen) | NavigationTransition::SlideUp;
+                                }
+                            }});
+        }) | NavigationStyle::Bar.with(NavigationTransition::None);
+    });
+    show(f);
+    auto const moving = [&] { return find_named(f.root(), "ComposiClipView").subviews; };
+    NSView *first = moving()[0];
+    NSView *content = first.subviews[0];
+    path.push(1); // with the transition of the style
+    f.app.update();
+    EXPECT_EQ(moving()[1].layer.animationKeys.count, 0u);
+    EXPECT_EQ(content.superview, nil);
+
+    path.push(2);
+    f.app.update();
+    NSView *top = moving()[2];
+    NSValue *from = animations(top.layer, @"transform").at(0).fromValue;
+    EXPECT_EQ(from.CATransform3DValue.m41, 0);
+    EXPECT_EQ(from.CATransform3DValue.m42, 100);
+
+    path.clear(); // the first screen comes back with the transition of the one that was in front
+    f.app.update();
+    NSValue *to = animations(top.layer, @"transform").at(0).toValue;
+    EXPECT_EQ(to.CATransform3DValue.m42, 100);
+    EXPECT_EQ(content.superview, first);
+    CABasicAnimation *fade = animations(content.layer, @"opacity").at(0);
+    EXPECT_EQ([fade.fromValue doubleValue], 0);
+    EXPECT_EQ(fade.duration, 0.15);
+    EXPECT_TRUE(wait_until([&] { return moving().count == 1; }));
 }
 
 TEST_F(TransitionTest, TheWindowCanCloseDuringIt) {

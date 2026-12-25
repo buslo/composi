@@ -50,7 +50,7 @@ struct TransitionNode : layout::WrapperNode {
     void update(layout::Element &element) const override { static_cast<TransitionElement &>(element).transition = transition; }
 };
 
-void animate(wuc::Visual const &target, Transition const &transition, float2 size, double scale, bool in) {
+void animate(wuc::Visual const &target, Transition const &transition, float2 size, double scale, bool in, bool from_shown) {
     if (transition.animation.duration <= 0) {
         return;
     }
@@ -61,13 +61,15 @@ void animate(wuc::Visual const &target, Transition const &transition, float2 siz
     float3 const normal{1, 1, 1};
     float3 const scaled{factor, factor, 1};
     float3 const still{0, 0, 0};
-    float3 const moved{static_cast<float>(transition.offset.x * scale), static_cast<float>(transition.offset.y * scale), 0};
+    float3 const moved{static_cast<float>(transition.offset.x * scale + transition.offset_fraction.x * size.x),
+                       static_cast<float>(transition.offset.y * scale + transition.offset_fraction.y * size.y), 0};
+    bool const has_start = in && !from_shown;
     target.CenterPoint({size.x / 2, size.y / 2, 0});
     // The way in can still run when the way out starts, so the way out has no first value.
-    start(target, L"Opacity", compositor.CreateScalarKeyFrameAnimation(), in ? &faded : nullptr, in ? visible : faded, transition.animation);
-    start(target, L"Scale", compositor.CreateVector3KeyFrameAnimation(), in ? &scaled : nullptr, in ? normal : scaled, transition.animation);
-    if (transition.offset != layout::Point{}) {
-        start(target, L"Offset", compositor.CreateVector3KeyFrameAnimation(), in ? &moved : nullptr, in ? still : moved, transition.animation);
+    start(target, L"Opacity", compositor.CreateScalarKeyFrameAnimation(), has_start ? &faded : nullptr, in ? visible : faded, transition.animation);
+    start(target, L"Scale", compositor.CreateVector3KeyFrameAnimation(), has_start ? &scaled : nullptr, in ? normal : scaled, transition.animation);
+    if (moved != still || from_shown) {
+        start(target, L"Offset", compositor.CreateVector3KeyFrameAnimation(), has_start ? &moved : nullptr, in ? still : moved, transition.animation);
     }
 }
 
@@ -75,8 +77,17 @@ void animate(wuc::Visual const &target, Transition const &transition, float2 siz
 
 bool can_animate(Visual const &visual) { return visual.window() != nullptr && IsWindowVisible(visual.window()->handle()) != 0 && motion_is_on(); }
 
-void animate_in(wuc::Visual const &target, Transition const &transition, float2 size, double scale) { animate(target, transition, size, scale, true); }
-void animate_out(wuc::Visual const &target, Transition const &transition, float2 size, double scale) { animate(target, transition, size, scale, false); }
+void animate_in(wuc::Visual const &target, Transition const &transition, float2 size, double scale, bool from_shown) { animate(target, transition, size, scale, true, from_shown); }
+void animate_out(wuc::Visual const &target, Transition const &transition, float2 size, double scale) { animate(target, transition, size, scale, false, false); }
+
+void stop_motion(wuc::Visual const &target) {
+    for (wchar_t const *name : {L"Opacity", L"Scale", L"Offset"}) {
+        target.StopAnimation(name);
+    }
+    target.Opacity(1);
+    target.Scale({1, 1, 1});
+    target.Offset({0, 0, 0});
+}
 
 void begin_exit(layout::Element &element) {
     auto *leaving = dynamic_cast<TransitioningElement *>(&element);
@@ -88,9 +99,13 @@ void begin_exit(layout::Element &element) {
     if (duration <= 0) {
         return;
     }
+    leave_later(*visual, duration);
+}
+
+void leave_later(Visual const &visual, double duration) {
     // An overlay has no Visual around it, because the window places it.
-    ShownChildren &siblings = visual->parent() != nullptr ? visual->parent()->shown_children() : visual->window()->shown_children();
-    wuc::Visual const shown = visual->visual();
+    ShownChildren &siblings = visual.parent() != nullptr ? visual.parent()->shown_children() : visual.window()->shown_children();
+    wuc::Visual const shown = visual.visual();
     siblings.leave(shown);
     run_after(duration, [shown, of = siblings.weak()] {
         if (auto const list = of.lock()) {

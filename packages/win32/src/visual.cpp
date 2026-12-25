@@ -81,8 +81,8 @@ void ShownChildren::set(std::vector<wuc::Visual> next) {
 void ShownChildren::leave(wuc::Visual const &visual) { leaving_.push_back(visual); }
 
 void ShownChildren::remove_leaving(wuc::Visual const &visual) {
-    std::erase(leaving_, visual);
-    if (std::erase(shown_, visual) > 0) {
+    // A hidden element can be back.
+    if (std::erase(leaving_, visual) > 0 && std::erase(shown_, visual) > 0) {
         container_.Children().Remove(visual);
     }
 }

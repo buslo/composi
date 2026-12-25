@@ -13,4 +13,7 @@ namespace composi::ui {
 /// A Picker with PickerStyle::Menu. It is a Menu() with the choices as its items.
 Chain picker_menu(std::vector<std::string> labels, std::function<std::optional<std::size_t>()> selected, std::function<void(std::size_t)> select);
 
+/// One choice of PickerStyle::Segments, and one tab of TabViewStyle::Segments.
+void segment(std::string const &label, bool on);
+
 } // namespace composi::ui

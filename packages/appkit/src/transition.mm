@@ -1,16 +1,12 @@
 #include "transition.hpp"
 
 #include "animated.hpp"
-#include "pass_view.hpp"
 
 #include "composi/layout/node.hpp"
 
 #include <cstdint>
 #include <memory>
 #include <utility>
-
-@interface ComposiTransitionView : ComposiPassView
-@end
 
 @implementation ComposiTransitionView
 
@@ -42,7 +38,8 @@ Exit current_exit;
 CATransform3D transform_of(CALayer *layer, Transition const &transition) {
     double const x = layer.bounds.size.width * (0.5 - layer.anchorPoint.x);
     double const y = layer.bounds.size.height * (0.5 - layer.anchorPoint.y);
-    CATransform3D const moved = CATransform3DMakeTranslation(transition.offset.x + x, transition.offset.y + y, 0);
+    CATransform3D const moved = CATransform3DMakeTranslation(transition.offset.x + transition.offset_fraction.x * layer.bounds.size.width + x,
+                                                             transition.offset.y + transition.offset_fraction.y * layer.bounds.size.height + y, 0);
     return CATransform3DTranslate(CATransform3DScale(moved, transition.scale, transition.scale, 1), -x, -y, 0);
 }
 
@@ -96,13 +93,16 @@ struct TransitionNode : layout::WrapperNode {
 
 bool can_animate(NSView *view) { return view.window.visible && !NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion; }
 
-void animate_in(NSView *view, Transition const &transition) {
+void animate_in(NSView *view, Transition const &transition, bool from_shown) {
     if (transition.animation.duration <= 0) {
         return; // Core Animation reads 0 as its default duration
     }
     CALayer *layer = view.layer;
-    start(layer, kOpacity, @"opacity", @(transition.opacity), @(view.alphaValue), transition.animation, false);
-    start(layer, kTransform, @"transform", @(transform_of(layer, transition)), @(CATransform3DIdentity), transition.animation, false);
+    CALayer *shown = from_shown ? layer.presentationLayer : nil;
+    id const opacity = shown != nil ? @(shown.opacity) : @(transition.opacity);
+    id const transform = shown != nil ? @(shown.transform) : @(transform_of(layer, transition));
+    start(layer, kOpacity, @"opacity", opacity, @(view.alphaValue), transition.animation, false);
+    start(layer, kTransform, @"transform", transform, @(CATransform3DIdentity), transition.animation, false);
 }
 
 void animate_out(NSView *view, Transition const &transition) {
@@ -113,6 +113,70 @@ void animate_out(NSView *view, Transition const &transition) {
     id const transform = @(shown.transform);
     start(layer, kOpacity, @"opacity", opacity, @(transition.opacity), transition.animation, true);
     start(layer, kTransform, @"transform", transform, @(transform_of(layer, transition)), transition.animation, true);
+}
+
+namespace {
+
+/// AppKit does this only for a view that leaves the window.
+void take_focus(NSView *view) {
+    NSResponder *focused = view.window.firstResponder;
+    if ([focused isKindOfClass:NSView.class] && [static_cast<NSView *>(focused) isDescendantOf:view]) {
+        [view.window makeFirstResponder:nil];
+    }
+}
+
+void remove_animations(NSView *view) {
+    [view.layer removeAnimationForKey:kOpacity];
+    [view.layer removeAnimationForKey:kTransform];
+}
+
+void remove_later(NSView *view, double duration) {
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, static_cast<std::int64_t>(duration * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        if (is_leaving(view)) { // a hidden element can be back
+            [view removeFromSuperview];
+            [leaving_views() removeObject:view];
+            remove_animations(view);
+        }
+    });
+}
+
+} // namespace
+
+bool begin_hide(NSView *view, Transition const &transition) {
+    if (transition.animation.duration <= 0 || !can_animate(view)) {
+        return false;
+    }
+    animate_out(view, transition);
+    [leaving_views() addObject:view];
+    take_focus(view);
+    remove_later(view, transition.animation.delay + transition.animation.duration);
+    return true;
+}
+
+bool stop_hide(NSView *view) {
+    bool const was_leaving = is_leaving(view);
+    [leaving_views() removeObject:view];
+    return was_leaving;
+}
+
+void animate_back(NSView *view, Transition const &transition, bool was_leaving) {
+    if (transition.animation.duration > 0 && can_animate(view)) {
+        animate_in(view, transition, was_leaving);
+    } else {
+        remove_animations(view);
+    }
+}
+
+bool is_in_use(NSView *view) {
+    if (view.window == nil) {
+        return false;
+    }
+    for (NSView *outer = view; outer != nil; outer = outer.superview) {
+        if (is_leaving(outer)) {
+            return false;
+        }
+    }
+    return true;
 }
 
 bool begin_exit(layout::Element &element) {
@@ -133,14 +197,8 @@ bool begin_exit(layout::Element &element) {
 void finish_exit() {
     keeps_views = false;
     Exit const done = std::exchange(current_exit, {});
-    NSView *view = done.view;
-    NSResponder *focused = view.window.firstResponder;
-    if ([focused isKindOfClass:NSView.class] && [static_cast<NSView *>(focused) isDescendantOf:view]) {
-        [view.window makeFirstResponder:nil]; // AppKit does this only for a view that leaves the window
-    }
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, static_cast<std::int64_t>(done.duration * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        [view removeFromSuperview];
-    });
+    take_focus(done.view);
+    remove_later(done.view, done.duration);
 }
 
 bool is_leaving(NSView *view) { return [leaving_views() containsObject:view]; }

@@ -57,7 +57,7 @@ bool activate(layout::Element &element, WindowElement const &window) {
     return false;
 }
 
-/// True if a text input must get a key without Ctrl.
+/// True if a text input must get a key without Ctrl and Alt.
 bool belongs_to_input(std::string const &key, WindowElement const &window) {
     auto const *input = dynamic_cast<TextBoxElement const *>(window.focused());
     if (input == nullptr || input->kind() == TextBoxElement::Kind::Selectable) {
@@ -149,7 +149,7 @@ ShortcutElement::~ShortcutElement() { std::erase(elements(), this); }
 bool ShortcutElement::perform(KeyPress const &press, WindowElement &window) {
     for (ShortcutElement *element : elements()) {
         Shortcut const &shortcut = element->shortcut;
-        if (!matches(press, shortcut) || (!press.command && belongs_to_input(press.key, window))) {
+        if (!matches(press, shortcut) || (!press.command && !press.option && belongs_to_input(press.key, window))) {
             continue;
         }
         if (activate(*element, window)) {

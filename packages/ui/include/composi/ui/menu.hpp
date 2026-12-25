@@ -24,6 +24,7 @@ namespace composi::ui {
 /// It clicks the first enabled button or switch inside the element, in the active window. It does nothing behind an open popover or dialog.
 /// The usual keys of a dialog need no cmd: `Shortcut{.key = kReturnKey, .command = false}`.
 /// A key without cmd and control goes to a text input that has the focus. Only a field for one line gives Return and Escape away.
+/// On Windows, a key with Alt does not go to a text input either.
 struct Shortcut {
     std::string key; // as in KeyPress: "s" and not "S"
     bool command = true;

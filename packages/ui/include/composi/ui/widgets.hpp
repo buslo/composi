@@ -13,6 +13,7 @@
 #include "composi/ui/input.hpp"          // IWYU pragma: export
 #include "composi/ui/kept_alive.hpp"     // IWYU pragma: export
 #include "composi/ui/menu.hpp"           // IWYU pragma: export
+#include "composi/ui/navigation.hpp"     // IWYU pragma: export
 #include "composi/ui/presentation.hpp"   // IWYU pragma: export
 #include "composi/ui/shape.hpp"          // IWYU pragma: export
 #include "composi/ui/split_view.hpp"     // IWYU pragma: export
