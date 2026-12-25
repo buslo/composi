@@ -16,29 +16,26 @@ namespace mail {
 
 namespace {
 
-Component const reader_bar([](Mailbox box, Mail mail) {
-    WindowDragBox({.window_buttons = std::nullopt}, [=] {
-        Row({.spacing = 4}, [=] {
-            if (mail.folder == Folder::Drafts) {
-                icon_button(assets::icons::file_pen, "Edit the draft", false, [=] { box.write(mail.to, mail.subject, mail.body, mail.attachment, mail.id); });
-            } else {
-                icon_button(assets::icons::reply, "Reply", false, [=] { box.reply(mail); });
-            }
-            icon_button(assets::icons::mail_open, "Mark as unread", mail.unread, [=] { box.toggle_unread(mail.id); });
-            icon_button(assets::icons::star, "Star", mail.starred, [=] { box.toggle_star(mail.id); });
-            Spacer();
-            if (mail.folder == Folder::Inbox) {
-                icon_button(assets::icons::archive, "Archive", false, [=] { box.put(mail.id, Folder::Archive); });
-            }
-            if (mail.folder == Folder::Trash || mail.folder == Folder::Archive) {
-                // A message of the user goes back to its own folder.
-                icon_button(assets::icons::undo_2, "Move back", false, [=] { box.put(mail.id, mail.from == "Me" ? Folder::Sent : Folder::Inbox); });
-            }
-            if (mail.folder != Folder::Trash) {
-                icon_button(assets::icons::trash_2, "Move to Trash", false, [=] { box.put(mail.id, Folder::Trash); });
-            }
-        }) | Padding{20, 0};
-    }) | Frame{.height = 52};
+Component const reader_actions([](Mailbox box, Mail mail) {
+    Row({.spacing = 4}, [=] {
+        if (mail.folder == Folder::Drafts) {
+            icon_button(assets::icons::file_pen, "Edit the draft", false, [=] { box.write(mail.to, mail.subject, mail.body, mail.attachment, mail.id); });
+        } else {
+            icon_button(assets::icons::reply, "Reply", false, [=] { box.reply(mail); });
+        }
+        icon_button(assets::icons::mail_open, "Mark as unread", mail.unread, [=] { box.toggle_unread(mail.id); });
+        icon_button(assets::icons::star, "Star", mail.starred, [=] { box.toggle_star(mail.id); });
+        if (mail.folder == Folder::Inbox) {
+            icon_button(assets::icons::archive, "Archive", false, [=] { box.put(mail.id, Folder::Archive); });
+        }
+        if (mail.folder == Folder::Trash || mail.folder == Folder::Archive) {
+            // A message of the user goes back to its own folder.
+            icon_button(assets::icons::undo_2, "Move back", false, [=] { box.put(mail.id, mail.from == "Me" ? Folder::Sent : Folder::Inbox); });
+        }
+        if (mail.folder != Folder::Trash) {
+            icon_button(assets::icons::trash_2, "Move to Trash", false, [=] { box.put(mail.id, Folder::Trash); });
+        }
+    });
 });
 
 Component const mail_text([](Mail mail) {
@@ -83,23 +80,23 @@ Component const mail_text([](Mail mail) {
 
 } // namespace
 
-Component const reader([](Mailbox box) {
-    std::optional<Mail> const mail = box.current();
+Component const reader([](Mailbox box, int id) {
+    if (std::optional<Mail> const mail = box.find(id)) {
+        Box([=] { mail_text(*mail); })
+           | NavigationActions{[=] { reader_actions(box, *mail); }};
+    }
+});
 
-    Column([=] {
-        if (mail) {
-            reader_bar(box, *mail);
-            Keyed(mail->id, mail_text, *mail); // each message starts at its top
-        } else {
-            WindowDragBox({.window_buttons = std::nullopt})
-               | Frame{.height = 52};
-            Column({.spacing = 12}, [] {
-                icon(assets::icons::mail_open, 40);
-                Text("Select a message to read it")
-                   | Font{.size = 14};
-            }) | Foreground{foreground::muted}
-               | Frame{kInfinity, kInfinity};
-        }
+Component const no_mail([] {
+    Column([] {
+        WindowDragBox({.window_buttons = std::nullopt})
+           | Frame{.height = 52};
+        Column({.spacing = 12}, [] {
+            icon(assets::icons::mail_open, 40);
+            Text("Select a message to read it")
+               | Font{.size = 14};
+        }) | Foreground{foreground::muted}
+           | Frame{kInfinity, kInfinity};
     }) | Background{background::paper};
 });
 

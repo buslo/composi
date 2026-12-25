@@ -2,12 +2,15 @@
 
 #include "assets.hpp"
 
+#include "composi/ui/widgets.hpp"
+
 #include "composi/reactive/state.hpp"
 
 #include <array>
 #include <functional>
 #include <optional>
 #include <string>
+#include <variant>
 #include <vector>
 
 namespace mail {
@@ -55,6 +58,20 @@ struct MailId {
     int value = 0;
 };
 
+// The routes. Each one is a screen: the sidebar, the messages of a folder, and one message.
+struct FolderList {
+    bool operator==(FolderList const &) const = default;
+};
+struct MailList {
+    Folder folder = Folder::Inbox;
+    bool operator==(MailList const &) const = default;
+};
+struct OpenMail {
+    int id = 0;
+    bool operator==(OpenMail const &) const = default;
+};
+using Route = std::variant<FolderList, MailList, OpenMail>;
+
 extern std::string const kMe; // the address of the user
 
 std::vector<Mail> sample_mails();
@@ -63,14 +80,16 @@ std::vector<Mail> sample_mails();
 struct Mailbox {
     State<std::vector<Mail>> mails{sample_mails()};
     State<int> next_id{100};
-    State<Folder> folder{Folder::Inbox};
-    State<std::optional<int>> open{std::nullopt};
+    ui::NavigationPath<Route> path{FolderList{}};
     State<std::string> search{""};
     State<bool> only_unread{false};
-    State<bool> dark{false};
+    State<std::optional<ui::Appearance>> theme{std::nullopt}; // nothing follows the system
     State<bool> sidebar_hidden{false};
     State<double> sidebar_width{210.0};
     State<double> list_width{330.0};
+
+    /// The mode that the window shows. Only for a component in a Window.
+    bool is_dark() const { return (*theme).value_or(ui::system_appearance.current()) == ui::Appearance::Dark; }
 
     State<bool> writing{false};
     State<std::optional<int>> draft{std::nullopt}; // the draft that the editor replaces
@@ -79,11 +98,16 @@ struct Mailbox {
     State<std::string> body{""};
     State<std::string> attachment{""}; // the name of the file
 
-    std::vector<Mail> visible() const;
+    /// The folder next to the sidebar, and the message next to it, or nothing.
+    std::optional<Folder> folder() const;
+    std::optional<int> open() const;
+
+    std::vector<Mail> in(Folder folder) const; // without the messages that the search and the filter hide
+    std::optional<Mail> find(int id) const;
     std::optional<Mail> current() const;
     void change(int id, std::function<void(Mail &)> const &edit) const;
     void show(int id) const;
-    void show_folder(Folder next) const;
+    void close(int id) const;
     /// Opens the message after the open one, or before it with a `step` of -1.
     void move(int step) const;
     void put(int id, Folder target) const;

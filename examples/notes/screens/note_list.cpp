@@ -8,11 +8,10 @@
 #include "composi/ui/widgets.hpp"
 
 #include "composi/composition/component.hpp"
-#include "composi/reactive/state.hpp"
 
-#include <cstddef>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace notes {
@@ -31,8 +30,7 @@ std::string preview_of(std::string const &text) {
     return all;
 }
 
-Component const note_card([](Notebook book, Note note, bool shows_folder) {
-    State hovered{false};
+Component const note_card([](Note note, bool shows_folder) {
     FolderInfo const &folder = folder_info(note.folder);
     std::string const title = (*note.title).empty() ? "Untitled" : *note.title;
     std::string const preview = preview_of(*note.body);
@@ -65,18 +63,16 @@ Component const note_card([](Notebook book, Note note, bool shows_folder) {
             }) | Foreground{*folder.color}
                | Padding{0, 4, 0, 0};
         }
-    }) | Padding{16, 13}
-       | Background{[=] {
-             Fill(RoundedRectangle{12}, background::card, Border{*hovered ? *folder.color : background::line});
-         }}
-       | OnClick{[=] { book.path.push(OpenNote{note.id}); }}
-       | Hovered{hovered}
-       | Accessibility{.role = Role::Button, .label = title}
-       | ContextMenu{[=] {
-             MenuItem("Star", [=] { note.starred = !*note.starred; }, {.checked = *note.starred});
-             MenuItem("Delete", [=] { book.remove(note.id); });
-         }};
+    });
 });
+
+Chain with_menu(Notebook book, Note const &note, Chain row) {
+    return std::move(row)
+         | ContextMenu{[=] {
+               MenuItem("Star", [=] { note.starred = !*note.starred; }, {.checked = *note.starred});
+               MenuItem("Delete", [=] { book.remove(note.id); });
+           }};
+}
 
 } // namespace
 
@@ -88,17 +84,22 @@ Component const note_list([](Notebook book, Folder folder) {
         if (found.empty()) {
             empty_page(info.icon, folder == Folder::Starred ? "Star a note to find it here" : "No notes here yet");
         } else {
-            Scroll([=] {
-                LazyColumn(
-                    found.size(),
-                    [=](std::size_t i) { return static_cast<std::size_t>(found[i].id); },
-                    [=](std::size_t i) { note_card(book, found[i], folder != found[i].folder); },
-                    {.spacing = 10})
-                   | Padding{20, 4, 20, 20};
-            });
+            std::vector<int> ids;
+            for (Note const &note : found) {
+                ids.push_back(note.id);
+            }
+            List(ids, {book.open_note(), [=](int id) { book.path.select_on(NoteList{folder}, OpenNote{id}); }}, [=](int id) {
+                if (auto const note = book.find(id)) {
+                    note_card(*note, folder != note->folder);
+                }
+            }, {.spacing = 10, .padding = {20, 4, 20, 20}, .around_row = [=](int id, Chain row) {
+                auto const note = book.find(id);
+                return note ? with_menu(book, *note, std::move(row)) : std::move(row);
+            }})
+               | card_rows;
         }
     }) | NavigationTitle{info.name}
-       | NavigationActions{[=] { icon_button(assets::icons::square_pen, "New note", false, [=] { book.path.push(NewNote{folder}); }); }};
+       | NavigationActions{[=] { icon_button(assets::icons::square_pen, "New note", false, [=] { book.path.select_on(NoteList{folder}, NewNote{folder}); }); }};
 });
 
 } // namespace notes

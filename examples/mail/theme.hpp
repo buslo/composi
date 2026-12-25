@@ -40,4 +40,10 @@ inline constexpr Frame kLeft{.width = kInfinity, .align = {Align::Start, Align::
 extern Theme const kLight;
 extern Theme const kDark;
 
+/// The rows of the sidebar.
+extern ListStyle const folder_rows;
+
+/// A card for each message.
+extern ListStyle const mail_rows;
+
 } // namespace mail

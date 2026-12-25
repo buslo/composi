@@ -12,78 +12,77 @@
 
 #include <algorithm>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace mail {
 
 namespace {
 
 Component const folder_row([](Mailbox box, FolderInfo info) {
-    State hovered{false};
-    State over{false}; // a message is above the folder
-    bool const can_take = info.folder == Folder::Inbox || info.folder == Folder::Archive || info.folder == Folder::Trash;
-    bool const selected = *box.folder == info.folder;
     auto const count = std::ranges::count_if(*box.mails, [=](Mail const &mail) {
         return mail.folder == info.folder && (mail.unread || info.folder == Folder::Drafts);
     });
 
-    Chain row = Row({.spacing = 10}, [=] {
+    Row({.spacing = 10}, [=] {
         icon(info.icon, 16)
-           | Foreground{selected ? foreground::accent : foreground::muted};
-        Text(info.name)
-           | Font{.weight = selected ? Weight::Semibold : Weight::Medium};
+           | Foreground{box.folder() == info.folder ? foreground::accent : foreground::muted};
+        Text(info.name);
         Spacer();
         if (count > 0) {
             Text(std::to_string(count))
                | Font{.size = 11, .weight = Weight::Semibold}
                | Foreground{foreground::muted};
         }
-    }) | Padding{10, 8}
-       | Background{[=] {
-             if (selected || *hovered) {
-                 Fill(RoundedRectangle{9}, selected ? background::selected : background::hovered);
-             }
-             if (*over) {
-                 Fill(RoundedRectangle{9}, background::selected, Border{foreground::accent, 2});
-             }
-         }}
-       | OnClick{[=] { box.show_folder(info.folder); }}
-       | Hovered{hovered};
-    if (can_take) {
-        std::move(row) | DropTarget<MailId>{[=](MailId id) { box.put(id.value, info.folder); }, over};
-    }
+    });
 });
+
+/// The user can drop a message on a folder.
+Chain drop_row(Mailbox box, Folder folder, Chain row) {
+    State over{false}; // a message is above the folder
+    if (folder != Folder::Inbox && folder != Folder::Archive && folder != Folder::Trash) {
+        return row;
+    }
+    return std::move(row)
+         | Overlay{[=] {
+               if (*over) {
+                   Fill(RoundedRectangle{9}, background::hovered, Border{foreground::accent, 2});
+               }
+           }}
+         | DropTarget<MailId>{[=](MailId id) { box.put(id.value, folder); }, over};
+}
 
 } // namespace
 
 Component const sidebar([](Mailbox box) {
+    std::vector<Folder> folders;
+    for (FolderInfo const &info : kFolders) {
+        folders.push_back(info.folder);
+    }
+
     Column([=] {
-        WindowDragBox()
-           | Frame{.height = 52};
-        Column({.spacing = 2}, [=] {
-            Row({.spacing = 8}, [=] {
-                icon(assets::icons::square_pen, 16);
-                Text("New message")
-                   | Font{.weight = Weight::Semibold};
-            }) | Foreground{kWhite}
-               | Frame{.width = kInfinity, .height = 36}
-               | Background{[] { Fill(RoundedRectangle{10}, rgb(0x0f766e)); }}
-               | OnClick{[=] { box.write(); }}
-               | Padding{0, 0, 0, 14};
-            for (FolderInfo const &info : kFolders) {
-                Keyed(static_cast<int>(info.folder), folder_row, box, info);
-            }
-        }) | Padding{12, 4};
-        Spacer();
+        Row({.spacing = 8}, [=] {
+            icon(assets::icons::square_pen, 16);
+            Text("New message")
+               | Font{.weight = Weight::Semibold};
+        }) | Foreground{kWhite}
+           | Frame{.width = kInfinity, .height = 36}
+           | Background{[] { Fill(RoundedRectangle{10}, rgb(0x0f766e)); }}
+           | OnClick{[=] { box.write(); }}
+           | Padding{12, 4, 12, 10};
+        List(folders, {box.folder(), [=](Folder folder) { box.path.select(MailList{folder}); }},
+             [=](Folder folder) { folder_row(box, *std::ranges::find(kFolders, folder, &FolderInfo::folder)); },
+             {.spacing = 2, .padding = {12, 4}, .around_row = [=](Folder folder, Chain row) { return drop_row(box, folder, std::move(row)); }})
+           | folder_rows;
         Row([=] {
             Text(kMe)
                | Font{.size = 11}
                | MaxLines{1}
                | Foreground{foreground::muted};
             Spacer();
-            icon_button(*box.dark ? assets::icons::sun : assets::icons::moon, *box.dark ? "Light theme" : "Dark theme", false, [=] { box.dark = !*box.dark; });
+            icon_button(box.is_dark() ? assets::icons::sun : assets::icons::moon, box.is_dark() ? "Light theme" : "Dark theme", false, [=, dark = box.is_dark()] { box.theme = dark ? Appearance::Light : Appearance::Dark; });
         }) | Padding{16, 10};
-    }) | Frame{.width = kInfinity}
-       | Background{background::sidebar};
+    });
 });
 
 } // namespace mail

@@ -1,5 +1,5 @@
 // A notebook with folders, notes, and an editor, which shows the navigation. Run it with `pnpm example:notes`.
-// Make the window narrow, and the sidebar and the notes become one stack.
+// A wide window has three columns: the folders, the notes, and the editor. Make it narrow, and they become two, and then one stack.
 #include "assets.hpp"
 #include "components/empty_page.hpp"
 #include "components/title_bar.hpp"
@@ -23,6 +23,17 @@ using namespace composi;
 using namespace composi::ui;
 using namespace notes;
 
+namespace {
+
+void empty_column(std::string const &text) {
+    Column([=] {
+        page_edge();
+        empty_page(assets::icons::notebook_text, text);
+    });
+}
+
+} // namespace
+
 int main() {
     return run([] {
         Notebook const book = remember([] {
@@ -44,7 +55,13 @@ int main() {
             });
             SubMenu("View", [=] {
                 MenuItem("Sidebar", [=] { book.sidebar_hidden = !*book.sidebar_hidden; }, {.checked = !*book.sidebar_hidden});
-                MenuItem("Dark", [=] { book.dark = !*book.dark; }, {.checked = *book.dark});
+                MenuDivider();
+                auto const theme = [=](std::string const &name, std::optional<Appearance> value) {
+                    MenuItem(name, [=] { book.theme = value; }, {.checked = *book.theme == value});
+                };
+                theme("Same as the system", std::nullopt);
+                theme("Light", Appearance::Light);
+                theme("Dark", Appearance::Dark);
                 MenuDivider();
                 auto const item = [=](std::string const &name, NavigationTransition const &value) {
                     MenuItem(name, [=] { transition = value; }, {.checked = *transition == value});
@@ -58,7 +75,7 @@ int main() {
 
         Window({
                    .title = "Notebook",
-                   .width = 860,
+                   .width = 1000,
                    .height = 600,
                    .min_width = 360,
                    .min_height = 320,
@@ -68,15 +85,12 @@ int main() {
                    NavigationSplitViewOptions const options{
                        .max = 280,
                        .hidden = *book.sidebar_hidden,
-                       .placeholder = [] {
-                           Column([] {
-                               page_edge();
-                               empty_page(assets::icons::notebook_text, "Select a folder");
-                           });
-                       },
+                       .list = NavigationListOptions{.width = book.list_width, .min = 240},
+                       .placeholder = [] { empty_column("Select a folder"); },
+                       .detail_placeholder = [] { empty_column("Select a note"); },
                        .line = background::line,
                    };
-                   ProvideTheme(*book.dark ? kDark : kLight, [=] {
+                   ProvideTheme(book.is_dark() ? kDark : kLight, [=] {
                        Column([=] {
                            title_bar(book);
                            // clang-format off

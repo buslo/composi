@@ -2,7 +2,7 @@
 
 #include "composi/reactive/state.hpp"
 
-#include <cstddef>
+#include <optional>
 #include <string>
 #include <variant>
 #include <vector>
@@ -40,19 +40,11 @@ Component const all_rows([](NavigationPath<Route> path) {
     // The first screen after this one. Next to it, its row is the selected one.
     auto const open = path.routes();
     auto const *selected = open.size() > 1 ? std::get_if<Details>(&open[1]) : nullptr;
-    int const selected_row = selected != nullptr ? selected->row : 0;
+    std::optional<int> const selected_row = selected != nullptr ? std::optional(selected->row) : std::nullopt;
 
     Column([=] {
         TextField(filter, {.placeholder = "Filter"}) | Padding{12, 10};
-        Scroll([=] {
-            LazyColumn(rows.size(), [=](std::size_t i) { return static_cast<std::size_t>(rows[i]); }, [=](std::size_t i) {
-                Text(row_name(rows[i]))
-                   | Padding{12, 6}
-                   | Frame{.width = kInfinity, .align = {Align::Start, Align::Center}}
-                   | Background{[=] { Fill(Rectangle{}, Color{0.5, 0.5, 0.5, rows[i] == selected_row ? 0.25 : 0}); }}
-                   | OnClick{[=] { path.select(Details{rows[i]}); }};
-            });
-        });
+        List(rows, {selected_row, [=](int row) { path.select(Details{row}); }}, [](int row) { Text(row_name(row)); });
     }) | NavigationTitle{"Rows"}
        | NavigationActions{[=] { Button("About", [=] { path.select(About{}); }); }};
 });

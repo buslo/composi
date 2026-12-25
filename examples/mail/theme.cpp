@@ -18,4 +18,24 @@ Theme const kDark{
     {background::line, rgb(0x34433f)},
 };
 
+ListStyle const folder_rows{[](ListStyleConfiguration const &configuration) {
+    configuration.row()
+       | Font{.weight = configuration.is_selected ? Weight::Semibold : Weight::Medium}
+       | Padding{10, 8}
+       | Background{[=] {
+             if (configuration.is_selected || configuration.is_hovered) {
+                 Fill(RoundedRectangle{9}, configuration.is_selected ? background::selected : background::hovered);
+             }
+         }};
+}};
+
+ListStyle const mail_rows{[](ListStyleConfiguration const &configuration) {
+    configuration.row()
+       | Padding{12, 10}
+       | Background{[=] {
+             Fill(RoundedRectangle{12}, configuration.is_selected ? background::selected : configuration.is_hovered ? background::hovered
+                                                                                                                     : background::paper);
+         }};
+}};
+
 } // namespace mail

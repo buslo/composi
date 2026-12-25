@@ -75,6 +75,24 @@ NavigationStyle const notebook_style{[](NavigationStyleConfiguration const &conf
     }) | Background{has_bar ? background::page : background::desk};
 }};
 
+ListStyle const sidebar_rows{[](ListStyleConfiguration const &configuration) {
+    configuration.row()
+       | Font{.weight = configuration.is_selected ? Weight::Semibold : Weight::Medium}
+       | Padding{10, 8}
+       | Background{[=] {
+             if (configuration.is_selected || configuration.is_hovered) {
+                 Fill(RoundedRectangle{9}, configuration.is_selected ? background::selected : background::hovered);
+             }
+         }};
+}};
+
+ListStyle const card_rows{[](ListStyleConfiguration const &configuration) {
+    ColorKey const &line = configuration.is_selected ? foreground::ink : configuration.is_hovered ? foreground::muted : background::line;
+    configuration.row()
+       | Padding{16, 13}
+       | Background{[&line] { Fill(RoundedRectangle{12}, background::card, Border{line}); }};
+}};
+
 ButtonStyle const ink_button{[](ButtonStyleConfiguration const &configuration) {
     configuration.label()
        | Font{.weight = Weight::Semibold}

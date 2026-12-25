@@ -42,19 +42,18 @@ Component const note_info([](Note note) {
 
 Component const note_editor([](Notebook book, int id) {
     std::optional<Note> const note = book.find(id);
-    State writing{true}; // the text has the focus first, and not the title
     Effect([=] { book.last_open = id; }); // for the "Go" menu
     if (!note) {
         return;
     }
 
+    // It takes no focus, so the arrow keys stay in the list of the notes.
     // It has no NavigationTitle, because the title is the first input.
     Column({.spacing = 8}, [=] {
         TextField(note->title, {.placeholder = "Title"})
            | Font{.size = 28, .weight = Weight::Bold};
         note_info(*note);
         TextEditor(note->body, {.placeholder = "Write something"})
-           | Focused{writing}
            | Font{.size = 15}
            | Padding{0, 12, 0, 0};
     }) | Padding{24, 8, 24, 16}

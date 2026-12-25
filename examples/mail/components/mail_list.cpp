@@ -9,22 +9,18 @@
 #include "composi/ui/widgets.hpp"
 
 #include "composi/composition/component.hpp"
-#include "composi/reactive/state.hpp"
 
 #include <algorithm>
-#include <cstddef>
 #include <memory>
-#include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace mail {
 
 namespace {
 
-Component const mail_row([](Mailbox box, Mail mail) {
-    State hovered{false};
-    bool const selected = *box.open == mail.id;
+Component const mail_row([](Mail mail) {
     bool const mine = mail.from == "Me";
 
     Row({.spacing = 10, .align = Align::Start}, [=] {
@@ -57,50 +53,40 @@ Component const mail_row([](Mailbox box, Mail mail) {
                | MaxLines{2}
                | Foreground{foreground::muted};
         });
-    }) | kLeft
-       | Padding{12, 10}
-       | Background{[=] {
-             Fill(RoundedRectangle{12}, selected ? background::selected : *hovered ? background::hovered
-                                                                                    : background::paper);
-         }}
-       | Overlay{{Align::Start, Align::Center}, [=] {
-                     if (mail.unread) {
-                         Fill(Capsule{}, foreground::accent)
-                            | Frame{4, 28};
-                     }
-                 }}
-       | OnClick{[=] { box.show(mail.id); }}
-       | Hovered{hovered}
-       | Draggable{MailId{mail.id}}
-       | ContextMenu{[=] {
-             MenuItem(mail.unread ? "Mark as read" : "Mark as unread", [=] { box.toggle_unread(mail.id); });
-             MenuItem("Star", [=] { box.toggle_star(mail.id); }, {.checked = mail.starred});
-             MenuDivider();
-             MenuItem("Archive", [=] { box.put(mail.id, Folder::Archive); }, {.disabled = mail.folder != Folder::Inbox});
-             MenuItem("Move to Trash", [=] { box.put(mail.id, Folder::Trash); }, {.disabled = mail.folder == Folder::Trash});
-         }};
+    }) | kLeft;
 });
+
+/// The user can drag the whole card, and a right click on it opens a menu.
+Chain card(Mailbox box, Mail const &mail, Chain row) {
+    return std::move(row)
+         | Overlay{{Align::Start, Align::Center}, [=] {
+                       if (mail.unread) {
+                           Fill(Capsule{}, foreground::accent)
+                              | Frame{4, 28};
+                       }
+                   }}
+         | Draggable{MailId{mail.id}}
+         | ContextMenu{[=] {
+               MenuItem(mail.unread ? "Mark as read" : "Mark as unread", [=] { box.toggle_unread(mail.id); });
+               MenuItem("Star", [=] { box.toggle_star(mail.id); }, {.checked = mail.starred});
+               MenuDivider();
+               MenuItem("Archive", [=] { box.put(mail.id, Folder::Archive); }, {.disabled = mail.folder != Folder::Inbox});
+               MenuItem("Move to Trash", [=] { box.put(mail.id, Folder::Trash); }, {.disabled = mail.folder == Folder::Trash});
+           }};
+}
 
 } // namespace
 
-Component const mail_list([](Mailbox box) {
-    auto const mails = std::make_shared<std::vector<Mail> const>(box.visible()); // the rows share one copy
-    auto const info = std::ranges::find(kFolders, *box.folder, &FolderInfo::folder);
+Component const mail_list([](Mailbox box, Folder folder) {
+    std::vector<Mail> const mails = box.in(folder);
+    std::vector<int> ids;
+    for (Mail const &mail : mails) {
+        ids.push_back(mail.id);
+    }
+    auto const rows = std::make_shared<std::vector<Mail> const>(mails); // the rows share one copy
+    auto const find = [=](int id) -> Mail const & { return *std::ranges::find(*rows, id, &Mail::id); };
 
     Column([=] {
-        bool const hidden = *box.sidebar_hidden; // the window buttons are here then
-        double const buttons = window_metrics.current().buttons.width_at(Align::Start);
-        WindowDragBox({.window_buttons = hidden ? std::optional(Alignment{Align::Start, Align::Center}) : std::nullopt}, [=] {
-            Row({.spacing = 8}, [=] {
-                icon_button(assets::icons::panel_left, hidden ? "Show the sidebar" : "Hide the sidebar", false, [=] { box.sidebar_hidden = !hidden; });
-                Text(info->name)
-                   | Font{.size = 17, .weight = Weight::Bold};
-                Text(std::to_string(mails->size()))
-                   | Foreground{foreground::muted};
-                Spacer();
-                icon_button(assets::icons::list_filter, "Show only unread messages", *box.only_unread, [=] { box.only_unread = !*box.only_unread; });
-            }) | Padding{hidden ? std::max(12.0, buttons) : 12, 0, 12, 0};
-        }) | Frame{.height = 52};
         Row({.spacing = 8}, [=] {
             icon(assets::icons::search, 14)
                | Foreground{foreground::muted};
@@ -108,28 +94,20 @@ Component const mail_list([](Mailbox box) {
         }) | Padding{10, 7}
            | Background{[] { Fill(RoundedRectangle{9}, background::field); }}
            | Padding{12, 0, 12, 10};
-        if (mails->empty()) {
+        if (ids.empty()) {
             Text("No messages here")
                | Foreground{foreground::muted}
                | Frame{kInfinity, kInfinity};
         } else {
-            Scroll([=] {
-                LazyColumn(
-                    mails->size(),
-                    [=](std::size_t i) { return static_cast<std::size_t>((*mails)[i].id); },
-                    [=](std::size_t i) { mail_row(box, (*mails)[i]); },
-                    {.spacing = 6})
-                   | Padding{12, 0, 12, 12};
-            });
+            List(ids, {box.open(), [=](int id) { box.show(id); }}, [=](int id) { mail_row(find(id)); },
+                 {.spacing = 6, .padding = {12, 0, 12, 12}, .around_row = [=](int id, Chain row) { return card(box, find(id), std::move(row)); }})
+               | mail_rows;
         }
-    }) | Frame{.width = kInfinity}
-       | Background{background::list}
-       | OnKey{[=](KeyPress const &press) {
-             if (press.key != kUpKey && press.key != kDownKey) {
-                 return false;
-             }
-             box.move(press.key == kDownKey ? 1 : -1);
-             return true;
+    }) | NavigationTitle{std::ranges::find(kFolders, folder, &FolderInfo::folder)->name}
+       | NavigationActions{[=] {
+             Text(std::to_string(ids.size()))
+                | Foreground{foreground::muted};
+             icon_button(assets::icons::list_filter, "Show only unread messages", *box.only_unread, [=] { box.only_unread = !*box.only_unread; });
          }};
 });
 

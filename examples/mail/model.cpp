@@ -8,6 +8,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace mail {
@@ -41,11 +42,24 @@ std::vector<Mail> sample_mails() {
     return mails;
 }
 
-std::vector<Mail> Mailbox::visible() const {
+std::optional<Folder> Mailbox::folder() const {
+    auto const routes = path.routes();
+    auto const *list = routes.size() > 1 ? std::get_if<MailList>(&routes[1]) : nullptr;
+    return list != nullptr ? std::optional(list->folder) : std::nullopt;
+}
+
+std::optional<int> Mailbox::open() const {
+    auto const routes = path.routes();
+    auto const *mail = routes.size() > 2 ? std::get_if<OpenMail>(&routes[2]) : nullptr;
+    return mail != nullptr ? std::optional(mail->id) : std::nullopt;
+}
+
+std::vector<Mail> Mailbox::in(Folder folder) const {
+    std::optional<int> const open_id = open();
     std::vector<Mail> result;
     for (Mail const &mail : *mails) {
-        bool const here = *folder == Folder::Starred ? mail.starred && mail.folder != Folder::Trash : mail.folder == *folder;
-        bool const passes = !*only_unread || mail.unread || *open == mail.id; // the open message stays after it becomes read
+        bool const here = folder == Folder::Starred ? mail.starred && mail.folder != Folder::Trash : mail.folder == folder;
+        bool const passes = !*only_unread || mail.unread || open_id == mail.id; // the open message stays after it becomes read
         bool const found = contains(mail.from == "Me" ? mail.to : mail.from, *search) || contains(mail.subject, *search) || contains(mail.body, *search);
         if (here && passes && found) {
             result.push_back(mail);
@@ -54,13 +68,18 @@ std::vector<Mail> Mailbox::visible() const {
     return result;
 }
 
-std::optional<Mail> Mailbox::current() const {
+std::optional<Mail> Mailbox::find(int id) const {
     for (Mail const &mail : *mails) {
-        if (*open == mail.id) {
+        if (mail.id == id) {
             return mail;
         }
     }
     return std::nullopt;
+}
+
+std::optional<Mail> Mailbox::current() const {
+    std::optional<int> const id = open();
+    return id ? find(*id) : std::nullopt;
 }
 
 void Mailbox::change(int id, std::function<void(Mail &)> const &edit) const {
@@ -74,21 +93,22 @@ void Mailbox::change(int id, std::function<void(Mail &)> const &edit) const {
 }
 
 void Mailbox::show(int id) const {
-    open = id;
+    path.select_on(MailList{folder().value_or(Folder::Inbox)}, OpenMail{id});
     change(id, [](Mail &mail) { mail.unread = false; });
 }
 
-void Mailbox::show_folder(Folder next) const {
-    folder = next;
-    open = std::nullopt;
+void Mailbox::close(int id) const {
+    if (open() == id) {
+        path.pop();
+    }
 }
 
 void Mailbox::move(int step) const {
-    std::vector<Mail> const list = visible();
+    std::vector<Mail> const list = in(folder().value_or(Folder::Inbox));
     if (list.empty()) {
         return;
     }
-    auto const found = std::ranges::find_if(list, [=, this](Mail const &mail) { return *open == mail.id; });
+    auto const found = std::ranges::find(list, open(), [](Mail const &mail) { return std::optional(mail.id); });
     if (found == list.end()) {
         show(list.front().id);
         return;
@@ -99,9 +119,7 @@ void Mailbox::move(int step) const {
 
 void Mailbox::put(int id, Folder target) const {
     change(id, [=](Mail &mail) { mail.folder = target; });
-    if (*open == id) {
-        open = std::nullopt;
-    }
+    close(id);
 }
 
 void Mailbox::toggle_star(int id) const {
@@ -132,6 +150,7 @@ void Mailbox::reply(Mail const &mail) const {
 void Mailbox::finish(std::optional<Folder> target) const {
     std::vector<Mail> all = *mails;
     if (*draft) {
+        close(**draft);
         std::erase_if(all, [this](Mail const &mail) { return *draft == mail.id; });
     }
     bool const empty = (*to).empty() && (*subject).empty() && (*body).empty() && (*attachment).empty();

@@ -13,7 +13,7 @@
 namespace notes {
 
 Component const title_bar([](Notebook book) {
-    bool const dark = *book.dark;
+    bool const dark = book.is_dark();
     bool const hidden = *book.sidebar_hidden;
     WindowMetrics const &metrics = window_metrics.current();
     double const buttons = metrics.buttons.width_at(Align::Start);
@@ -26,7 +26,7 @@ Component const title_bar([](Notebook book) {
             Text("Notebook")
                | Font{.weight = Weight::Semibold};
             Spacer();
-            icon_button(dark ? assets::icons::sun : assets::icons::moon, dark ? "Light theme" : "Dark theme", false, [=] { book.dark = !dark; });
+            icon_button(dark ? assets::icons::sun : assets::icons::moon, dark ? "Light theme" : "Dark theme", false, [=] { book.theme = dark ? Appearance::Light : Appearance::Dark; });
         }) | Padding{std::max(20.0, buttons), 0, 12, 0};
     }) | Frame{.height = 44}
        | Background{background::desk};

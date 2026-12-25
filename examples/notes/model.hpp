@@ -78,13 +78,20 @@ struct Notebook {
     State<int> next_id{100};
     State<std::optional<int>> last_open{std::nullopt};
     State<bool> sidebar_hidden{false};
-    State<bool> dark{false};
+    State<double> list_width{300.0};
+    State<std::optional<Appearance>> theme{std::nullopt}; // nothing follows the system
 
     std::vector<Note> in(Folder folder) const;
     std::optional<Note> find(int id) const;
 
+    /// The mode that the window shows. Only for a component in a Window.
+    bool is_dark() const { return (*theme).value_or(system_appearance.current()) == Appearance::Dark; }
+
     /// The folder next to the sidebar, or nothing while no folder is open.
     std::optional<Folder> open_folder() const;
+
+    /// The note on top of the folder, or nothing.
+    std::optional<int> open_note() const;
 
     /// Opens an empty note on top of the open folder, or of all notes.
     void start_note() const;

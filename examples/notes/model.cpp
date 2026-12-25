@@ -49,6 +49,12 @@ std::optional<Folder> Notebook::open_folder() const {
     return list != nullptr ? std::optional(list->folder) : std::nullopt;
 }
 
+std::optional<int> Notebook::open_note() const {
+    auto const routes = path.routes();
+    auto const *note = routes.size() > 2 ? std::get_if<OpenNote>(&routes[2]) : nullptr;
+    return note != nullptr ? std::optional(note->id) : std::nullopt;
+}
+
 void Notebook::start_note() const {
     Folder const folder = open_folder().value_or(Folder::All);
     path.set({FolderList{}, NoteList{folder}, NewNote{folder}});

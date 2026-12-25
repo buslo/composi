@@ -48,6 +48,12 @@ extern NavigationStyle const notebook_style;
 /// The line at the top of a page, below the title bar. The style draws it, and a page without the style can use it.
 Chain page_edge();
 
+/// The rows of the sidebar.
+extern ListStyle const sidebar_rows;
+
+/// A card for each row.
+extern ListStyle const card_rows;
+
 /// A button in the ink color.
 extern ButtonStyle const ink_button;
 
