@@ -111,8 +111,39 @@ A mutation is not a query, because a lost write is worse than a lost read:
 | --- | --- | --- |
 | The component goes away | The request stops | It continues, and `on_success` or `on_error` still runs |
 | The client ends | The request stops | The client sends also the ones that wait, and `on_success` does not run |
-| Two uses with the same input | One request | Two requests |
+| Two uses with the same input | One request | Two requests. The second one starts after the first one |
 | An error that nobody shows | A line in the log | A line in the log, if there is no `on_error` and no component reads `failure()` |
+
+The calls of one method run one after the other. Two fast clicks on a star thus reach the server in the right order. Different methods run at the same time.
+
+### Optimistic update
+
+`invalidates` waits for the server two times: for the change, and for the new data. `optimistic` shows the change at once:
+
+```cpp
+struct MoveMail {
+    static void optimistic(QueryPatch &patch, Move const &input) {
+        patch.update<GetMail>(input.id, [=](Mail &mail) { mail.folder = input.folder; });
+        patch.update<ListMails>([=](ListMails::Input const &list, std::vector<Mail> &mails) {
+            if (list.folder != input.folder) {
+                std::erase_if(mails, [=](Mail const &mail) { return mail.id == input.id; });
+            }
+        });
+    }
+    ...
+};
+```
+
+An entry of the cache keeps the value of the server, and a list of patches above it. The visible value is the first one with all patches.
+
+| Event | Result |
+| --- | --- |
+| The mutation fails | Its patch goes away. The patches of the others stay, so an error never brings back a value that is too old |
+| It succeeds | The patch stays until a load that started after it brings the real value, so the old value does not appear for a moment |
+| A load arrives during the mutation | The patch goes above the new value |
+
+A patch can thus run more than one time, and also on a value that has the change already. It must set a value: `starred = true` is right, and `starred = !starred` is wrong.
+It can only change what the cache has. For example, a moved mail leaves the old folder at once, and the new folder shows it after its load.
 
 A mutation is also the `on_save` of a `Draft`: `Draft{contact, {.on_save = save}}`. The two packages do not know each other.
 The draft gives any function a `done` as the second parameter, and `Mutation` has a call with that form.

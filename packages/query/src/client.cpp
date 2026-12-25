@@ -73,9 +73,8 @@ void QueryEntry::finish(QueryCore &core, std::shared_ptr<void const> value, std:
         changed();
     } else {
         loaded_at_ = std::chrono::steady_clock::now();
-        if (take(std::move(value))) {
-            changed();
-        }
+        std::erase_if(patches_, [this](Patch const &one) { return one.ended_in && run_ > *one.ended_in; });
+        take(std::move(value));
     }
     if (invalid_ && observers_ > 0) {
         load(core); // the data changed while the request ran
@@ -96,6 +95,24 @@ void QueryEntry::stop() {
         running_ = false;
         preloading_ = false;
         loading = false;
+    }
+}
+
+void QueryEntry::patch(std::size_t mutation, std::function<void(void *)> change) {
+    CurrentScope const none(nullptr);
+    patches_.push_back({mutation, std::move(change)});
+    refresh();
+}
+
+void QueryEntry::end_patch(std::size_t mutation, bool succeeded) {
+    if (succeeded) {
+        for (Patch &one : patches_) {
+            if (one.mutation == mutation) {
+                one.ended_in = run_; // a load that runs now can have the old value
+            }
+        }
+    } else if (std::erase_if(patches_, [=](Patch const &one) { return one.mutation == mutation; }) > 0) {
+        refresh();
     }
 }
 
@@ -163,8 +180,47 @@ QueryCore::~QueryCore() {
 void QueryCore::run(std::function<void()> task) { workers_->run(std::move(task)); }
 
 void QueryCore::end_mutation(std::size_t id, std::shared_ptr<void const> const &value, std::exception_ptr const &error) {
+    for (auto const &entry : entries_) {
+        entry->end_patch(id, error == nullptr);
+    }
     auto const end = mutations_.extract(id);
     end.mapped()(*this, value, error);
+}
+
+/// The tasks that wait for the one before.
+struct QueryCore::Lane {
+    std::mutex mutex;
+    std::deque<std::function<void()>> tasks;
+    bool runs = false;
+};
+
+void QueryCore::run_in_order(std::type_index method, std::function<void()> task) {
+    auto &lane = lanes_[method];
+    if (!lane) {
+        lane = std::make_shared<Lane>();
+    }
+    {
+        std::lock_guard const lock(lane->mutex);
+        lane->tasks.push_back(std::move(task));
+        if (std::exchange(lane->runs, true)) {
+            return; // the thread of the lane takes it
+        }
+    }
+    run([lane] {
+        for (;;) {
+            std::function<void()> next;
+            {
+                std::lock_guard const lock(lane->mutex);
+                if (lane->tasks.empty()) {
+                    lane->runs = false;
+                    return;
+                }
+                next = std::move(lane->tasks.front());
+                lane->tasks.pop_front();
+            }
+            next();
+        }
+    });
 }
 
 void QueryCore::add(std::shared_ptr<QueryEntry> entry) {

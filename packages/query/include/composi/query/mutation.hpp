@@ -3,6 +3,7 @@
 #include "composi/query/client.hpp"
 #include "composi/query/failure.hpp"
 #include "composi/query/method.hpp"
+#include "composi/query/query_patch.hpp"
 
 #include "composi/reactive/remember.hpp"
 #include "composi/reactive/scope.hpp"
@@ -95,7 +96,9 @@ struct MutationOptions {
 ///   Mutation<MoveMail> const move;
 ///   Button("Archive", [=] { move({id, Folder::Archive}, {.on_success = close}); }) | Disabled{move.is_loading()};
 /// After a success, each query loads again whose key is in the static function `invalidates` of the method. See method.hpp.
-/// The request continues if the component goes away, and its functions still run. Two calls make two requests.
+/// The request continues if the component goes away, and its functions still run.
+/// Two calls make two requests, and the second one starts after the first one, so they arrive in order. Other methods do not wait.
+/// With the static function `optimistic`, the queries show the change at once.
 /// An error without `on_error` writes a line to the log, except if the component reads failure().
 /// It can be the `on_save` of a Draft. A copy is cheap, so capture it with [=].
 template <QueryMethod M>
@@ -153,7 +156,7 @@ private:
         if (!core) {
             detail::throw_no_client();
         }
-        core->template mutate<M>(input, [state = state_, input, options = std::move(options)](detail::QueryCore &alive, std::shared_ptr<void const> const &value, std::exception_ptr const &error) {
+        std::size_t const id = core->template mutate<M>(input, [state = state_, input, options = std::move(options)](detail::QueryCore &alive, std::shared_ptr<void const> const &value, std::exception_ptr const &error) {
             --state->running;
             state->loading = state->running > 0;
             if (error) {
@@ -178,6 +181,10 @@ private:
         ++state_->running;
         state_->loading = true;
         state_->failure = std::nullopt;
+        if constexpr (requires(QueryPatch &patch) { M::optimistic(patch, input); }) {
+            QueryPatch patch{*core, id};
+            M::optimistic(patch, input);
+        }
     }
 
     std::weak_ptr<detail::QueryCore> core_;

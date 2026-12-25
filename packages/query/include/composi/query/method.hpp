@@ -30,6 +30,10 @@
 ///
 /// For a Mutation, `invalidates` gives the keys of the queries that load again after a success:
 ///   static std::vector<QueryKey> invalidates(Move const &input, Mail const &output);  // or only the input, or no parameter
+/// `optimistic` changes what the queries show until the real value arrives. After an error, the old values come back:
+///   static void optimistic(QueryPatch &patch, Move const &input) {
+///       patch.update<GetMail>(input.id, [=](Mail &mail) { mail.folder = input.folder; });
+///   }
 namespace composi {
 
 /// The input of a method that has none.

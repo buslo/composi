@@ -433,7 +433,7 @@ TEST(Mutation, TheEndOfTheClientWaitsForIt) {
     {
         std::optional<Mutation<SetOld>> set;
         App app(QueryClient{api}, [&] { set.emplace(); });
-        for (int i = 0; i < 12; ++i) { // more than the threads
+        for (int i = 0; i < 12; ++i) {
             (*set)(i);
         }
     }
@@ -605,4 +605,138 @@ TEST(PagedQuery, LoadsOnAnotherThreadAndStops) {
     drain();
     EXPECT_FALSE(list->is_loading_more());
     list.reset();
+}
+
+namespace {
+
+/// Writes the text of an item, and shows it at once.
+struct SetText {
+    static std::vector<QueryKey> invalidates() { return {QueryKey::of<ListItems>(), QueryKey{"old"}}; }
+    static void optimistic(QueryPatch &patch, Item const &input) {
+        patch.update<ListItems>([=](std::vector<Item> &all) {
+            for (Item &one : all) {
+                if (one.id == input.id) {
+                    one.text = input.text;
+                }
+            }
+        });
+        patch.update<Old>(input.id, [](int &value) { value = 100; });
+    }
+    static void run(Api &, Item const &, std::stop_token) {}
+};
+
+struct Optimistic : Pages {
+    std::optional<Mutation<SetText>> set;
+    std::string old_values;
+    bool save_works = true;
+
+    void SetUp() override {
+        client.mock<Old>([](int input) { return input; });
+        client.mock<SetText>([this](Item const &input) {
+            if (!save_works && input.id == 1) {
+                throw Error(5);
+            }
+            for (Item &one : stored) {
+                if (one.id == input.id) {
+                    one.text = input.text + "s"; // the server decides
+                }
+            }
+        });
+        Pages::SetUp();
+        app.reset();
+        app.emplace(client, [this] {
+            list.emplace(After{});
+            set.emplace();
+            seen = ids(*list);
+            old_values = std::to_string(*list_old(1)) + "," + std::to_string(*list_old(2));
+        });
+    }
+    static std::shared_ptr<int const> list_old(int input) {
+        static std::shared_ptr<int const> const none = std::make_shared<int const>(-1);
+        auto const value = input == 1 ? Query<Old>{1}.value() : Query<Old>{2}.value();
+        return value ? value : none;
+    }
+    std::string now() const { return ids(*list); }
+};
+
+} // namespace
+
+TEST_F(Optimistic, ShowsTheChangeAtOnceAndThenTheRealValue) {
+    EXPECT_EQ(seen + " " + old_values, "12+ 1,2");
+    (*set)({1, "a"});
+    EXPECT_EQ(now(), "1a2+"); // before the server knows it
+    drain();
+    EXPECT_EQ(seen, "1as2+");
+    EXPECT_EQ(old_values, "1,2");
+}
+
+TEST_F(Optimistic, AnErrorBringsOnlyItsOwnValueBack) {
+    save_works = false;
+    (*set)({1, "a"}, {.on_error = [&] {
+        EXPECT_EQ(now(), "12b+"); // the second one still runs
+    }});
+    (*set)({2, "b"});
+    EXPECT_EQ(now(), "1a2b+");
+    drain();
+    EXPECT_EQ(seen, "12bs+");
+}
+
+TEST_F(Optimistic, AnOlderLoadDoesNotRemoveTheChange) {
+    list->reload(); // reads the old text, and arrives during the save
+    (*set)({1, "a"}, {.on_success = [&] { EXPECT_EQ(now(), "1a2+"); }});
+    list->reload();
+    EXPECT_EQ(now(), "1a2+");
+    drain();
+    EXPECT_EQ(seen, "1as2+");
+}
+
+TEST_F(Optimistic, TheChangeStaysWhenTheReloadFails) {
+    (*set)({1, "a"}, {.on_success = [&] { works = false; }});
+    drain();
+    EXPECT_TRUE(list->failure());
+    EXPECT_EQ(now(), "1a2+");
+    works = true;
+    list->reload();
+    drain();
+    EXPECT_EQ(seen, "1as2+");
+}
+
+TEST_F(Optimistic, AnotherPageKeepsTheChange) {
+    (*set)({3, "c"}); // an item of the next page
+    list->load_more();
+    (*set)({1, "a"});
+    EXPECT_EQ(now(), "1a2+");
+    drain();
+    EXPECT_TRUE(seen.starts_with("1as2"));
+    if (!seen.contains("3cs")) {
+        more();
+    }
+    EXPECT_EQ(seen, "1as23cs4+");
+}
+
+namespace {
+
+/// An earlier call takes longer.
+struct Slow {
+    static int run(Api &api, int const &input, std::stop_token) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(input));
+        api.calls = input;
+        return input;
+    }
+};
+
+} // namespace
+
+TEST(Mutation, TheCallsOfOneMethodKeepTheirOrder) {
+    auto const api = std::make_shared<Api>();
+    std::optional<Mutation<Slow>> slow;
+    std::vector<int> ends;
+    App app(QueryClient{api}, [&] { slow.emplace(); });
+    for (int const time : {30, 10, 1}) {
+        (*slow)(time, {.on_success = [&](int input) { ends.push_back(input); }});
+    }
+    EXPECT_TRUE(wait_for([&] { return ends.size() == 3; }));
+    EXPECT_EQ(ends, (std::vector<int>{30, 10, 1}));
+    EXPECT_EQ(api->calls, 1);
+    slow.reset();
 }
