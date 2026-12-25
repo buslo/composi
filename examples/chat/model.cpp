@@ -56,42 +56,42 @@ std::vector<Person> const people{
     {
         "Ada",
         "AD",
-        rgb(0xeb459e),
+        kPink,
         kGreen,
         "Reads a very long paper about the layout of flexible boxes",
     },
     {
         "Linus",
         "LI",
-        rgb(0xe67e22),
+        kOrange,
         kYellow,
         "Away",
     },
     {
         "Grace",
         "GR",
-        rgb(0x1abc9c),
+        kTeal,
         kGreen,
         "Finds a bug",
     },
     {
         "Dennis",
         "DE",
-        rgb(0x3498db),
+        kBlue,
         kRed,
         "Do not disturb",
     },
     {
         "Barbara",
         "BA",
-        rgb(0x9b59b6),
+        kPurple,
         kOffline,
         "",
     },
     {
         "Ken",
         "KE",
-        rgb(0x95a5a6),
+        kGray,
         kOffline,
         "",
     },
@@ -152,7 +152,7 @@ std::vector<ServerPtr> make_servers() {
         make_server(
            "Photos",
            "📷",
-           rgb(0xe67e22),
+           kOrange,
            {
                {
                    "TEXT CHANNELS",

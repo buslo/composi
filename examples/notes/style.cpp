@@ -103,11 +103,11 @@ ListStyle const sidebar_rows{[](ListStyleConfiguration const &configuration) {
 }};
 
 ListStyle const card_rows{[](ListStyleConfiguration const &configuration) {
-    ColorKey const &line = configuration.is_selected ? foreground::ink : configuration.is_hovered ? foreground::muted
-                                                                                                  : background::line;
+    ColorStyle const line = configuration.is_selected ? foreground::ink : configuration.is_hovered ? foreground::muted
+                                                                                                   : background::line;
     configuration.row()
        | Padding{16, 13}
-       | Background{[&line] {
+       | Background{[=] {
              Fill(
                 RoundedRectangle{12},
                 background::card,

@@ -5,6 +5,7 @@
 
 namespace composi {
 
+/// The result of `topo_sort`.
 struct TopoResult {
     std::vector<int> order;               // node indices, producers before consumers
     std::vector<std::vector<int>> groups; // the connected components

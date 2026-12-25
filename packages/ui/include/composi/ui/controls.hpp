@@ -58,6 +58,7 @@ Chain Toggle(State<bool> on);
 Chain Toggle(std::string label,
              State<bool> on);
 
+/// The range and the step of a Slider.
 struct SliderOptions {
     double min = 0;
     double max = 1;
@@ -68,6 +69,7 @@ struct SliderOptions {
 Chain Slider(State<double> value,
              SliderOptions options = {});
 
+/// The range and the step of a Stepper.
 struct StepperOptions {
     double min = 0;
     double max = 100;
@@ -79,12 +81,14 @@ struct StepperOptions {
 Chain Stepper(State<double> value,
               StepperOptions options = {});
 
+/// The parts of a date that a DatePicker shows.
 enum class DateParts {
     Date,
     Time,
     DateAndTime
 };
 
+/// The parts and the range of a DatePicker.
 struct DatePickerOptions {
     DateParts parts = DateParts::Date;
     std::optional<std::chrono::sys_seconds> min = {};
@@ -96,6 +100,7 @@ struct DatePickerOptions {
 Chain DatePicker(State<std::chrono::sys_seconds> date,
                  DatePickerOptions options = {});
 
+/// One item of a Picker: a value and its name.
 template <class T>
 struct Choice {
     T value;
@@ -153,6 +158,7 @@ Chain Picker(std::string label,
 /// Without a value, the bar moves, because the length of the task is not known.
 Chain ProgressView(std::optional<double> fraction = {});
 
+/// The size of a Spinner.
 enum class SpinnerSize {
     Small, // fits next to a text
     Regular
@@ -173,6 +179,7 @@ Chain GroupBox(NodeBuilder content);
 Chain GroupBox(std::string title,
                NodeBuilder content);
 
+/// The content above and below the box of a Section.
 struct SectionOptions {
     TextOrContent header = {}; // above the box, side by side, in a semibold font
     TextOrContent footer = {}; // below the box, below each other, in a small gray font

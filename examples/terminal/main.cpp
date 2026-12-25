@@ -135,6 +135,7 @@ Component const todo_list([] {
         .next_id = 3,
     }};
     State draft{""};
+    auto const items = (*todos).items;
 
     TextField(
        draft,
@@ -148,7 +149,6 @@ Component const todo_list([] {
            todos = next;
            draft = "";
        });
-    auto const items = (*todos).items;
     for (Todo const &todo : items) {
         Keyed(
            todo.id,

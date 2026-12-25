@@ -113,12 +113,7 @@ void menu_row(EntryNode const &entry,
         } else if (entry.options.shortcut) {
             Chain label = Text(shortcut_label(*entry.options.shortcut))
                           | Foreground{lit ? kWhite : kTextGray}
-                          | Padding{
-                              16,
-                              0,
-                              0,
-                              0,
-                          };
+                          | Padding{16, 0, 0, 0};
             BuildContext::emit(std::make_shared<IdealWidthNode>(std::move(label).release()));
         }
     };

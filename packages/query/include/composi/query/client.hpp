@@ -351,7 +351,9 @@ public:
     using Shown = OutputOf<M>;
 
     explicit MethodEntry(InputOf<M> i)
-        : ValueEntry<Shown>(typeid(MethodEntry), key_of<M>(i)),
+        : ValueEntry<Shown>(
+             typeid(MethodEntry),
+             key_of<M>(i)),
           input(std::move(i)) {}
 
     Input const input;
@@ -414,7 +416,9 @@ public:
     using Shown = std::vector<ItemOf<M>>;
 
     explicit PagedEntry(Input i)
-        : ValueEntry<Pages<M>>(typeid(PagedEntry), key_of<M>(i)),
+        : ValueEntry<Pages<M>>(
+             typeid(PagedEntry),
+             key_of<M>(i)),
           input(std::move(i)) {}
 
     Input const input;
@@ -443,9 +447,7 @@ public:
                                                    std::exception_ptr error) {
                post([=] {
                    if (auto const entry = std::static_pointer_cast<PagedEntry>(weak.lock()); entry && entry->more_running_ && entry->more_run_ == run) {
-                       entry->finish_more(
-                          std::static_pointer_cast<OutputOf<M> const>(page),
-                          error);
+                       entry->finish_more(std::static_pointer_cast<OutputOf<M> const>(page), error);
                    }
                });
            });

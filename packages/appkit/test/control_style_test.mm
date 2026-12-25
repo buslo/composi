@@ -56,10 +56,7 @@ TEST(ButtonStyle, DrawsThePressAndTheDisabledState) {
     int clicks = 0;
     ButtonStyle const style{[](ButtonStyleConfiguration const &configuration) {
         configuration.label()
-           | Frame{
-               40,
-               20,
-           }
+           | Frame{40, 20}
            | Background{!configuration.is_enabled ? Color{0, 0, 1} : configuration.is_pressed ? Color{0, 1, 0}
                                                                                               : Color{
                                                                                                     1,

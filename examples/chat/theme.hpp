@@ -24,6 +24,16 @@ inline constexpr Color kRed = rgb(0xf23f42);
 inline constexpr Color kGreen = rgb(0x23a55a);
 inline constexpr Color kYellow = rgb(0xf0b232);
 inline constexpr Color kOffline = rgb(0x949ba4);
+inline constexpr Color kAccentFill = rgb(0x5865f2, 0.3);
+inline constexpr Color kRedFill = rgb(0xf23f42, 0.25);
+
+// The persons and the servers.
+inline constexpr Color kPink = rgb(0xeb459e);
+inline constexpr Color kOrange = rgb(0xe67e22);
+inline constexpr Color kTeal = rgb(0x1abc9c);
+inline constexpr Color kBlue = rgb(0x3498db);
+inline constexpr Color kPurple = rgb(0x9b59b6);
+inline constexpr Color kGray = rgb(0x95a5a6);
 
 // The defaults are the dark theme.
 namespace styles::foreground {

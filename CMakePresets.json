@@ -12,12 +12,12 @@
     {
       "name": "asan",
       "inherits": "debug",
-      "cacheVariables": { "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer" }
+      "cacheVariables": { "COMPOSI_BUILD_LINT": "OFF", "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer" }
     },
     {
       "name": "tsan",
       "inherits": "debug",
-      "cacheVariables": { "CMAKE_CXX_FLAGS": "-fsanitize=thread" }
+      "cacheVariables": { "COMPOSI_BUILD_LINT": "OFF", "CMAKE_CXX_FLAGS": "-fsanitize=thread" }
     }
   ],
   "buildPresets": [

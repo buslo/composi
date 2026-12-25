@@ -11,6 +11,7 @@
 
 namespace composi::ui {
 
+/// The placeholder and the keys of a SearchField.
 struct SearchFieldOptions {
     std::string placeholder = "Search";
     std::function<void()> on_submit = {};             // runs on Enter

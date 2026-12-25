@@ -99,7 +99,7 @@ Component const user_panel([] {
            | Frame{28, 28}
            | Background{[=] {
                  if (*muted) {
-                     Fill(RoundedRectangle{4}, rgb(0xf23f42, 0.25));
+                     Fill(RoundedRectangle{4}, kRedFill);
                  }
              }}
            | OnClick{[=] {

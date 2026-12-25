@@ -115,12 +115,16 @@ Component const editor([](Mailbox box) {
             if (is_saving) {
                 Spinner();
             }
-            Button("Save draft", [=] {
-                is_empty ? discard() : save_in(Folder::Drafts);
-            }) | Shortcut{
-                .key = kEscapeKey,
-                .command = false,
-            } | Disabled{is_saving};
+            Button(
+               "Save draft",
+               [=] {
+                   is_empty ? discard() : save_in(Folder::Drafts);
+               })
+               | Shortcut{
+                   .key = kEscapeKey,
+                   .command = false,
+               }
+               | Disabled{is_saving};
             Button(
                "Send",
                [=] {

@@ -26,7 +26,9 @@ struct Fixture {
     explicit Fixture(NodeBuilder content,
                      WindowOptions options = {.width = 200, .height = 100})
         : app([=] {
-              Window(options, content);
+              Window(
+                 options,
+                 content);
           }) {
         // A new thread starts with the keys that are down on the real keyboard, and RichEdit reads them.
         BYTE keys[256] = {};

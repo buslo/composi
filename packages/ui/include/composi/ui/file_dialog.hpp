@@ -14,11 +14,13 @@
 /// The dialog belongs to the active window, and blocks it.
 namespace composi::ui {
 
+/// What the user can choose in an open dialog.
 enum class FileDialogKind {
     Files,
     Folders
 };
 
+/// What the open dialog permits.
 struct OpenFileOptions {
     FileDialogKind kind = FileDialogKind::Files;
     std::vector<std::string> extensions = {};         // the files that the user can choose, such as "png". Empty for all
@@ -32,6 +34,7 @@ struct OpenFileOptions {
 void open_file_dialog(OpenFileOptions options,
                       std::function<void(std::vector<std::filesystem::path>)> on_choose);
 
+/// What the save dialog shows first.
 struct SaveFileOptions {
     std::string name = {};                    // the name that the user can change, such as "Report.pdf"
     std::vector<std::string> extensions = {}; // the dialog adds the first one to a name without one of them

@@ -87,8 +87,8 @@ Chain button_around(std::function<Chain()> label,
                     std::function<void()> on_click,
                     std::optional<ButtonStyle> style) {
     return component([=] {
-        State<bool> const pressed{false};
         bool const enabled = !is_disabled.current();
+        State<bool> const pressed{false};
         drawn_click(
            draw_control<ButtonStyleConfiguration>(
               style ? *style : button_style.current(),
@@ -126,8 +126,8 @@ Chain Button(NodeBuilder label,
 
 Chain Toggle(State<bool> on) {
     return component([=] {
-        State<bool> const pressed{false};
         bool const enabled = !is_disabled.current();
+        State<bool> const pressed{false};
         bool const is_on = *on;
         drawn_click(
            draw_control<ToggleStyleConfiguration>(

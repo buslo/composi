@@ -13,6 +13,7 @@
 
 namespace composi {
 
+/// The modifier that `effect` makes. Its body runs after the node is in the tree, and again if a value of `deps` changes.
 struct EffectModifier : NodeModifier {
     std::function<void()> body;
     Deps deps;
@@ -64,11 +65,12 @@ struct [[nodiscard("use Effect() for an effect without a node")]] effect {
            K2 const &key2,
            K3 const &key3,
            F f)
-        : effect(Keys{composi::deps(
-                    key1,
-                    key2,
-                    key3)},
-                 std::move(f)) {}
+        : effect(
+             Keys{composi::deps(
+                key1,
+                key2,
+                key3)},
+             std::move(f)) {}
 
 private:
     struct Keys {

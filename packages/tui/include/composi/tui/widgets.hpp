@@ -23,6 +23,7 @@ Chain TextField(State<std::string> value,
 
 /// Modifiers: `Text("Title") | Bold{}`.
 struct Bold {};
+/// The modifier for a text with less contrast.
 struct Dim {};
 Chain operator|(Chain chain,
                 Bold);

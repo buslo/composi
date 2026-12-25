@@ -282,9 +282,7 @@ TEST(Frame, AMinimumGivesMoreSpaceThanTheContent) {
         Fill("fill");
     };
     EXPECT_EQ(frames([=] {
-                  Text(
-                     "a",
-                     2)
+                  Text("a", 2)
                      | Frame{
                          .min_width = 60,
                          .min_height = 40,
@@ -336,9 +334,7 @@ TEST(Frame, TheLimitsApplyToItsOwnSize) {
         Fill("fill");
     };
     EXPECT_EQ(frames([=] {
-                  Text(
-                     "a",
-                     2)
+                  Text("a", 2)
                      | Frame{
                          .width = kInfinity,
                          .max_width = 60,
@@ -351,9 +347,7 @@ TEST(Frame, TheLimitsApplyToItsOwnSize) {
                   {"fill", {{0, 0}, {60, 20}}},
               }));
     EXPECT_EQ(frames([=] {
-                  Text(
-                     "a",
-                     2)
+                  Text("a", 2)
                      | Frame{
                          .width = 10,
                          .min_width = 40,

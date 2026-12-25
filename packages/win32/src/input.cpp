@@ -76,7 +76,9 @@ struct ControlKeysNode : InputNode<KeyElement, KeyAction> {
     ControlKeysNode(NodePtr node,
                     KeyFocus f,
                     KeyAction a)
-        : InputNode(std::move(node), std::move(a)),
+        : InputNode(
+             std::move(node),
+             std::move(a)),
           focus(f) {}
     void update(layout::Element &element) const override {
         InputNode::update(element);

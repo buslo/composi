@@ -14,6 +14,8 @@
     "test:release": "pnpm run build:release && ctest --preset release",
     "test:asan": "cmake --preset asan && cmake --build --preset asan && ctest --preset asan",
     "test:tsan": "cmake --preset tsan && cmake --build --preset tsan && ctest --preset tsan",
+    "lint": "cmake --preset debug && cmake --build --preset debug --target composi_lint && cmake -E env ./build/debug/tools/lint/composi_lint && sh tools/lint/format.sh --dry-run -Werror",
+    "lint:fix": "cmake --preset debug && cmake --build --preset debug --target composi_lint && sh tools/lint/fix.sh",
     "benchmark": "pnpm run build:release && cmake -E env ./build/release/benchmarks/appkit/composi_benchmark_appkit",
     "clean": "cmake -E rm -rf build",
     "example": "pnpm run build && cmake -E env ./build/debug/examples/terminal/composi_example_terminal",

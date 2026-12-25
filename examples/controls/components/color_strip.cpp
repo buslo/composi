@@ -1,5 +1,7 @@
 #include "components/color_strip.hpp"
 
+#include "styles.hpp"
+
 #include "composi/ui/widgets.hpp"
 
 #include "composi/composition/component.hpp"
@@ -34,8 +36,8 @@ Component const color_strip([](State<double> hue) {
              if (*focused) {
                  Fill(
                     RoundedRectangle{5},
-                    Color{0, 0, 0, 0},
-                    Border{{0.3, 0.6, 1}, 2});
+                    kClear,
+                    Border{kFocus, 2});
              }
          }}
        | OnDrag{[=](Drag const &drag) {

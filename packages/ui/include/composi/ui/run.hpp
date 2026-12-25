@@ -9,6 +9,7 @@
 
 namespace composi::ui {
 
+/// The title, the size, and the close action of a Window.
 struct WindowOptions {
     std::string title = {};
 

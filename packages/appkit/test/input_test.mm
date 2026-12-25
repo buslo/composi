@@ -145,9 +145,7 @@ TEST(OnDrag, KeepsTheCursorUntilTheRelease) {
     State shown{true};
     Fixture f([=] {
         if (*shown) {
-            Fill(
-               Rectangle{},
-               {})
+            Fill(Rectangle{}, {})
                | Frame{9, 40}
                | OnDrag{[](Drag const &) {}}
                | Cursor{CursorShape::ResizeHorizontal}

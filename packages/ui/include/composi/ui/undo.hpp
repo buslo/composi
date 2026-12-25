@@ -25,12 +25,13 @@ public:
                   if (before == after) {
                       return {};
                   }
-                  return {[state, before] {
-                              state = before;
-                          },
-                          [state, after] {
-                              state = after;
-                          }};
+                  return {
+                      [state, before] {
+                          state = before;
+                      },
+                      [state, after] {
+                          state = after;
+                      }};
               };
           }) {}
 
@@ -60,7 +61,9 @@ private:
 class UndoHistory {
 public:
     explicit UndoHistory(std::source_location site = std::source_location::current())
-        : steps_(Steps{}, site) {}
+        : steps_(
+             Steps{},
+             site) {}
 
     /// Runs `action`, and adds a step if it changed one of `values`. `action` must write them at once, and not later.
     void run(std::string name,

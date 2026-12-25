@@ -36,6 +36,7 @@ struct Shortcut {
 Chain operator|(Chain chain,
                 Shortcut shortcut);
 
+/// The key and the state of a MenuItem.
 struct MenuItemOptions {
     /// The item shows this key. Only a MenuBar always listens to it.
     std::optional<Shortcut> shortcut = {};

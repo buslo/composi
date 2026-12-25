@@ -49,7 +49,9 @@ PlatformHandle current_build_handle() {
 }
 
 BuildHandleScope::BuildHandleScope(PlatformHandle handle)
-    : previous_(std::exchange(t_handle, handle)) {}
+    : previous_(std::exchange(
+         t_handle,
+         handle)) {}
 BuildHandleScope::~BuildHandleScope() {
     t_handle = previous_;
 }

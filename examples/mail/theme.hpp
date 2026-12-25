@@ -2,6 +2,8 @@
 
 #include "composi/ui/widgets.hpp"
 
+#include <array>
+
 namespace mail {
 
 using namespace composi;
@@ -18,8 +20,18 @@ constexpr Color rgb(unsigned hex,
 }
 
 inline constexpr Color kWhite = rgb(0xffffff);
+inline constexpr Color kAccent = rgb(0x0f766e);
 inline constexpr Color kStar = rgb(0xe0a030);
 inline constexpr Color kProblem = rgb(0xd4553f); // the text of an error
+
+/// One for each avatar.
+inline constexpr std::array<Color, 5> kAvatarColors{
+    kAccent,
+    rgb(0xb4533c),
+    rgb(0x5b6abf),
+    rgb(0x8a6a1f),
+    rgb(0x8c4a7d),
+};
 
 // The defaults are the light theme.
 namespace styles::foreground {

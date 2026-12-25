@@ -10,12 +10,14 @@
 /// Motion between two states of an element.
 namespace composi::ui {
 
+/// How the speed of a motion changes.
 enum class Curve {
     EaseInOut,
     EaseOut, // starts at full speed, for an answer to the user
     Linear
 };
 
+/// The time and the speed of a motion.
 struct AnimationOptions {
     double duration = 0.2; // in seconds
     Curve curve = Curve::EaseInOut;

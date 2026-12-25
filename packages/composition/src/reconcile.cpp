@@ -258,7 +258,9 @@ class HostGuard {
 public:
     explicit HostGuard(Instance &host)
         : host_(host),
-          outermost_(!std::exchange(host.reconciling, true)) {}
+          outermost_(!std::exchange(
+             host.reconciling,
+             true)) {}
     ~HostGuard() {
         if (outermost_) {
             host_.reconciling = false;

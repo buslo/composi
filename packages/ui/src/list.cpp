@@ -188,6 +188,8 @@ Chain operator|(Chain chain,
 
 Chain detail::list(ListData data) {
     return component([shared = std::make_shared<ListData const>(std::move(data))] {
+        bool const is_enabled = !is_disabled.current();
+        ListStyle const style = list_style.current();
         State focused{false};
         State reveal{layout::RevealItem{}};
         Selector const selector{
@@ -199,8 +201,6 @@ Chain detail::list(ListData data) {
         };
         auto const selected = std::make_shared<Places const>(shared->selected());
         bool const has_focus = *focused;
-        bool const is_enabled = !is_disabled.current();
-        ListStyle const style = list_style.current();
 
         Scroll([=] {
             LazyColumn(

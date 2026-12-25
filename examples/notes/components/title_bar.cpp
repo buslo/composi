@@ -13,9 +13,9 @@
 namespace notes {
 
 Component const title_bar([](Notebook book) {
+    WindowMetrics const &metrics = window_metrics.current();
     bool const dark = book.is_dark();
     bool const hidden = *book.sidebar_hidden;
-    WindowMetrics const &metrics = window_metrics.current();
     double const buttons = metrics.buttons.width_at(Align::Start);
 
     WindowDragBox([=] {

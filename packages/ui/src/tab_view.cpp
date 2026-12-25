@@ -41,10 +41,7 @@ TabViewStyle const TabViewStyle::Top{[](TabViewStyleConfiguration const &configu
                            | MaxLines{1};
                     });
                     (on ? std::move(content) | Foreground{accent_color()} : std::move(content))
-                       | Padding{
-                           10,
-                           5,
-                       }
+                       | Padding{10, 5}
                        | Background{[=] {
                              Fill(RoundedRectangle{6}, on ? kBoxGray : Color{0.5, 0.5, 0.5, 0});
                          }};
@@ -189,10 +186,7 @@ Chain detail::tab_view(std::vector<AnyTabPage> pages,
                        for (std::size_t i = 0; i < pages.size(); ++i) {
                            if (std::ranges::contains(now, pages[i].key)) {
                                NodePtr page = (Box(pages[i].content)
-                                               | Frame{
-                                                   kInfinity,
-                                                   kInfinity,
-                                               }
+                                               | Frame{kInfinity, kInfinity}
                                                | KeptAlive{.hidden = index != std::optional(i)})
                                                  .release();
                                page->key = pages[i].key;

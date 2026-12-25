@@ -60,10 +60,11 @@ Chain drop_row(Mailbox box,
                         Border{foreground::accent, 2});
                  }
              }}
-           | DropTarget<MailId>{[=](MailId const &mail) {
-                                    box.put(mail, folder);
-                                },
-                                over};
+           | DropTarget<MailId>{
+               [=](MailId const &mail) {
+                   box.put(mail, folder);
+               },
+               over};
 }
 
 } // namespace
@@ -85,7 +86,7 @@ Component const sidebar([](Mailbox box) {
                .height = 36,
            }
            | Background{[] {
-                 Fill(RoundedRectangle{10}, rgb(0x0f766e));
+                 Fill(RoundedRectangle{10}, kAccent);
              }}
            | OnClick{[=] {
                  box.write();

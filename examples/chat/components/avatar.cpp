@@ -15,6 +15,7 @@ Component const avatar([](std::size_t person,
                           double size,
                           ColorStyle around) {
     Person const &who = people[person];
+
     Text(who.initials)
        | Font{
            .size = size * 0.36,

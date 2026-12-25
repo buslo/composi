@@ -9,6 +9,7 @@
 /// What VoiceOver says about an element, and what it can do with it.
 namespace composi::ui {
 
+/// What an element is, for VoiceOver and Narrator.
 enum class Role {
     Group, // names its content, and keeps each element in it
     Text,

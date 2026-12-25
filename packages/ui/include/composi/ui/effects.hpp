@@ -27,6 +27,7 @@ struct Tooltip {
     std::string text;
 };
 
+/// The look of the mouse pointer.
 enum class CursorShape {
     Arrow,
     Hand,

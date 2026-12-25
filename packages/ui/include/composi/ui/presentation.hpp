@@ -29,12 +29,14 @@ struct Sheet {
     NodeBuilder content;
 };
 
+/// What a button of an Alert does.
 enum class AlertRole {
     Normal,
     Cancel, // Escape clicks it
     Destructive
 };
 
+/// One button of an Alert.
 struct AlertButton {
     std::string label;
     std::function<void()> action = {};

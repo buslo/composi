@@ -13,8 +13,10 @@ namespace composi::ui {
 
 using namespace composi::layout;
 
+/// A shape with square corners.
 struct Rectangle {};
 
+/// A shape with round corners.
 struct RoundedRectangle {
     double radius = 0;
 };

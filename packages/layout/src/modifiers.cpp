@@ -171,7 +171,10 @@ struct DecorationNode : WrapperNode {
                    NodeBuilder c)
         : WrapperNode(std::move(node)),
           align(a),
-          decoration(Box(a, std::move(c)).release()) {}
+          decoration(Box(
+                        a,
+                        std::move(c))
+                        .release()) {}
 
     NodeList build_content() const override {
         if (in_front) {

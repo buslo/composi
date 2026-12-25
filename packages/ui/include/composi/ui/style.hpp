@@ -42,6 +42,7 @@ enum class Blend {
     WithinWindow
 }; // the elements behind it in the same window
 
+/// The light or the dark look of the system.
 enum class Appearance {
     Light,
     Dark

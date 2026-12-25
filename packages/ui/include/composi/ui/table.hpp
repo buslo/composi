@@ -19,6 +19,7 @@
 ///   });
 namespace composi::ui {
 
+/// One column of a Table: its title, its cells, and its order.
 template <class Id>
 struct TableColumn {
     std::string title;
@@ -40,6 +41,7 @@ struct TableSort {
     bool operator==(TableSort const &) const = default;
 };
 
+/// The order and the actions of a Table.
 template <class Id>
 struct TableOptions {
     /// Give a State to set the first order, or to read the order. Without one, the Table holds it.

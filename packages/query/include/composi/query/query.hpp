@@ -19,6 +19,7 @@
 
 namespace composi {
 
+/// How a Query loads its value.
 struct QueryOptions {
     /// Shows the value of the old input until the one of the new input arrives. Use it for a search, where each key is a new input.
     bool keep_previous = false;

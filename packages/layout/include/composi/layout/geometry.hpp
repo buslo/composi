@@ -7,18 +7,21 @@ namespace composi::layout {
 
 inline constexpr double kInfinity = std::numeric_limits<double>::infinity();
 
+/// A place, in points from the top left corner.
 struct Point {
     double x = 0;
     double y = 0;
     bool operator==(Point const &) const = default;
 };
 
+/// A width and a height, in points.
 struct Size {
     double width = 0;
     double height = 0;
     bool operator==(Size const &) const = default;
 };
 
+/// A place and a size.
 struct Rect {
     Point origin;
     Size size;
@@ -42,11 +45,13 @@ struct Proposal {
     bool operator==(Proposal const &) const = default;
 };
 
+/// A direction, for a scroll or a split.
 enum class Axis {
     Horizontal,
     Vertical
 };
 
+/// The place of a child in a space that is larger than the child.
 enum class Align {
     Start,
     Center,

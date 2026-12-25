@@ -210,10 +210,7 @@ void segment(std::function<Chain()> const &label,
              bool on) {
     Chain text = label() | MaxLines{1};
     (on ? std::move(text) | Foreground{kWhite} : std::move(text))
-       | Padding{
-           12,
-           4,
-       }
+       | Padding{12, 4}
        | Background{[=] {
              Color color = accent_color();
              color.alpha = on ? color.alpha : 0; // always there, so that it can fade
@@ -276,18 +273,13 @@ Chain operator|(Chain chain,
 Chain Slider(State<double> value,
              SliderOptions options) {
     return component([=] {
-        double const range = options.max - options.min;
-        double const fraction = range > 0 ? std::clamp((*value - options.min) / range, 0.0, 1.0) : 0;
         bool const enabled = !is_disabled.current();
         State<bool> const dragging{false};
-        Effect(enabled, [=] {
-            if (!enabled) {
-                dragging = false; // the drag stops without an end
-            }
-        });
         std::shared_ptr<double> const knob = remember([] {
             return std::make_shared<double>(0);
         });
+        double const range = options.max - options.min;
+        double const fraction = range > 0 ? std::clamp((*value - options.min) / range, 0.0, 1.0) : 0;
         auto const place_parts = [=](SliderParts parts) {
             NodeBuilder const content = [parts = std::move(parts)] {
                 Box(parts.track);
@@ -306,6 +298,15 @@ Chain Slider(State<double> value,
                             options);
                      }};
         };
+        auto const change = [=](int steps) {
+            value = allowed(*value + steps * options.step.value_or(range / 20), options);
+        };
+        Effect(enabled, [=] {
+            if (!enabled) {
+                dragging = false; // the drag stops without an end
+            }
+        });
+
         Chain slider = draw_control<SliderStyleConfiguration>(
            slider_style.current(),
            {
@@ -314,9 +315,6 @@ Chain Slider(State<double> value,
                .is_enabled = enabled,
                .place_parts = place_parts,
            });
-        auto const change = [=](int steps) {
-            value = allowed(*value + steps * options.step.value_or(range / 20), options);
-        };
         control_keys(
            std::move(slider),
            KeyFocus::Control,

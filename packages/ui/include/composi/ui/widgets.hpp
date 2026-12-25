@@ -83,6 +83,7 @@ Chain Text(std::string text);
 /// It takes the clicks, and a right click opens the menu of the system. Use it for a content, and a Text for a label.
 Chain SelectableText(std::string text);
 
+/// The window buttons of a WindowDragBox.
 struct WindowDragBoxOptions {
     /// The place of the close, minimize, and zoom buttons in the box. With std::nullopt, the box only moves the window.
     /// On Windows, the buttons are always in the top right corner, and a box there keeps its content clear of them.
@@ -99,6 +100,7 @@ Chain WindowDragBox(NodeBuilder content = {});
 Chain WindowDragBox(WindowDragBoxOptions options,
                     NodeBuilder content = {});
 
+/// The placeholder and the actions of a TextField.
 struct TextFieldOptions {
     std::string placeholder = {}; // visible while the text is empty
 
@@ -117,6 +119,7 @@ Chain TextField(State<std::string> text,
 Chain SecureField(State<std::string> text,
                   TextFieldOptions options = {});
 
+/// The placeholder and the actions of a TextEditor.
 struct TextEditorOptions {
     std::string placeholder = {};
 
@@ -132,6 +135,7 @@ struct TextEditorOptions {
 Chain TextEditor(State<std::string> text,
                  TextEditorOptions options = {});
 
+/// The direction of a Scroll, and the end that it shows first.
 struct ScrollOptions {
     /// Horizontal puts the children side by side, as in a Row. The scroll is then as high as its content,
     /// and a scroll in the other direction goes to the Scroll around it.
@@ -148,6 +152,7 @@ Chain Scroll(NodeBuilder content);
 Chain Scroll(ScrollOptions options,
              NodeBuilder content);
 
+/// An edge of a Scroll.
 enum class Edge {
     Top,
     Bottom
@@ -175,6 +180,7 @@ struct SafeAreaInset {
 Chain operator|(Chain chain,
                 SafeAreaInset inset);
 
+/// The thickness of the letters.
 enum class Weight {
     Regular,
     Medium,

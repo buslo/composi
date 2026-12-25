@@ -114,6 +114,10 @@ Chain card(Mailbox box,
 Component const mail_list([](Mailbox box,
                              Folder folder) {
     PagedQuery<ListMails> const mails(box.input_for(folder), {.keep_previous = true}); // the old result stays while the user types
+    FolderInfo const &info = *std::ranges::find(
+       kFolders,
+       folder,
+       &FolderInfo::folder);
     auto const all = mails.value();
     auto const rows = std::make_shared<std::vector<Mail> const>(all ? box.visible(*all) : std::vector<Mail>{}); // the rows share one copy
     std::vector<int> ids;
@@ -166,7 +170,7 @@ Component const mail_list([](Mailbox box,
                     | mail_rows;
              }},
         });
-    }) | NavigationTitle{std::ranges::find(kFolders, folder, &FolderInfo::folder)->name}
+    }) | NavigationTitle{info.name}
        | NavigationActions{[=] {
              if (all) {
                  Text(std::to_string(ids.size()) + (mails.has_more() ? "+" : ""))

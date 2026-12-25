@@ -10,9 +10,13 @@ namespace composi {
 /// The names of the cases for match().
 namespace when {
 
+/// The case before the first value.
 struct Loading {};
+/// The case with a value.
 struct Value {};
+/// The case with a value that has no items.
 struct Empty {};
+/// The case with an error.
 struct Failed {};
 
 inline constexpr Loading loading; // no value yet

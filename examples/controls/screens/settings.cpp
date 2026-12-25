@@ -69,6 +69,15 @@ void number(double value) {
 Component const settings([](State<bool> locked) {
     State profile{Profile{}};
     UndoHistory const history;
+    State microphone{true};
+    State volume{40.0};
+    State quality{Quality::High};
+    State copies{1.0};
+    State hue{0.5};
+    State loading{false};
+    State info{false};
+    State password{false};
+    State ask{false};
     Mutation<SaveProfile> const save;
     Draft const draft = remember([=] {
         return Draft{
@@ -99,15 +108,6 @@ Component const settings([](State<bool> locked) {
             },
         };
     });
-    State microphone{true};
-    State volume{40.0};
-    State quality{Quality::High};
-    State copies{1.0};
-    State hue{0.5};
-    State loading{false};
-    State info{false};
-    State password{false};
-    State ask{false};
 
     Form([=] {
         Section("Profile", [=] {
@@ -145,7 +145,7 @@ Component const settings([](State<bool> locked) {
                 Text(draft.is_saving() ? "Saves…" : !error.empty()    ? error
                                                  : draft.is_changed() ? "Not saved"
                                                                       : "Saved")
-                   | Foreground{Color{0.5, 0.5, 0.5}};
+                   | Foreground{kGray};
                 Spacer();
                 Button("Cancel", draft.reset)
                    | Disabled{!draft.is_changed() || draft.is_saving()};

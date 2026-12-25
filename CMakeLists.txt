@@ -62,3 +62,8 @@ if(COMPOSI_BUILD_EXAMPLES AND (APPLE OR WIN32))
   add_subdirectory(examples/mail)
   add_subdirectory(examples/notes)
 endif()
+
+option(COMPOSI_BUILD_LINT "Build the linter" ${PROJECT_IS_TOP_LEVEL})
+if(COMPOSI_BUILD_LINT AND NOT WIN32)
+  add_subdirectory(tools/lint)
+endif()

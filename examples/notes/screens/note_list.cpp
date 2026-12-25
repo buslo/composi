@@ -128,7 +128,7 @@ Component const note_list([](Notebook book,
                | card_rows;
         }
     })
-       | NavigationTitle{[&info] {
+       | NavigationTitle{[=] {
              Image(info.icon, Fit::Contain)
                 | Frame{16, 16}
                 | Foreground{*info.color};

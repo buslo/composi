@@ -25,6 +25,7 @@ inline constexpr char const *kEndKey = "end";
 inline constexpr char const *kPageUpKey = "page up";
 inline constexpr char const *kPageDownKey = "page down";
 
+/// The part of a drag that an event is.
 enum class DragPhase {
     Begin, // the press
     Move,
@@ -50,6 +51,7 @@ struct OnDrag {
     std::function<void(Drag const &)> action;
 };
 
+/// One press of a key, with its modifier keys.
 struct KeyPress {
     std::string key;
     bool command = false;

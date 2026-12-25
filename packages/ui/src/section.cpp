@@ -77,9 +77,7 @@ Chain Section(SectionOptions options,
        },
        [=] {
            if (options.header.content()) {
-               Row(
-                  {.spacing = 8},
-                  options.header.content())
+               Row({.spacing = 8}, options.header.content())
                   | Font{.weight = Weight::Semibold}
                   | Padding{kPaddingX, 0};
            }

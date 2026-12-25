@@ -9,11 +9,13 @@
 
 namespace composi::ui {
 
+/// One of the two sides of a SplitView.
 enum class Pane {
     First,
     Second
 };
 
+/// The direction of a SplitView, and the limits of its panes.
 struct SplitViewOptions {
     layout::Axis axis = layout::Axis::Horizontal; // the panes are side by side. Vertical puts them below each other
     Pane sized = Pane::First;                     // the pane that has the length. The other one gets the rest

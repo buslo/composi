@@ -36,7 +36,7 @@ Component const reaction_button([](ChannelPtr channel,
        | Background{[=] {
              Fill(
                 RoundedRectangle{8},
-                reaction.mine ? PaintStyle(rgb(0x5865f2, 0.3)) : background::chip,
+                reaction.mine ? PaintStyle(kAccentFill) : background::chip,
                 Border{reaction.mine ? ColorStyle(kAccent) : background::chip});
          }}
        | OnClick{[=] {

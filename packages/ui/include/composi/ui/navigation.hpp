@@ -43,6 +43,7 @@ struct NavigationListOptions {
     SizeTier split_from = SizeTier::Expanded;
 };
 
+/// The widths of a NavigationSplitView, and what it shows without a selection.
 struct NavigationSplitViewOptions {
     /// The smallest tier of the window with both sides. In a narrower window, the view is a NavigationStack.
     /// It is the tier of the whole window, so use Expanded if the view has something next to it.
@@ -104,7 +105,9 @@ public:
 
     explicit NavigationPath(Route first,
                             std::source_location site = std::source_location::current())
-        : entries_(std::vector{Entry{std::move(first)}}, site) {}
+        : entries_(
+             std::vector{Entry{std::move(first)}},
+             site) {}
 
     /// Opens a screen on top of the visible one.
     void push(Route route) const {
@@ -201,6 +204,7 @@ private:
 template <class Route>
 class NavigationScreens;
 
+/// The screens for a variant of routes: one function for each type.
 template <class... Routes>
 class NavigationScreens<std::variant<Routes...>> {
 public:

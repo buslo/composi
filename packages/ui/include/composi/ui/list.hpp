@@ -65,6 +65,7 @@ public:
     bool is_multiple = false;
 };
 
+/// The space, the actions, and the footer of a List.
 template <class Id>
 struct ListOptions {
     double spacing = 0;            // between the rows

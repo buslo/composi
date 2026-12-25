@@ -20,8 +20,8 @@ namespace chat {
 namespace {
 
 Component const member_row([](std::size_t person) {
-    Person const &who = people[person];
     State hovered{false};
+    Person const &who = people[person];
     bool const online = who.status != kOffline;
 
     Row({.spacing = 10}, [=] {

@@ -298,7 +298,9 @@ struct ControlKeysNode : InputNode<KeyElement, std::function<bool(KeyPress const
     ControlKeysNode(NodePtr node,
                     KeyFocus f,
                     std::function<bool(KeyPress const &)> a)
-        : InputNode(std::move(node), std::move(a)),
+        : InputNode(
+             std::move(node),
+             std::move(a)),
           focus(f) {}
     void update(layout::Element &element) const override {
         InputNode::update(element);

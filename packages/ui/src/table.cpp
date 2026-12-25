@@ -301,15 +301,15 @@ Chain detail::table(TableData table) {
         if (data->columns.empty()) {
             return;
         }
+        TableStyle const style = table_style.current();
+        bool const is_enabled = !is_disabled.current();
         State own_sort{TableSort{}};
         State<TableSort> const sort = data->sort.value_or(own_sort);
         State dragged{std::vector<std::optional<double>>{}};
-        Shared const shared{data, dragged};
         auto const placed = remember([] {
             return std::make_shared<Widths>();
         });
-        TableStyle const style = table_style.current();
-        bool const is_enabled = !is_disabled.current();
+        Shared const shared{data, dragged};
 
         TableRows rows = data->rows(*sort);
         ListData list = std::move(rows.list);

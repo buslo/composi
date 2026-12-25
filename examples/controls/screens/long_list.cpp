@@ -1,5 +1,7 @@
 #include "screens/long_list.hpp"
 
+#include "styles.hpp"
+
 #include "composi/reactive/state.hpp"
 
 #include <optional>
@@ -109,7 +111,7 @@ Component const long_list([] {
            .split_from = SizeTier::Expanded,
            .min_rest = 340,
            .placeholder = [] {
-               Text("Select a row") | Foreground{Color{0.5, 0.5, 0.5}};
+               Text("Select a row") | Foreground{kGray};
            },
        },
        {

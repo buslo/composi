@@ -46,7 +46,10 @@ void press(Fixture &f,
            double y,
            NSEventModifierFlags flags = 0,
            int clicks = 1) {
-    NSView *target = [f.root() hitTest:[f.root().superview convertPoint:NSMakePoint(50, y) fromView:f.root()]];
+    NSView *target = [f.root() hitTest:[f.root().superview convertPoint:NSMakePoint(
+                                                                           50,
+                                                                           y)
+                                                               fromView:f.root()]];
     NSPoint const point = [f.root() convertPoint:NSMakePoint(50, y) toView:nil];
     auto const event = [&](NSEventType type) {
         return [NSEvent mouseEventWithType:type location:point modifierFlags:flags timestamp:0 windowNumber:0 context:nil eventNumber:0 clickCount:clicks pressure:1];
@@ -59,7 +62,10 @@ void press(Fixture &f,
 void type(Fixture &f,
           unichar character,
           NSEventModifierFlags flags = 0) {
-    [f.window().firstResponder keyDown:key([NSString stringWithCharacters:&character length:1], flags)];
+    [f.window().firstResponder keyDown:key(
+                                          [NSString stringWithCharacters:&character
+                                                                  length:1],
+                                          flags)];
     f.app.update();
 }
 
@@ -214,12 +220,14 @@ TEST(List, ADoubleClickAndEnterOpenARow) {
 TEST(List, WritesAControlledSelectionOnlyThroughItsFunction) {
     State open{1};
     Fixture f([=] {
+        ListSelection<int> const selection{One{*open}, [=](int id) {
+                                               open = id * 10;
+                                           }};
         List(
            ids(3),
-           {One{*open}, [=](int id) {
-                open = id * 10;
-            }},
-           [](int) {}, {.padding = {0}})
+           selection,
+           [](int) {},
+           {.padding = {0}})
            | plain;
     });
     press(f, 30);
@@ -242,12 +250,14 @@ TEST(List, KeepsTheFocusWhileANavigationPathShowsTheRow) {
                [=](Rows) {
                    auto const open = path.routes();
                    One const row = open.size() > 1 ? One{std::get<int>(open[1])} : std::nullopt;
+                   ListSelection<int> const selection{row, [=](int id) {
+                                                          path.select(id);
+                                                      }};
                    List(
                       ids(3),
-                      {row, [=](int id) {
-                           path.select(id);
-                       }},
-                      [](int) {}, {.padding = {0}})
+                      selection,
+                      [](int) {},
+                      {.padding = {0}})
                       | plain;
                },
                [](int const &) {
@@ -284,7 +294,10 @@ TEST(List, TheUserCanDragARow) {
        30,
        NSEventModifierFlagShift);
     auto const send = [&](NSEventType type, double y) {
-        NSView *target = [f.root() hitTest:[f.root().superview convertPoint:NSMakePoint(50, 30) fromView:f.root()]];
+        NSView *target = [f.root() hitTest:[f.root().superview convertPoint:NSMakePoint(
+                                                                               50,
+                                                                               30)
+                                                                   fromView:f.root()]];
         NSPoint const point = [f.root() convertPoint:NSMakePoint(50, y) toView:nil];
         NSEvent *event = [NSEvent mouseEventWithType:type location:point modifierFlags:0 timestamp:0 windowNumber:f.window().windowNumber context:nil eventNumber:77 clickCount:1 pressure:1];
         type == NSEventTypeLeftMouseDown ? [target mouseDown:event] : type == NSEventTypeLeftMouseUp ? [target mouseUp:event]
@@ -307,8 +320,14 @@ TEST(List, TheUserCanDragARow) {
 TEST(List, TheStyleKnowsTheSelectionAndTheFocus) {
     State<One> selected{One{1}};
     ListStyle const marks{[](ListStyleConfiguration const &configuration) {
-        Fill(Rectangle{}, !configuration.is_selected ? Color{1, 1, 1} : configuration.is_focused ? Color{1, 0, 0}
-                                                                                                 : Color{0, 0, 1})
+        Fill(
+           Rectangle{},
+           !configuration.is_selected ? Color{1, 1, 1} : configuration.is_focused ? Color{1, 0, 0}
+                                                                                  : Color{
+                                                                                        0,
+                                                                                        0,
+                                                                                        1,
+                                                                                    })
            | Frame{.height = 20};
     }};
     Fixture f([=] {

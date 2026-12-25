@@ -56,7 +56,9 @@ class State {
 public:
     explicit State(T initial,
                    std::source_location site = std::source_location::current())
-        : cell_(detail::cell_at(std::move(initial), site)) {}
+        : cell_(detail::cell_at(
+             std::move(initial),
+             site)) {}
 
     State(State const &) = default;
     State(State &&) noexcept = default;

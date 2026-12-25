@@ -122,9 +122,7 @@ TEST(Hover, AnUpdateCanMoveTheElementBelowThePointer) {
 TEST(Hover, AHiddenPartIsNotBelowThePointer) {
     State hovered{false};
     Fixture f([=] {
-        Fill(
-           Rectangle{},
-           {})
+        Fill(Rectangle{}, {})
            | Hovered{hovered}
            | Frame{150, 100}
            | Frame{50, 100}

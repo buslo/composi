@@ -56,6 +56,8 @@ On Windows, the compiler must be clang, with the C++ tools of Visual Studio and 
 | `pnpm example:controls` | Build and run a window with all the controls |
 | `pnpm example:mail` | Build and run a mail window with folders, a message list, and a reader, in one, two, or three columns |
 | `pnpm example:notes` | Build and run a notebook that shows the navigation: one, two, or three columns, a stack, and the transitions |
+| `pnpm lint` | Check the rules and the format of the code. See [the rules](docs/lint.md) |
+| `pnpm lint:fix` | Fix the line breaks and the format |
 | `pnpm benchmark` | Measure an update of a window with many rows, in release mode |
 | `pnpm test:release` | Run all tests in release mode |
 | `pnpm test:asan` | Run all tests with AddressSanitizer and UBSan |

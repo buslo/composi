@@ -161,6 +161,7 @@ private:
     std::function<void(T const &, DraftDone)> waits_;
 };
 
+/// The rules and the save action of a Draft.
 template <class T>
 struct DraftOptions {
     /// The first rule that fails gives the error of its member.

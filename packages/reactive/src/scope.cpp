@@ -15,7 +15,9 @@
 namespace composi {
 
 detail::CurrentScope::CurrentScope(Scope *scope)
-    : previous_(std::exchange(runtime().current, scope)) {}
+    : previous_(std::exchange(
+         runtime().current,
+         scope)) {}
 detail::CurrentScope::~CurrentScope() {
     runtime().current = previous_;
 }

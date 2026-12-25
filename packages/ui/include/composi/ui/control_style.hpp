@@ -153,6 +153,7 @@ public:
     static ProgressViewStyle const Bar; // the default
 };
 
+/// The title and the icon of one tab.
 struct TabLabel {
     std::function<Chain()> title; // declares the text or the content of the tab
     std::string icon;             // the same as for an Image, or empty
