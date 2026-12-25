@@ -1,5 +1,7 @@
 #include "composi/query/client.hpp"
 
+#include "composi/query/mutation.hpp"
+#include "composi/query/paged_query.hpp"
 #include "composi/query/query.hpp"
 
 #include <algorithm>
@@ -26,7 +28,7 @@ Local<std::optional<QueryClient>> const query_client{std::nullopt};
 
 void QueryEntry::release() {
     --observers_;
-    if (observers_ == 0 && running_ && !preloading_) {
+    if (observers_ == 0 && !preloading_) {
         post([weak = self_] {
             if (auto const entry = weak.lock(); entry && entry->observers_ == 0 && !entry->preloading_) {
                 entry->stop();
@@ -47,6 +49,7 @@ void QueryEntry::load(QueryCore &core) {
         failure.reset();
         changed();
     }
+    stop_more();
     stop_ = std::stop_source{};
     // A worker holds only weak pointers, because a State must not die on another thread.
     start(core, stop_.get_token(), [weak = self_, weak_core = core.weak_from_this(), run = ++run_](std::shared_ptr<void const> value, std::exception_ptr error) {
@@ -87,6 +90,7 @@ void QueryEntry::invalidate(QueryCore &core) {
 }
 
 void QueryEntry::stop() {
+    stop_more();
     if (running_) {
         stop_.request_stop();
         running_ = false;
@@ -158,6 +162,11 @@ QueryCore::~QueryCore() {
 
 void QueryCore::run(std::function<void()> task) { workers_->run(std::move(task)); }
 
+void QueryCore::end_mutation(std::size_t id, std::shared_ptr<void const> const &value, std::exception_ptr const &error) {
+    auto const end = mutations_.extract(id);
+    end.mapped()(*this, value, error);
+}
+
 void QueryCore::add(std::shared_ptr<QueryEntry> entry) {
     if (entries_.size() >= kMaxEntries) {
         auto const oldest = std::ranges::find_if(entries_, [](auto const &one) { return !one->is_used(); });
@@ -186,7 +195,7 @@ void QueryCore::invalidate(std::vector<QueryKey> const &keys) {
 QueryClient const &current_query_client() {
     std::optional<QueryClient> const &client = query_client.current();
     if (!client) {
-        throw std::logic_error("composi: a Query needs a ProvideQueries() around it");
+        throw std::logic_error("composi: a Query or a Mutation needs a ProvideQueries() around it");
     }
     return *client;
 }
@@ -201,6 +210,17 @@ void log_failure(QueryEntry &entry) {
     if (!std::exchange(entry.failure_logged, true)) {
         std::fprintf(stderr, "composi: a query failed, and its match() has no when::failure: %s\n", entry.failure->message().c_str());
     }
+}
+
+std::shared_ptr<MutationState> make_mutation_state() {
+    CurrentScope const none(nullptr);
+    return std::make_shared<MutationState>();
+}
+
+void throw_no_client() { throw std::logic_error("composi: the QueryClient of the Mutation does not exist any more"); }
+
+void log_failure(Failure const &failure) {
+    std::fprintf(stderr, "composi: a mutation failed, and the call has no on_error: %s\n", failure.message().c_str());
 }
 
 } // namespace detail

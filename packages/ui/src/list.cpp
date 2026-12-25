@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <limits>
 #include <memory>
 #include <numeric>
 #include <optional>
@@ -38,6 +39,8 @@ namespace {
 Local<ListStyle> const list_style{ListStyle::Plain}; // after the style, because it copies it
 
 using Places = std::vector<std::size_t>;
+
+constexpr std::size_t kFooterKey = std::numeric_limits<std::size_t>::max();
 
 /// The rows that the next key starts from, by their keys, because a row can move.
 struct LastRows {
@@ -164,9 +167,13 @@ Chain detail::list(ListData data) {
 
         Scroll([=] {
             LazyColumn(
-                shared->keys.size(),
-                [=](std::size_t i) { return shared->keys[i]; },
+                shared->keys.size() + (shared->footer ? 1 : 0),
+                [=](std::size_t i) { return i < shared->keys.size() ? shared->keys[i] : kFooterKey; },
                 [=](std::size_t i) {
+                    if (i == shared->keys.size()) {
+                        Box(shared->footer) | Frame{.width = kInfinity};
+                        return;
+                    }
                     component([=] {
                         State hovered{false};
                         bool const is_selected = std::ranges::binary_search(*selected, i);

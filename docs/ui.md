@@ -307,7 +307,22 @@ The app thus never gets a value with an error, and "Save" can stay enabled while
 
 If something else writes the `State`, such as an undo, the fields that the user did not change take the new value. The others keep the text of the user.
 
-A save does not wait for a server. The app can call `set_error()` after the answer, but the draft then has no changes already.
+A save can wait for a server. `on_save` is then a `Mutation` from [the query package](query.md), or a function with a `DraftDone` as its second parameter:
+
+```cpp
+Mutation<SaveContact> const save;
+Draft const draft = remember([=] { return Draft{contact, {.on_save = save}}; });
+Button("Save", draft.save) | Disabled{draft.is_saving()};
+Text(draft.error());   // for example "No connection"
+```
+
+| Event | Result |
+| --- | --- |
+| The save starts | `is_saving()` is true. A second save and a reset do nothing |
+| It succeeds | The `State` gets the new value. A member that the user changed during the save is still changed |
+| It fails | The changes of the user stay, and `error()` has the text of the exception |
+
+If something else wrote the `State` during the save, for example an `on_success` with the value of the server, the draft does not write it.
 
 ## Size tiers
 

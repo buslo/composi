@@ -5,6 +5,7 @@
 #include "composi/ui/platform/look.hpp"
 #include "composi/ui/widgets.hpp"
 
+#include <exception>
 #include <string>
 #include <utility>
 
@@ -14,6 +15,16 @@ namespace {
 constexpr Color kErrorRed{0.88, 0.26, 0.24}; // visible on a light and on a dark window
 
 } // namespace
+
+std::string detail::text_of(std::exception_ptr const &error) {
+    try {
+        std::rethrow_exception(error);
+    } catch (std::exception const &known) {
+        return known.what();
+    } catch (...) {
+        return "Unknown error";
+    }
+}
 
 DraftFieldStyle const DraftFieldStyle::Below{[](DraftFieldStyleConfiguration const &configuration) {
     Align const side = align_right.current() ? Align::End : Align::Start; // the same as the text of the input

@@ -14,6 +14,7 @@
 #include "composi/ui/input.hpp"          // IWYU pragma: export
 #include "composi/ui/kept_alive.hpp"     // IWYU pragma: export
 #include "composi/ui/list.hpp"           // IWYU pragma: export
+#include "composi/ui/load_more_row.hpp"  // IWYU pragma: export
 #include "composi/ui/menu.hpp"           // IWYU pragma: export
 #include "composi/ui/navigation.hpp"     // IWYU pragma: export
 #include "composi/ui/presentation.hpp"   // IWYU pragma: export

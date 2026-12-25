@@ -1,3 +1,5 @@
+#include "composi/query/mutation.hpp"
+#include "composi/query/paged_query.hpp"
 #include "composi/query/query.hpp"
 
 #include "composi/composition/applier.hpp"
@@ -75,6 +77,21 @@ struct Old {
 
 struct Names {
     static std::vector<std::string> run(Api &, std::stop_token) { return {}; }
+};
+
+/// Writes the value that Old reads.
+struct SetOld {
+    static std::vector<QueryKey> invalidates(int const &input, int const &output) { return {QueryKey{"old", input + output}}; }
+    static int run(Api &api, int const &input, std::stop_token) {
+        std::this_thread::sleep_for(20ms);
+        ++api.calls;
+        return input;
+    }
+};
+
+struct Clear {
+    static std::vector<QueryKey> invalidates() { return {QueryKey{"old"}}; }
+    static void run(Api &api, std::stop_token) { ++api.calls; }
 };
 
 struct Forever {
@@ -339,4 +356,253 @@ TEST(Query, FindsAWrongUse) {
     Composition twice([=] { ProvideQueries(client, [] { Query<Square>{1}.match({{when::loading, [] {}}, {when::loading, [] {}}}); }); }, applier);
     EXPECT_THROW(twice.mount(), std::logic_error);
     drain();
+}
+
+TEST(Mutation, LoadsTheQueriesAgainAfterASuccess) {
+    QueryClient const client;
+    int stored = 1;
+    client.mock<Old>([&](int) { return stored; });
+    client.mock<SetOld>([&](int input) { stored = input + 6; return 0; });
+    std::string seen;
+    std::optional<Mutation<SetOld>> set;
+    std::vector<bool> loading;
+    App app(client, [&] {
+        seen = look(Query<Old>{3});
+        set.emplace();
+        loading.push_back(set->is_loading());
+    });
+    EXPECT_EQ(seen, "1");
+    int result = -1;
+    (*set)(3, {.on_success = [&](int output) { result = output; }});
+    EXPECT_EQ(result, -1);
+    drain();
+    EXPECT_EQ(result, 0);
+    EXPECT_EQ(seen, "9");
+    EXPECT_FALSE(loading.back());
+    (*set)(4); // another key
+    drain();
+    EXPECT_EQ(seen, "9");
+    set.reset();
+}
+
+TEST(Mutation, AnErrorStaysUntilTheNextCall) {
+    QueryClient const client;
+    bool works = false;
+    client.mock<SetOld>([&](int input) { return works ? input : throw Error(input); });
+    std::optional<Mutation<SetOld>> set;
+    std::string shown;
+    App app(client, [&] {
+        set.emplace();
+        shown = set->failure() ? set->failure()->message() : "";
+    });
+    int code = 0;
+    int ends = 0;
+    (*set)(7, {.on_success = [&] { ++ends; }, .on_error = [&](Failure const &failure) { code = failure.as<Error>()->code; }});
+    drain();
+    EXPECT_EQ(code, 7);
+    EXPECT_EQ(ends, 0);
+    EXPECT_EQ(shown, "code 7");
+    works = true;
+    (*set)(7, {.on_success = [&] { ++ends; }}); // without the parameter
+    drain();
+    EXPECT_EQ(ends, 1);
+    EXPECT_EQ(shown, "");
+    set.reset();
+}
+
+TEST(Mutation, ContinuesWithoutItsComponent) {
+    auto const api = std::make_shared<Api>();
+    State shown{true};
+    std::function<void()> start;
+    int result = 0;
+    App app(QueryClient{api}, [&] {
+        if (*shown) {
+            Mutation<SetOld> const set;
+            start = [=, &result] { set(5, {.on_success = [&](int output) { result = output; }}); };
+        }
+    });
+    start();
+    start = nullptr;
+    shown = false;
+    drain();
+    EXPECT_TRUE(wait_for([&] { return result == 5; }));
+}
+
+TEST(Mutation, TheEndOfTheClientWaitsForIt) {
+    auto const api = std::make_shared<Api>();
+    {
+        std::optional<Mutation<SetOld>> set;
+        App app(QueryClient{api}, [&] { set.emplace(); });
+        for (int i = 0; i < 12; ++i) { // more than the threads
+            (*set)(i);
+        }
+    }
+    EXPECT_EQ(api->calls, 12);
+    drain();
+}
+
+TEST(Mutation, AMethodCanHaveNoInputAndNoOutput) {
+    auto const api = std::make_shared<Api>();
+    int ends = 0;
+    std::function<void()> clear;
+    std::function<void()> clear_and_count;
+    App app(QueryClient{api}, [&] {
+        Mutation<Clear> const mutation;
+        clear = mutation; // for a Button
+        clear_and_count = [=, &ends] { mutation({.on_success = [&] { ++ends; }}); };
+    });
+    clear();
+    clear_and_count();
+    EXPECT_TRUE(wait_for([&] { return ends == 1 && api->calls == 2; }));
+}
+
+namespace {
+
+struct Item {
+    int id = 0;
+    std::string text = {};
+    bool operator==(Item const &) const = default;
+};
+
+struct After {
+    int id = 0;
+    bool operator==(After const &) const = default;
+};
+
+/// Pages of two items.
+struct ListItems {
+    static std::vector<Item> run(Api &api, After const &input, std::stop_token) {
+        ++api.calls;
+        std::this_thread::sleep_for(2ms);
+        return {{input.id + 1}, {input.id + 2}};
+    }
+    static std::optional<After> next(After const &, std::vector<Item> const &page) { return page.size() == 2 ? std::optional(After{page.back().id}) : std::nullopt; }
+};
+
+std::string ids(PagedQuery<ListItems> const &list) {
+    std::string all;
+    if (auto const items = list.value()) {
+        for (Item const &item : *items) {
+            all += std::to_string(item.id) + item.text;
+        }
+    }
+    return all + (list.has_more() ? "+" : "") + (list.more_failure() ? "!" : "");
+}
+
+/// A server with the items 1 to 5.
+struct Pages : ::testing::Test {
+    QueryClient const client;
+    std::vector<Item> stored{{1}, {2}, {3}, {4}, {5}};
+    int calls = 0;
+    bool works = true;
+    std::optional<PagedQuery<ListItems>> list;
+    std::string seen;
+    std::optional<App> app;
+
+    void SetUp() override {
+        client.mock<ListItems>([this](After const &input) {
+            ++calls;
+            if (!works) {
+                throw Error(1);
+            }
+            std::vector<Item> page;
+            bool found = input.id == 0;
+            for (Item const &item : stored) {
+                if (found && page.size() < 2) {
+                    page.push_back(item);
+                }
+                found = found || item.id == input.id;
+            }
+            return page;
+        });
+        app.emplace(client, [this] {
+            list.emplace(After{});
+            seen = ids(*list);
+        });
+    }
+    void more() {
+        list->load_more();
+        drain();
+    }
+};
+
+} // namespace
+
+TEST_F(Pages, LoadMoreAddsAPageUntilTheLastOne) {
+    EXPECT_EQ(seen, "12+");
+    list->load_more();
+    list->load_more(); // nothing during a load
+    EXPECT_TRUE(list->is_loading_more());
+    drain();
+    EXPECT_EQ(seen, "1234+");
+    EXPECT_FALSE(list->is_loading_more());
+    more();
+    EXPECT_EQ(seen, "12345");
+    more();
+    EXPECT_EQ(calls, 3);
+}
+
+TEST_F(Pages, AFailedPageKeepsTheItems) {
+    works = false;
+    more();
+    EXPECT_EQ(seen, "12+!");
+    EXPECT_FALSE(list->failure());
+    works = true;
+    more();
+    EXPECT_EQ(seen, "1234+");
+}
+
+TEST_F(Pages, AReloadReadsAllLoadedPagesAgain) {
+    more();
+    stored.insert(stored.begin(), Item{9});
+    stored[3].text = "x"; // item 3
+    client.invalidate({QueryKey::of<ListItems>()});
+    drain();
+    EXPECT_EQ(seen, "9123x+");
+    EXPECT_EQ(calls, 4);
+    stored.resize(1);
+    list->reload();
+    drain();
+    EXPECT_EQ(seen, "9");
+}
+
+TEST_F(Pages, AnItemIsThereOnlyOneTime) {
+    stored = {{1}, {2}, {1}, {3}};
+    list->load_more();
+    stored = {{2}, {2}, {4}};
+    drain();
+    EXPECT_EQ(seen, "124+");
+}
+
+TEST_F(Pages, AReloadGivesUpTheNextPage) {
+    list->load_more();
+    list->reload();
+    EXPECT_FALSE(list->is_loading_more());
+    drain();
+    EXPECT_EQ(seen, "12+");
+    more();
+    EXPECT_EQ(seen, "1234+");
+}
+
+TEST(PagedQuery, LoadsOnAnotherThreadAndStops) {
+    auto const api = std::make_shared<Api>();
+    std::optional<PagedQuery<ListItems>> list;
+    State shown{true};
+    App app(QueryClient{api}, [&] {
+        if (*shown) {
+            list.emplace(After{});
+        }
+    });
+    ASSERT_TRUE(wait_for([&] { return ids(*list) == "12+"; }));
+    list->load_more();
+    ASSERT_TRUE(wait_for([&] { return ids(*list) == "1234+"; }));
+    list->reload();
+    ASSERT_TRUE(wait_for([&] { return !list->is_loading(); }));
+    EXPECT_EQ(ids(*list), "1234+");
+    EXPECT_EQ(api->calls, 4);
+    list->load_more();
+    shown = false;
+    drain();
+    EXPECT_FALSE(list->is_loading_more());
+    list.reset();
 }

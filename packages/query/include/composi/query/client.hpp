@@ -23,6 +23,7 @@
 #include <type_traits>
 #include <typeindex>
 #include <typeinfo>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -31,10 +32,13 @@ namespace detail {
 
 class QueryCore;
 
+/// Brings the result of a request back. Any thread can call it, one time.
+using Finish = std::function<void(std::shared_ptr<void const> value, std::exception_ptr error)>;
+
 /// One value of the cache, for one method and one input. Only the UI thread uses it.
 class QueryEntry {
 public:
-    QueryEntry(std::type_index m, QueryKey k) : method(m), key(std::move(k)) {}
+    QueryEntry(std::type_index t, QueryKey k) : type(t), key(std::move(k)) {}
     virtual ~QueryEntry() = default;
     QueryEntry(QueryEntry const &) = delete;
     QueryEntry &operator=(QueryEntry const &) = delete;
@@ -67,7 +71,7 @@ public:
     bool is_fresh() const { return has_value() && !failure && !invalid_ && std::chrono::steady_clock::now() - loaded_at_ < stale_time(); }
     bool is_used() const { return observers_ > 0 || running_; }
 
-    std::type_index const method;
+    std::type_index const type;
     QueryKey const key;
     State<std::size_t> version{0}; // a new number for each new value or error
     State<bool> loading{false};
@@ -75,21 +79,21 @@ public:
     bool failure_logged = false;
 
 protected:
-    /// Brings the result back. Any thread can call it, one time.
-    using Finish = std::function<void(std::shared_ptr<void const> value, std::exception_ptr error)>;
-
     virtual bool has_value() const = 0;
     virtual std::chrono::steady_clock::duration stale_time() const = 0;
     virtual void start(QueryCore &core, std::stop_token stop, Finish finish) = 0;
     /// Returns false if the value is equal to the old one.
     virtual bool take(std::shared_ptr<void const> value) = 0;
+    /// Gives up the request for one more page, because its place in the list is old, or because nobody needs it.
+    virtual void stop_more() {}
+    bool is_running() const { return running_; }
+    void changed() { version = ++changes_; }
 
     std::weak_ptr<QueryEntry> self_; // QueryCore::entry() sets it
     friend class QueryCore;
 
 private:
     void finish(QueryCore &core, std::shared_ptr<void const> value, std::exception_ptr const &error);
-    void changed() { version = ++changes_; }
 
     std::size_t changes_ = 0;
     std::size_t observers_ = 0;
@@ -101,8 +105,8 @@ private:
     std::chrono::steady_clock::time_point loaded_at_;
 };
 
-template <class M>
-class MethodEntry;
+template <class Entry>
+class Reader;
 
 /// The session, the cache, and the threads of a QueryClient.
 class QueryCore : public std::enable_shared_from_this<QueryCore> {
@@ -112,18 +116,18 @@ public:
     QueryCore(QueryCore const &) = delete;
     QueryCore &operator=(QueryCore const &) = delete;
 
-    /// Returns the entry of the method and the input, and makes it if there is none.
-    template <class M>
-    std::shared_ptr<MethodEntry<M>> entry(InputOf<M> const &input) {
+    /// Returns the entry of the type and the input, and makes it if there is none.
+    template <class Entry>
+    std::shared_ptr<Entry> entry(typename Entry::Input const &input) {
         for (auto const &one : entries_) {
-            if (one->method == typeid(M)) {
-                if (auto found = std::static_pointer_cast<MethodEntry<M>>(one); found->input == input) {
+            if (one->type == typeid(Entry)) {
+                if (auto found = std::static_pointer_cast<Entry>(one); found->input == input) {
                     return found;
                 }
             }
         }
         CurrentScope const none(nullptr); // the State belongs to the cache, and not to the component that asks first
-        auto made = std::make_shared<MethodEntry<M>>(input);
+        auto made = std::make_shared<Entry>(input);
         made->self_ = made;
         add(made);
         return made;
@@ -144,61 +148,95 @@ public:
 
     void invalidate(std::vector<QueryKey> const &keys);
 
-    /// Runs `task` on another thread.
-    void run(std::function<void()> task);
+    /// Runs `body` on another thread. It gets a function that runs the method with an input, one or more times.
+    /// With a mock, it runs on the UI thread in the next drain, so a test does not wait.
+    template <class M, class Body>
+    void request(Body body, std::stop_token stop, Finish finish) {
+        auto const work = [body = std::move(body), finish = std::move(finish)](auto const &method) {
+            std::shared_ptr<void const> result;
+            std::exception_ptr error;
+            try {
+                using Result = decltype(body(method));
+                if constexpr (std::is_void_v<Result>) {
+                    body(method);
+                } else {
+                    result = std::make_shared<Result const>(body(method));
+                }
+            } catch (...) {
+                error = std::current_exception();
+            }
+            finish(std::move(result), error);
+        };
+        if (auto const function = mock<M>()) {
+            post([=] { work(function); });
+            return;
+        }
+        run([=, session = session<typename Traits<M>::Session>()] {
+            if (!stop.stop_requested()) {
+                work([&](InputOf<M> const &input) { return run_method<M>(*session, input, stop); });
+            }
+        });
+    }
+
+    /// The end of a mutation, on the UI thread.
+    using MutationEnd = std::function<void(QueryCore &core, std::shared_ptr<void const> const &value, std::exception_ptr const &error)>;
+
+    /// Runs the method for a Mutation. Nothing stops it.
+    /// `end` stays here and not on the worker thread, because it holds a State.
+    template <class M>
+    void mutate(InputOf<M> const &input, MutationEnd end) {
+        std::size_t const id = ++last_mutation_;
+        request<M>([=](auto const &method) { return method(input); }, {}, [weak = weak_from_this(), id](std::shared_ptr<void const> value, std::exception_ptr error) {
+            post([=] {
+                if (auto const core = weak.lock()) {
+                    core->end_mutation(id, value, error);
+                }
+            });
+        });
+        mutations_.emplace(id, std::move(end));
+    }
 
 private:
     class Workers;
 
     void add(std::shared_ptr<QueryEntry> entry);
     void check_session(std::type_index type) const;
+    void end_mutation(std::size_t id, std::shared_ptr<void const> const &value, std::exception_ptr const &error);
+    void run(std::function<void()> task);
 
     std::shared_ptr<void> session_;
     std::type_index session_type_;
     std::vector<std::shared_ptr<QueryEntry>> entries_; // the newest one is last
     std::map<std::type_index, std::shared_ptr<void const>> mocks_;
+    std::map<std::size_t, MutationEnd> mutations_; // the ones that run
+    std::size_t last_mutation_ = 0;
     std::unique_ptr<Workers> workers_;
 };
 
 template <class M>
 class MethodEntry : public QueryEntry {
 public:
-    using Output = OutputOf<M>;
+    using Input = InputOf<M>;
+    using Shown = OutputOf<M>;
 
-    explicit MethodEntry(InputOf<M> i) : QueryEntry(typeid(M), key_of<M>(i)), input(std::move(i)) {}
+    explicit MethodEntry(InputOf<M> i) : QueryEntry(typeid(MethodEntry), key_of<M>(i)), input(std::move(i)) {}
 
-    InputOf<M> const input;
-    std::shared_ptr<Output const> value;
+    Input const input;
+    std::shared_ptr<Shown const> value;
+
+    std::shared_ptr<Shown const> shown() const { return value; }
 
 protected:
     bool has_value() const override { return value != nullptr; }
     std::chrono::steady_clock::duration stale_time() const override { return stale_time_of<M>(); }
 
     void start(QueryCore &core, std::stop_token stop, Finish finish) override {
-        auto const work = [finish](auto const &call) {
-            std::shared_ptr<Output const> result;
-            std::exception_ptr error;
-            try {
-                result = std::make_shared<Output const>(call());
-            } catch (...) {
-                error = std::current_exception();
-            }
-            finish(std::move(result), error);
-        };
-        if (auto const mock = core.template mock<M>()) {
-            post([=, input = input] { work([&] { return mock(input); }); }); // on the UI thread, so a test does not wait
-            return;
-        }
-        core.run([=, input = input, session = core.template session<typename Traits<M>::Session>()] {
-            if (!stop.stop_requested()) {
-                work([&] { return run_method<M>(*session, input, stop); });
-            }
-        });
+        core.template request<M>([input = input](auto const &method) { return method(input); }, std::move(stop), std::move(finish));
     }
 
     bool take(std::shared_ptr<void const> next) override {
-        auto typed = std::static_pointer_cast<Output const>(std::move(next));
-        if constexpr (std::equality_comparable<Output>) {
+        auto typed = std::static_pointer_cast<Shown const>(std::move(next));
+        if constexpr (std::equality_comparable<Shown>) {
             if (value && *value == *typed) {
                 return false;
             }
@@ -206,6 +244,128 @@ protected:
         value = std::move(typed);
         return true;
     }
+};
+
+/// The loaded pages of a list, as one value.
+template <class M>
+struct Pages {
+    std::vector<ItemOf<M>> items;
+    std::optional<InputOf<M>> next; // nothing after the last page
+    std::size_t count = 0;
+
+    void add(InputOf<M> const &input, OutputOf<M> const &page) {
+        std::unordered_set<std::remove_cvref_t<decltype(items.front().id)>> seen;
+        for (auto const &item : items) {
+            seen.insert(item.id);
+        }
+        for (auto const &item : items_of(page)) { // a new item on the server moves an old one to the next page
+            if (seen.insert(item.id).second) {
+                items.push_back(item);
+            }
+        }
+        next = M::next(input, page);
+        ++count;
+    }
+    bool operator==(Pages const &) const
+        requires std::equality_comparable<ItemOf<M>>
+    = default;
+};
+
+/// The pages of a PagedQuery. A load reads all pages again that the list has, one after the other, so the user keeps the place.
+template <class M>
+class PagedEntry : public QueryEntry {
+public:
+    using Input = InputOf<M>;
+    using Shown = std::vector<ItemOf<M>>;
+
+    explicit PagedEntry(Input i) : QueryEntry(typeid(PagedEntry), key_of<M>(i)), input(std::move(i)) {}
+
+    Input const input;
+    std::shared_ptr<Pages<M> const> value;
+    State<bool> loading_more{false};
+    State<std::optional<Failure>> more_failure{std::nullopt};
+
+    std::shared_ptr<Shown const> shown() const { return value ? std::shared_ptr<Shown const>(value, &value->items) : nullptr; }
+
+    void load_more(QueryCore &core) {
+        CurrentScope const none(nullptr);
+        if (is_running() || more_running_ || !value || !value->next) {
+            return;
+        }
+        more_running_ = true;
+        loading_more = true;
+        more_failure = std::nullopt;
+        more_stop_ = std::stop_source{};
+        core.template request<M>([next = *value->next](auto const &method) { return method(next); }, more_stop_.get_token(), [weak = self_, run = ++more_run_](std::shared_ptr<void const> page, std::exception_ptr error) {
+            post([=] {
+                if (auto const entry = std::static_pointer_cast<PagedEntry>(weak.lock()); entry && entry->more_running_ && entry->more_run_ == run) {
+                    entry->finish_more(std::static_pointer_cast<OutputOf<M> const>(page), error);
+                }
+            });
+        });
+    }
+
+protected:
+    bool has_value() const override { return value != nullptr; }
+    std::chrono::steady_clock::duration stale_time() const override { return stale_time_of<M>(); }
+
+    void start(QueryCore &core, std::stop_token stop, Finish finish) override {
+        auto const read = [input = input, count = value ? value->count : 1, stop](auto const &method) {
+            Pages<M> all;
+            all.next = input;
+            while (all.next && all.count < count && !stop.stop_requested()) {
+                Input const now = *all.next;
+                all.add(now, method(now));
+            }
+            return all;
+        };
+        core.template request<M>(read, stop, std::move(finish));
+    }
+
+    bool take(std::shared_ptr<void const> next) override {
+        auto typed = std::static_pointer_cast<Pages<M> const>(std::move(next));
+        if constexpr (std::equality_comparable<Pages<M>>) {
+            if (value && *value == *typed) {
+                return false;
+            }
+        }
+        value = std::move(typed);
+        return true;
+    }
+
+    void stop_more() override {
+        more_stop_.request_stop();
+        more_running_ = false;
+        loading_more = false;
+        more_failure = std::nullopt;
+    }
+
+private:
+    void finish_more(std::shared_ptr<OutputOf<M> const> const &page, std::exception_ptr const &error) {
+        more_running_ = false;
+        loading_more = false;
+        if (error) {
+            more_failure = Failure{error};
+            return;
+        }
+        auto all = std::make_shared<Pages<M>>(*value);
+        all->add(*value->next, *page);
+        value = std::move(all);
+        changed();
+    }
+
+    bool more_running_ = false;
+    std::size_t more_run_ = 0;
+    std::stop_source more_stop_;
+};
+
+template <class M>
+struct EntryType {
+    using type = MethodEntry<M>;
+};
+template <PagedMethod M>
+struct EntryType<M> {
+    using type = PagedEntry<M>;
 };
 
 } // namespace detail
@@ -224,10 +384,10 @@ public:
     /// A client that only has mocks.
     QueryClient() : core_(std::make_shared<detail::QueryCore>(nullptr, typeid(void))) {}
 
-    /// Loads a value before a component needs it. It does nothing if the cache has a fresh one.
+    /// Loads a value, or the first page of a list, before a component needs it. It does nothing if the cache has a fresh one.
     template <QueryMethod M>
     void preload(std::type_identity_t<InputOf<M>> const &input = {}) const {
-        core_->template entry<M>(input)->preload(*core_);
+        core_->template entry<typename detail::EntryType<M>::type>(input)->preload(*core_);
     }
 
     /// Makes each value old whose key starts with one of `keys`. The ones that a component shows load again at once.
@@ -248,12 +408,14 @@ public:
     bool operator==(QueryClient const &) const = default;
 
 private:
+    template <class Entry>
+    friend class detail::Reader;
     template <QueryMethod M>
-    friend class Query;
+    friend class Mutation;
     std::shared_ptr<detail::QueryCore> core_;
 };
 
-/// Gives `client` to each Query inside `content`. Another client starts all of them again, for example after a sign-in.
+/// Gives `client` to each Query and Mutation inside `content`. Another client starts each Query again, for example after a sign-in.
 void ProvideQueries(QueryClient client, NodeBuilder content);
 
 namespace detail {

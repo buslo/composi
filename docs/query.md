@@ -9,7 +9,9 @@ The package loads data for a component. It knows nothing about HTTP and nothing 
 | Part | Content |
 | --- | --- |
 | A method | A type of the app with a static function `run`. It describes one request |
-| `Query` | The use of a method in a component |
+| `Query` | The use of a method that reads data, in a component |
+| `PagedQuery` | The same for a list that comes one page at a time |
+| `Mutation` | The use of a method that changes data, in a component |
 | `QueryClient` | The session, the cache, and the threads |
 
 ```cpp
@@ -60,10 +62,70 @@ A new input shows no value of the old one, because the profile of the wrong user
 The cache keeps 200 entries. After that, it removes the oldest one that no component shows.
 An app that changes the user makes a new client. The new one has an empty cache, and each `Query` starts again.
 
+## Lists with pages
+
+```cpp
+struct ListMails {
+    struct Input { Folder folder; std::optional<int> after; bool operator==(Input const &) const = default; };
+    static std::vector<Mail> run(Api &api, Input const &input, std::stop_token stop);
+    static std::optional<Input> next(Input const &input, std::vector<Mail> const &page);  // nothing after the last page
+};
+
+PagedQuery<ListMails> const mails{{.folder = folder}};
+List(ids_of(mails.value()), selected, row, {.footer = [=] { LoadMoreRow(mails); }});
+```
+
+`next` makes the input of the next page from the last one. An offset, the last id, and a cursor of the server thus all work. For a cursor, `run` returns a type with a vector `items`.
+
+All loaded pages are one entry of the cache, so a component that appears again has the whole list.
+A reload, also the one after a mutation, reads all these pages again, one after the other, and then replaces the list one time. The user thus keeps the place, and a moved item is right on each page.
+The price is one request for each loaded page. A list with only the first page again is cheaper, but the user then loses the place after each change.
+
+| Event | Result |
+| --- | --- |
+| An item is on two pages, because the server got a new one | The list has it one time |
+| The next page fails | The items stay, and `more_failure()` has the error. `load_more` tries the same page again |
+| A reload starts while the next page loads | The page is given up, because its place is old. `LoadMoreRow` asks again after the reload |
+
+`LoadMoreRow` is in `ui`, and does not know this package. It takes any type with the same functions.
+It waits for the layout before it asks for a page, because the new rows first push it out of the visible part. Without that, it loads all pages.
+
+## Mutations
+
+```cpp
+struct MoveMail {
+    static Mail run(Api &api, Move const &input, std::stop_token stop);
+    static std::vector<QueryKey> invalidates(Move const &, Mail const &) { return {QueryKey::of<ListMails>()}; }
+};
+
+Mutation<MoveMail> const move;
+Button("Archive", [=] { move({id, Folder::Archive}, {.on_success = close, .on_error = show_error}); })
+    | Disabled{move.is_loading()};
+```
+
+The method names the queries that it changes, so no component can forget one. They start to load before `on_success` runs, and `on_success` does not wait for them.
+
+A mutation is not a query, because a lost write is worse than a lost read:
+
+| Event | `Query` | `Mutation` |
+| --- | --- | --- |
+| The component goes away | The request stops | It continues, and `on_success` or `on_error` still runs |
+| The client ends | The request stops | The client sends also the ones that wait, and `on_success` does not run |
+| Two uses with the same input | One request | Two requests |
+| An error that nobody shows | A line in the log | A line in the log, if there is no `on_error` and no component reads `failure()` |
+
+A mutation is also the `on_save` of a `Draft`: `Draft{contact, {.on_save = save}}`. The two packages do not know each other.
+The draft gives any function a `done` as the second parameter, and `Mutation` has a call with that form.
+
 ## `match`
 
 The name of a case is its key, so the order is free. The name also has the type of the function, so the compiler finds a function with a wrong parameter.
 The compiler does not find a missing case. An error without `when::failure` thus writes a line to the log.
+
+## Examples
+
+The mail example uses all parts: pages, a search, counts, moves with an undo, and an editor that keeps its text after an error. Its server is in memory, and the menu "Server" turns it off.
+The chat example reads and sends messages, and the form in the controls example saves a `Draft`.
 
 ## Tests
 

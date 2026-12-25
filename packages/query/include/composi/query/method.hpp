@@ -4,6 +4,7 @@
 
 #include <chrono>
 #include <concepts>
+#include <optional>
 #include <stop_token>
 #include <type_traits>
 #include <utility>
@@ -17,9 +18,18 @@
 /// The input and the value must be plain data without a State. The input needs ==.
 /// A method without an input has the form `run(Api &api, std::stop_token stop)`.
 ///
+/// `run` of a Mutation can return void. Its `stop` never asks for a stop, so it needs a time limit.
+///
 /// A method can also have these static members:
 ///   static constexpr std::chrono::seconds stale_time{30};  // how long a value is fresh. The default is 5 seconds
 ///   static QueryKey key(int const &id);                    // for client.invalidate(). The default is QueryKey::of<GetProfile>()
+///
+/// A method that reads a list one page at a time, for a PagedQuery, needs `next`. `run` returns a std::vector, or a type with a vector `items`,
+/// and each item has an `id`:
+///   static std::optional<Input> next(Input const &input, Page const &page);  // the input of the next page, or nothing after the last one
+///
+/// For a Mutation, `invalidates` gives the keys of the queries that load again after a success:
+///   static std::vector<QueryKey> invalidates(Move const &input, Mail const &output);  // or only the input, or no parameter
 namespace composi {
 
 /// The input of a method that has none.
@@ -56,6 +66,28 @@ template <QueryMethod M>
 using InputOf = typename detail::Traits<M>::Input;
 template <QueryMethod M>
 using OutputOf = typename detail::Traits<M>::Output;
+
+namespace detail {
+
+template <class Page>
+auto const &items_of(Page const &page) {
+    if constexpr (requires { page.items; }) {
+        return page.items;
+    } else {
+        return page;
+    }
+}
+
+} // namespace detail
+
+/// A method with `next`.
+template <class M>
+concept PagedMethod = QueryMethod<M> && requires(InputOf<M> const &input, OutputOf<M> const &page) {
+    { M::next(input, page) } -> std::convertible_to<std::optional<InputOf<M>>>;
+    detail::items_of(page).begin()->id;
+};
+template <PagedMethod M>
+using ItemOf = std::remove_cvref_t<decltype(*detail::items_of(std::declval<OutputOf<M> const &>()).begin())>;
 
 namespace detail {
 

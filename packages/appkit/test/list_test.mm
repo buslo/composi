@@ -6,6 +6,9 @@
 
 #include "composi/ui/widgets.hpp"
 
+#include "composi/query/paged_query.hpp"
+
+#include "composi/composition/component.hpp"
 #include "composi/reactive/state.hpp"
 
 #include <gtest/gtest.h>
@@ -14,6 +17,8 @@
 #include <memory>
 #include <numeric>
 #include <optional>
+#include <stdexcept>
+#include <stop_token>
 #include <variant>
 #include <vector>
 
@@ -206,6 +211,70 @@ TEST(List, VoiceOverSelectsARow) {
     EXPECT_TRUE([rows[1] accessibilityPerformPress]);
     f.app.update();
     EXPECT_EQ(*selected, One{2});
+}
+
+namespace {
+
+struct Item {
+    int id = 0;
+    bool operator==(Item const &) const = default;
+};
+
+/// The input is the last id of the page before.
+struct ListItems {
+    static std::vector<Item> run(int &, int const &, std::stop_token) { return {}; }
+    static std::optional<int> next(int const &, std::vector<Item> const &page) { return page.back().id < 1000 ? std::optional(page.back().id) : std::nullopt; }
+};
+
+} // namespace
+
+TEST(LoadMoreRow, LoadsTheNextPageWhenTheUserComesNearIt) {
+    QueryClient const client;
+    int calls = 0;
+    bool works = true;
+    client.mock<ListItems>([&](int after) {
+        ++calls;
+        if (!works) {
+            throw std::runtime_error("No connection");
+        }
+        std::vector<Item> page;
+        for (int i = 1; i <= 100; ++i) {
+            page.push_back({after + i});
+        }
+        return page;
+    });
+    State<One> selected{std::nullopt};
+    std::size_t rows = 0;
+    std::optional<Failure> failure;
+    Fixture f([&] {
+        ProvideQueries(client, Component([&] {
+            PagedQuery<ListItems> const items{0};
+            failure = items.more_failure();
+            if (auto const all = items.value()) {
+                rows = all->size();
+                List(ids(static_cast<int>(rows)), selected, [](int) {}, {.padding = {0}, .footer = [=] { LoadMoreRow(items); }}) | plain;
+            }
+        }));
+    });
+    f.app.update();
+    EXPECT_EQ(rows, 100u);
+    EXPECT_EQ(calls, 1);
+
+    press(f, 30);
+    type(f, NSEndFunctionKey);
+    f.app.update();
+    f.app.update();
+    EXPECT_EQ(*selected, One{100}); // the last row, and not the footer
+    EXPECT_EQ(rows, 200u);
+    EXPECT_EQ(calls, 2); // one page, and not all
+
+    works = false;
+    type(f, NSEndFunctionKey);
+    f.app.update();
+    f.app.update();
+    EXPECT_EQ(calls, 3); // it does not try again by itself
+    EXPECT_EQ(rows, 200u);
+    EXPECT_TRUE(failure);
 }
 
 } // namespace composi::ui

@@ -7,7 +7,9 @@
 #include "composi/reactive/scope.hpp"
 #include "composi/reactive/state.hpp"
 
+#include <concepts>
 #include <cstddef>
+#include <exception>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -79,6 +81,9 @@ struct DraftMember : DraftRecord<T> {
 template <class T>
 class DraftCore;
 
+/// The text of an exception.
+std::string text_of(std::exception_ptr const &error);
+
 } // namespace detail
 
 /// A rule for one member, `{&Contact::name, not_empty("Enter a name")}`, or for the whole value, `{check_dates}`.
@@ -101,13 +106,42 @@ private:
     std::function<std::size_t(detail::DraftCore<T> &)> add_; // empty for the whole value
 };
 
+/// Ends a save that waits, for example for a server. The parameter is the error, or null after a success.
+using DraftDone = std::function<void(std::exception_ptr error)>;
+
+/// The `on_save` of a draft: a function that gets the new value. With a DraftDone as the second parameter, the draft waits for it.
+template <class T>
+class DraftSaver {
+public:
+    DraftSaver() = default;
+
+    template <class F>
+        requires(!std::same_as<std::remove_cvref_t<F>, DraftSaver> && (std::invocable<F &, T const &, DraftDone> || std::invocable<F &, T const &>))
+    DraftSaver(F function) {
+        if constexpr (std::invocable<F &, T const &, DraftDone>) {
+            waits_ = std::move(function);
+        } else {
+            now_ = std::move(function);
+        }
+    }
+
+    explicit operator bool() const { return now_ || waits_; }
+
+private:
+    friend class detail::DraftCore<T>;
+    std::function<void(T const &)> now_;
+    std::function<void(T const &, DraftDone)> waits_;
+};
+
 template <class T>
 struct DraftOptions {
     /// The first rule that fails gives the error of its member.
     std::vector<DraftRule<T>> rules = {};
 
     /// Gets the new value on a save, if each rule passes. Without it, the new value goes to the State of the Draft.
-    std::function<void(T const &)> on_save = {};
+    /// It can wait for a server: a Mutation with the value as its input, or `[=](Contact const &next, DraftDone done) { ... }`.
+    /// After a success, the State of the Draft then gets the new value, except if something else wrote it during the save.
+    DraftSaver<T> on_save = {};
 };
 
 namespace detail {
@@ -121,7 +155,7 @@ template <class T>
 struct PlainOptions<State<T>> {};
 
 template <class T>
-class DraftCore {
+class DraftCore : public std::enable_shared_from_this<DraftCore<T>> {
 public:
     DraftCore(T value, std::optional<State<T>> source, DraftOptions<T> options) : original_(std::move(value)), source_(std::move(source)), on_save_(std::move(options.on_save)) {
         for (DraftRule<T> &rule : options.rules) {
@@ -191,10 +225,16 @@ public:
         std::string const from_app = one.app_error();
         return !from_app.empty() ? from_app : *one.visited ? failure(one.place) : "";
     }
-    std::string error() const { return *tried ? failure(std::nullopt) : ""; }
+    std::string error() const {
+        std::string const from_save = *save_error_;
+        return !from_save.empty() ? from_save : *tried ? failure(std::nullopt) : "";
+    }
 
     bool save() {
         ::composi::detail::CurrentScope const none(nullptr);
+        if (saving.peek()) {
+            return false;
+        }
         T const next = value();
         for (Rule const &rule : rules_) {
             if (rule.check(next).empty()) {
@@ -209,10 +249,21 @@ public:
             }
             return false;
         }
+        if (on_save_.waits_) {
+            saving = true;
+            save_error_ = "";
+            std::optional<T> const before = source_ ? std::optional(source_->peek()) : std::nullopt;
+            on_save_.waits_(next, [self = this->shared_from_this(), next, before, run = ++run_](std::exception_ptr const &error) {
+                if (self->saving.peek() && self->run_ == run) {
+                    self->end_save(next, before, error);
+                }
+            });
+            return true;
+        }
         original_ = next;
         clean();
-        if (on_save_) {
-            on_save_(next); // it can call set_error()
+        if (on_save_.now_) {
+            on_save_.now_(next); // it can call set_error()
         } else {
             *source_ = next;
         }
@@ -221,6 +272,9 @@ public:
 
     void reset() {
         ::composi::detail::CurrentScope const none(nullptr);
+        if (saving.peek()) {
+            return; // the server can have the new value already
+        }
         T const original = original_.peek();
         for (auto const &one : records_) {
             one->read_from(original);
@@ -230,6 +284,7 @@ public:
 
     State<std::optional<std::size_t>> focus{std::nullopt}; // the place of the member with the focus
     State<bool> tried{false};                              // to save, since the last clean value
+    State<bool> saving{false};                             // the draft waits for `on_save`
 
 private:
     struct Rule {
@@ -246,6 +301,20 @@ private:
         }
     }
 
+    void end_save(T const &next, std::optional<T> const &before, std::exception_ptr const &error) {
+        ::composi::detail::CurrentScope const none(nullptr);
+        saving = false;
+        if (error) {
+            save_error_ = text_of(error);
+            return;
+        }
+        original_ = next; // a member that the user changed during the save is still changed
+        clean();
+        if (source_ && source_->peek() == *before) {
+            *source_ = next;
+        }
+    }
+
     void show_errors(bool on) {
         tried = on;
         for (auto const &one : records_) {
@@ -254,6 +323,7 @@ private:
     }
     void clean() {
         show_errors(false);
+        save_error_ = "";
         for (auto const &one : records_) {
             one->set_error("");
         }
@@ -276,7 +346,9 @@ private:
 
     State<T> original_;
     std::optional<State<T>> source_;
-    std::function<void(T const &)> on_save_;
+    DraftSaver<T> on_save_;
+    State<std::string> save_error_{std::string{}};
+    std::size_t run_ = 0; // the number of the last save
     std::vector<Rule> rules_;
     std::vector<std::unique_ptr<DraftRecord<T>>> records_;
     State<std::size_t> count_{0};
@@ -307,12 +379,13 @@ class Draft {
 public:
     /// An action for a Button, a MenuItem, a ToolbarItem, or an `on_submit`.
     /// If a rule fails, it shows the errors, gives the focus to the first DraftField with an error, and returns false.
-    /// Else the new value goes to `on_save`, and the draft has no changes.
+    /// Else the new value goes to `on_save`, and the draft has no changes. If `on_save` waits, the changes stay until the success.
+    /// It does nothing and returns false during a save.
     struct Save {
         std::shared_ptr<Core> core;
         bool operator()() const { return core->save(); }
     };
-    /// An action that brings the original value back, and removes the errors.
+    /// An action that brings the original value back, and removes the errors. It does nothing during a save.
     struct Reset {
         std::shared_ptr<Core> core;
         void operator()() const { core->reset(); }
@@ -341,7 +414,10 @@ public:
     template <class F>
     std::string error(F T::*member) const { return save.core->error(save.core->record(member)); }
 
-    /// The error of the rules for the whole value, after the user tried to save.
+    /// True while the draft waits for `on_save`: `Button("Save", draft.save) | Disabled{draft.is_saving()}`.
+    bool is_saving() const { return *save.core->saving; }
+
+    /// The error of the last save that waited, or else of the rules for the whole value, after the user tried to save.
     std::string error() const { return save.core->error(); }
 
     /// Shows an error that the app found itself, for example "This name is taken". It goes away when the user changes the field.

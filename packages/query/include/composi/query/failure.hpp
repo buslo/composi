@@ -37,6 +37,9 @@ public:
 
     std::exception_ptr const &error() const { return error_; }
 
+    /// True for the same exception object.
+    bool operator==(Failure const &) const = default;
+
 private:
     std::exception_ptr error_;
 };

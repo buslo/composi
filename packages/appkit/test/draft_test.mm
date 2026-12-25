@@ -3,12 +3,18 @@
 
 #include "composi/ui/widgets.hpp"
 
+#include "composi/query/mutation.hpp"
+
+#include "composi/composition/component.hpp"
 #include "composi/reactive/drain.hpp"
+#include "composi/reactive/remember.hpp"
 #include "composi/reactive/state.hpp"
 
 #include <gtest/gtest.h>
 
+#include <optional>
 #include <stdexcept>
+#include <stop_token>
 #include <string>
 #include <utility>
 
@@ -30,6 +36,10 @@ DraftOptions<Contact> const kRules{.rules = {
                                        {&Contact::mail, contains("@", "This is not a mail address")},
                                        {[](Contact const &all) { return all.name == all.mail ? std::string("Both are the same") : ""; }},
                                    }};
+
+struct SaveContact {
+    static Contact run(int &, Contact const &next, std::stop_token) { return next; }
+};
 
 } // namespace
 
@@ -101,6 +111,66 @@ TEST(Draft, FollowsItsState) {
     EXPECT_FALSE(draft.is_changed(&Contact::name));
     EXPECT_EQ(*draft.field(&Contact::age), 5); // the user changed it
     EXPECT_TRUE(draft.is_changed());
+}
+
+TEST(Draft, WaitsForOnSave) {
+    State contact{kAda};
+    DraftDone done;
+    Draft const draft{contact, {.on_save = [&](Contact const &, DraftDone end) { done = std::move(end); }}};
+    draft.field(&Contact::name) = "Bo";
+    EXPECT_TRUE(draft.save());
+    EXPECT_TRUE(draft.is_saving());
+    EXPECT_FALSE(draft.save()); // no second request
+    draft.reset();
+    EXPECT_TRUE(draft.is_changed());
+    done(std::make_exception_ptr(std::runtime_error("No connection")));
+    EXPECT_FALSE(draft.is_saving());
+    EXPECT_EQ(draft.error(), "No connection");
+    EXPECT_EQ(*draft.field(&Contact::name), "Bo");
+    EXPECT_EQ((*contact).name, "Ada");
+
+    EXPECT_TRUE(draft.save());
+    EXPECT_EQ(draft.error(), "");
+    draft.field(&Contact::age) = 5; // during the save
+    done(nullptr);
+    drain();
+    EXPECT_EQ((*contact).name, "Bo");
+    EXPECT_FALSE(draft.is_changed(&Contact::name));
+    EXPECT_TRUE(draft.is_changed(&Contact::age));
+    EXPECT_EQ(*draft.field(&Contact::age), 5);
+
+    EXPECT_TRUE(draft.save());
+    contact = Contact{"From the server", "bo@x", 5}; // for example in an on_success
+    done(nullptr);
+    drain();
+    EXPECT_EQ((*contact).name, "From the server");
+    EXPECT_EQ(*draft.field(&Contact::name), "From the server");
+    EXPECT_FALSE(draft.is_changed());
+}
+
+TEST(Draft, SavesWithAMutation) {
+    QueryClient const client;
+    bool works = false;
+    client.mock<SaveContact>([&](Contact const &next) { return works ? next : throw std::runtime_error("No connection"); });
+    State contact{kAda};
+    std::optional<Draft<Contact>> draft;
+    Fixture f([&] {
+        ProvideQueries(client, Component([&] {
+            Mutation<SaveContact> const save;
+            draft.emplace(remember([=] { return Draft{contact, {.on_save = save}}; }));
+        }));
+    });
+    draft->field(&Contact::name) = "Bo";
+    EXPECT_TRUE(draft->save());
+    EXPECT_TRUE(draft->is_saving());
+    f.app.update();
+    EXPECT_EQ(draft->error(), "No connection");
+    works = true;
+    EXPECT_TRUE(draft->save());
+    f.app.update();
+    EXPECT_FALSE(draft->is_saving());
+    EXPECT_FALSE(draft->is_changed());
+    EXPECT_EQ((*contact).name, "Bo");
 }
 
 TEST(DraftField, ShowsTheErrorAndGetsTheFocus) {

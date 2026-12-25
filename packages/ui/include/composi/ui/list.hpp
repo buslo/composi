@@ -3,6 +3,7 @@
 #include "composi/ui/control_style.hpp"
 
 #include "composi/composition/chain.hpp"
+#include "composi/composition/node_builder.hpp"
 #include "composi/layout/modifiers.hpp"
 #include "composi/reactive/state.hpp"
 
@@ -63,6 +64,9 @@ struct ListOptions {
 
     /// Runs on a double click, and on Enter for the row that the user selected last.
     std::function<void(Id const &)> on_open = {};
+
+    /// Comes after the last row, and scrolls with the rows. It exists only near the visible part, and the user cannot select it: `[=] { LoadMoreRow(mails); }`.
+    NodeBuilder footer = {};
 };
 
 namespace detail {
@@ -76,6 +80,7 @@ struct ListData {
     std::function<void(std::size_t)> open; // or empty
     std::function<Chain(std::size_t, Chain)> around; // or empty
     std::function<Chain(std::size_t, ListStyleConfiguration)> draw; // or empty for the ListStyle
+    NodeBuilder footer; // or empty
     bool is_multiple = false;
     double spacing = 0;
     layout::Padding padding{0};
@@ -118,6 +123,7 @@ detail::ListData detail::list_data(std::shared_ptr<std::vector<Id> const> all, L
                 chosen.push_back((*all)[i]);
             }
             write(std::move(chosen)); },
+        .footer = options.footer,
         .is_multiple = selection.is_multiple,
         .spacing = options.spacing,
         .padding = options.padding,
