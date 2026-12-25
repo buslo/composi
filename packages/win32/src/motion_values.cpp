@@ -5,10 +5,18 @@
 namespace composi::ui {
 namespace {
 
-auto make_animation(float) { return Graphics::get().compositor().CreateScalarKeyFrameAnimation(); }
-auto make_animation(float2) { return Graphics::get().compositor().CreateVector2KeyFrameAnimation(); }
-auto make_animation(float3) { return Graphics::get().compositor().CreateVector3KeyFrameAnimation(); }
-auto make_animation(WinColor) { return Graphics::get().compositor().CreateColorKeyFrameAnimation(); }
+auto make_animation(float) {
+    return Graphics::get().compositor().CreateScalarKeyFrameAnimation();
+}
+auto make_animation(float2) {
+    return Graphics::get().compositor().CreateVector2KeyFrameAnimation();
+}
+auto make_animation(float3) {
+    return Graphics::get().compositor().CreateVector3KeyFrameAnimation();
+}
+auto make_animation(WinColor) {
+    return Graphics::get().compositor().CreateColorKeyFrameAnimation();
+}
 
 } // namespace
 
@@ -25,7 +33,8 @@ wuc::CompositionEasingFunction easing(Curve curve) {
     return compositor.CreateLinearEasingFunction();
 }
 
-void set_timing(wuc::KeyFrameAnimation const &animation, AnimationOptions const &options) {
+void set_timing(wuc::KeyFrameAnimation const &animation,
+                AnimationOptions const &options) {
     using Span = winrt::Windows::Foundation::TimeSpan;
     animation.Duration(std::chrono::duration_cast<Span>(std::chrono::duration<double>(options.duration)));
     if (options.delay > 0) {
@@ -35,12 +44,19 @@ void set_timing(wuc::KeyFrameAnimation const &animation, AnimationOptions const 
 }
 
 template <class T>
-void Moving<T>::start(wuc::CompositionObject const &object, wchar_t const *name, T const &value, AnimationOptions const &options, std::optional<T> const &from) {
+void Moving<T>::start(wuc::CompositionObject const &object,
+                      wchar_t const *name,
+                      T const &value,
+                      AnimationOptions const &options,
+                      std::optional<T> const &from) {
     auto const animation = make_animation(value);
     if (from) {
         animation.InsertKeyFrame(0, *from);
     }
-    animation.InsertKeyFrame(1, value, easing(options.curve));
+    animation.InsertKeyFrame(
+       1,
+       value,
+       easing(options.curve));
     set_timing(animation, options);
     object.StartAnimation(name, animation);
 }

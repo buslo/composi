@@ -51,26 +51,50 @@ TEST(EffectCleanup, CleanupPairsEachSetupBeforeRerunAndAtTeardown) {
     std::vector<std::string> log;
     auto dep = n;
 
-    reconcile({cleanup_effect_over_leaf([&]() -> std::function<void()> {
-                  (void) *dep; // subscribe n
-                  log.push_back("body");
-                  return [&] { log.push_back("cleanup"); };
-              })},
-              root, ap);
+    reconcile(
+       {cleanup_effect_over_leaf([&]() -> std::function<void()> {
+           (void) *dep; // subscribe n
+           log.push_back("body");
+           return [&] {
+               log.push_back("cleanup");
+           };
+       })},
+       root,
+       ap);
     // Mount: body ran once, cleanup stashed (NOT run yet).
     EXPECT_EQ(log, (std::vector<std::string>{"body"}));
 
     n = 1;
     drain(); // dep change: cleanup(prev) THEN body(next)
-    EXPECT_EQ(log, (std::vector<std::string>{"body", "cleanup", "body"}));
+    EXPECT_EQ(log, (std::vector<std::string>{
+                       "body",
+                       "cleanup",
+                       "body",
+                   }));
 
     n = 2;
     drain(); // again
-    EXPECT_EQ(log, (std::vector<std::string>{"body", "cleanup", "body", "cleanup", "body"}));
+    EXPECT_EQ(log, (std::vector<std::string>{
+                       "body",
+                       "cleanup",
+                       "body",
+                       "cleanup",
+                       "body",
+                   }));
 
-    reconcile({}, root, ap); // unmount: the stashed cleanup runs once
+    reconcile(
+       {},
+       root,
+       ap); // unmount: the stashed cleanup runs once
     EXPECT_EQ(log,
-              (std::vector<std::string>{"body", "cleanup", "body", "cleanup", "body", "cleanup"}));
+              (std::vector<std::string>{
+                  "body",
+                  "cleanup",
+                  "body",
+                  "cleanup",
+                  "body",
+                  "cleanup",
+              }));
 }
 
 // A body that returns NO cleanup (today's form) is unchanged: it runs on mount + each dep change,
@@ -89,14 +113,20 @@ TEST(EffectCleanup, NoCleanupOverloadUnchanged) {
                                                  .body);
     e->inner = std::make_shared<Leaf>();
 
-    reconcile({e}, root, ap);
+    reconcile(
+       {e},
+       root,
+       ap);
     EXPECT_EQ(runs, 1);
 
     n = 1;
     drain();
     EXPECT_EQ(runs, 2);
 
-    reconcile({}, root, ap); // teardown: no cleanup, no crash
+    reconcile(
+       {},
+       root,
+       ap); // teardown: no cleanup, no crash
     n = 2;
     drain();
     EXPECT_EQ(runs, 2); // gone — no dangling re-run

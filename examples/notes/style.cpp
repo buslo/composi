@@ -27,7 +27,9 @@ Theme const kDark{
     {folders::trips, rgb(0x5fcdbf)},
 };
 
-Chain page_edge() { return Fill(Rectangle{}, background::line) | Frame{.height = 1}; }
+Chain page_edge() {
+    return Fill(Rectangle{}, background::line) | Frame{.height = 1};
+}
 
 NavigationStyle const notebook_style{[](NavigationStyleConfiguration const &configuration) {
     State hovered{false};
@@ -39,7 +41,10 @@ NavigationStyle const notebook_style{[](NavigationStyleConfiguration const &conf
             Box([=] {
                 if (configuration.can_go_back) {
                     configuration.title()
-                       | Font{.size = 14, .weight = Weight::Semibold}
+                       | Font{
+                           .size = 14,
+                           .weight = Weight::Semibold,
+                       }
                        | MaxLines{1}
                        | Padding{110, 0}; // the space of the buttons
                 }
@@ -62,14 +67,20 @@ NavigationStyle const notebook_style{[](NavigationStyleConfiguration const &conf
                         });
                     } else {
                         configuration.title()
-                           | Font{.size = 24, .weight = Weight::Bold}
+                           | Font{
+                               .size = 24,
+                               .weight = Weight::Bold,
+                           }
                            | MaxLines{1}
                            | Padding{8, 0};
                     }
                     Spacer();
                     configuration.actions();
                 }) | Padding{12, 0};
-            }) | Frame{.width = kInfinity, .height = 56};
+            }) | Frame{
+                .width = kInfinity,
+                .height = 56,
+            };
         }
         if (configuration.has_search) {
             configuration.search() | Padding{20, 0, 20, 12};
@@ -84,16 +95,24 @@ ListStyle const sidebar_rows{[](ListStyleConfiguration const &configuration) {
        | Padding{10, 8}
        | Background{[=] {
              if (configuration.is_selected || configuration.is_hovered) {
-                 Fill(RoundedRectangle{9}, configuration.is_selected ? background::selected : background::hovered);
+                 Fill(
+                    RoundedRectangle{9},
+                    configuration.is_selected ? background::selected : background::hovered);
              }
          }};
 }};
 
 ListStyle const card_rows{[](ListStyleConfiguration const &configuration) {
-    ColorKey const &line = configuration.is_selected ? foreground::ink : configuration.is_hovered ? foreground::muted : background::line;
+    ColorKey const &line = configuration.is_selected ? foreground::ink : configuration.is_hovered ? foreground::muted
+                                                                                                  : background::line;
     configuration.row()
        | Padding{16, 13}
-       | Background{[&line] { Fill(RoundedRectangle{12}, background::card, Border{line}); }};
+       | Background{[&line] {
+             Fill(
+                RoundedRectangle{12},
+                background::card,
+                Border{line});
+         }};
 }};
 
 ToolbarStyle const notebook_toolbar{[](ToolbarStyleConfiguration const &configuration) {
@@ -106,17 +125,27 @@ ToolbarStyle const notebook_toolbar{[](ToolbarStyleConfiguration const &configur
                  Fill(RoundedRectangle{8}, background::hovered);
              }
          }}
-       | Opacity{!configuration.is_enabled ? 0.4 : configuration.is_pressed ? 0.6 : 1};
+       | Opacity{!configuration.is_enabled ? 0.4 : configuration.is_pressed ? 0.6
+                                                                            : 1};
 }};
 
 SearchFieldStyle const notebook_search{[](SearchFieldStyleConfiguration const &configuration) {
     Row({.spacing = 8}, [=] {
         configuration.input();
         if (configuration.has_text) {
-            configuration.clear_button([] { Text("Clear") | Font{.size = 12} | Foreground{foreground::muted}; });
+            configuration.clear_button([] {
+                Text("Clear")
+                   | Font{.size = 12}
+                   | Foreground{foreground::muted};
+            });
         }
     }) | Padding{14, 7}
-       | Background{[=] { Fill(Capsule{}, background::card, Border{configuration.is_focused ? foreground::muted : background::line}); }};
+       | Background{[=] {
+             Fill(
+                Capsule{},
+                background::card,
+                Border{configuration.is_focused ? foreground::muted : background::line});
+         }};
 }};
 
 ButtonStyle const ink_button{[](ButtonStyleConfiguration const &configuration) {
@@ -124,8 +153,11 @@ ButtonStyle const ink_button{[](ButtonStyleConfiguration const &configuration) {
        | Font{.weight = Weight::Semibold}
        | Foreground{foreground::on_ink}
        | Padding{14, 6}
-       | Background{[] { Fill(Capsule{}, foreground::ink); }}
-       | Opacity{!configuration.is_enabled ? 0.35 : configuration.is_pressed ? 0.7 : 1};
+       | Background{[] {
+             Fill(Capsule{}, foreground::ink);
+         }}
+       | Opacity{!configuration.is_enabled ? 0.35 : configuration.is_pressed ? 0.7
+                                                                             : 1};
 }};
 
 } // namespace notes

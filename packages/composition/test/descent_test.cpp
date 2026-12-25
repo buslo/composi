@@ -23,8 +23,12 @@ using composi::test_support::Window;
 // A component's body runs as its own scope: the window it emits is materialised via descent.
 TEST(Descent, ComponentBodyEmitsWindow) {
     RecordingApplier ap;
-    auto screen = Component([] { Window("main", {}); });
-    NodeBuilder body([&] { screen(); });
+    auto screen = Component([] {
+        Window("main", {});
+    });
+    NodeBuilder body([&] {
+        screen();
+    });
     Composition comp(body, ap);
 
     comp.mount();
@@ -35,8 +39,12 @@ TEST(Descent, ComponentBodyEmitsWindow) {
 TEST(Descent, ComponentStateReactsViaOwnScope) {
     RecordingApplier ap;
     State<int> width{800};
-    auto screen = Component([&] { Window("main", {}) | Width{*width}; });
-    NodeBuilder body([&] { screen(); });
+    auto screen = Component([&] {
+        Window("main", {}) | Width{*width};
+    });
+    NodeBuilder body([&] {
+        screen();
+    });
     Composition comp(body, ap);
 
     comp.mount();
@@ -87,7 +95,9 @@ TEST(Descent, SiblingComponentsAreIndependent) {
 TEST(Descent, RemovingComponentDestroysNestedWindow) {
     RecordingApplier ap;
     State<bool> show{true};
-    auto inner = Component([] { Window("inner", {}); });
+    auto inner = Component([] {
+        Window("inner", {});
+    });
     NodeBuilder body([&] {
         if (*show) {
             inner();

@@ -25,7 +25,8 @@ struct Item {
 using Route = std::variant<Home, Item>;
 
 /// Chooses an item of the Edit menu, as AppKit does. Returns its title, or an empty text if it is gray.
-std::string choose(Fixture &f, SEL action) {
+std::string choose(Fixture &f,
+                   SEL action) {
     NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:@"?" action:action keyEquivalent:@""];
     if (![f.window() validateMenuItem:item]) {
         return "";
@@ -41,14 +42,25 @@ TEST(UndoHistory, GoesBackAndForward) {
     State number{1};
     NavigationPath<Route> const path{Home{}};
     UndoHistory const history;
-    history.run("Nothing", {number, path}, [] {});
+    history.run(
+       "Nothing",
+       {number, path},
+       [] {});
     EXPECT_FALSE(history.can_undo());
 
-    history.run("Open", {number, path}, [&] {
-        number = 2;
-        path.push(Item{2});
-    });
-    history.run("Count", {number}, [&] { number = 3; });
+    history.run(
+       "Open",
+       {number, path},
+       [&] {
+           number = 2;
+           path.push(Item{2});
+       });
+    history.run(
+       "Count",
+       {number},
+       [&] {
+           number = 3;
+       });
     EXPECT_EQ(history.undo_name(), "Count");
     history.undo();
     EXPECT_EQ(*number, 2);
@@ -61,7 +73,12 @@ TEST(UndoHistory, GoesBackAndForward) {
     EXPECT_EQ(*number, 2);
     EXPECT_EQ(path.current(), Route{Item{2}});
 
-    history.run("Other", {number}, [&] { number = 9; }); // removes the step that was next
+    history.run(
+       "Other",
+       {number},
+       [&] {
+           number = 9;
+       }); // removes the step that was next
     EXPECT_FALSE(history.can_redo());
     history.clear();
     EXPECT_FALSE(history.can_undo());
@@ -70,7 +87,18 @@ TEST(UndoHistory, GoesBackAndForward) {
 TEST(UndoHistory, AFunctionKeepsTheOtherChanges) {
     State<std::vector<int>> all{std::vector{1, 2}};
     UndoHistory const history;
-    history.run("Add", [=] { auto next = all.peek(); next.push_back(3); all = next; }, [=] { auto next = all.peek(); std::erase(next, 3); all = next; });
+    history.run(
+       "Add",
+       [=] {
+           auto next = all.peek();
+           next.push_back(3);
+           all = next;
+       },
+       [=] {
+           auto next = all.peek();
+           std::erase(next, 3);
+           all = next;
+       });
     all = std::vector{1, 2, 3, 4}; // not in the history
     history.undo();
     EXPECT_EQ(*all, (std::vector{1, 2, 4}));
@@ -82,7 +110,12 @@ TEST(UndoHistory, KeepsOneHundredSteps) {
     State number{0};
     UndoHistory const history;
     for (int i = 1; i <= 105; ++i) {
-        history.run("Count", {number}, [&] { number = i; });
+        history.run(
+           "Count",
+           {number},
+           [&] {
+               number = i;
+           });
     }
     while (history.can_undo()) {
         history.undo();
@@ -100,11 +133,18 @@ TEST(Undoable, TheEditMenuHasTheNameOfTheStep) {
             Text(std::to_string(*number));
             TextField(text);
         }) | Undoable{history}
-           | Sheet{open, [] { Text("Front"); }};
+           | Sheet{open, [] {
+                       Text("Front");
+                   }};
     });
     [f.window() makeFirstResponder:nil];
     EXPECT_EQ(choose(f, @selector(undo:)), "");
-    history.run("Count", {number}, [&] { number = 2; });
+    history.run(
+       "Count",
+       {number},
+       [&] {
+           number = 2;
+       });
     f.app.update();
     EXPECT_EQ(choose(f, @selector(undo:)), "Undo Count");
     EXPECT_EQ(*number, 1);

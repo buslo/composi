@@ -26,7 +26,9 @@ ListStyle const folder_rows{[](ListStyleConfiguration const &configuration) {
        | Padding{10, 8}
        | Background{[=] {
              if (configuration.is_selected || configuration.is_hovered) {
-                 Fill(RoundedRectangle{9}, configuration.is_selected ? background::selected : background::hovered);
+                 Fill(
+                    RoundedRectangle{9},
+                    configuration.is_selected ? background::selected : background::hovered);
              }
          }};
 }};
@@ -35,8 +37,10 @@ ListStyle const mail_rows{[](ListStyleConfiguration const &configuration) {
     configuration.row()
        | Padding{12, 10}
        | Background{[=] {
-             Fill(RoundedRectangle{12}, configuration.is_selected ? background::selected : configuration.is_hovered ? background::hovered
-                                                                                                                     : background::paper);
+             Fill(
+                RoundedRectangle{12},
+                configuration.is_selected ? background::selected : configuration.is_hovered ? background::hovered
+                                                                                            : background::paper);
          }};
 }};
 
@@ -47,10 +51,13 @@ ToolbarStyle const mail_toolbar{[](ToolbarStyleConfiguration const &configuratio
        | Frame{32, 30}
        | Background{[=] {
              if (configuration.is_active || configuration.is_hovered) {
-                 Fill(RoundedRectangle{8}, configuration.is_active ? background::selected : background::hovered);
+                 Fill(
+                    RoundedRectangle{8},
+                    configuration.is_active ? background::selected : background::hovered);
              }
          }}
-       | Opacity{!configuration.is_enabled ? 0.4 : configuration.is_pressed ? 0.6 : 1};
+       | Opacity{!configuration.is_enabled ? 0.4 : configuration.is_pressed ? 0.6
+                                                                            : 1};
 }};
 
 SearchFieldStyle const mail_search{[](SearchFieldStyleConfiguration const &configuration) {
@@ -60,10 +67,19 @@ SearchFieldStyle const mail_search{[](SearchFieldStyleConfiguration const &confi
            | Foreground{foreground::muted};
         configuration.input();
         if (configuration.has_text) {
-            configuration.clear_button([] { Text("Clear") | Font{.size = 11} | Foreground{foreground::muted}; });
+            configuration.clear_button([] {
+                Text("Clear")
+                   | Font{.size = 11}
+                   | Foreground{foreground::muted};
+            });
         }
     }) | Padding{10, 7}
-       | Background{[=] { Fill(RoundedRectangle{9}, background::field, Border{configuration.is_focused ? foreground::accent : background::field}); }};
+       | Background{[=] {
+             Fill(
+                RoundedRectangle{9},
+                background::field,
+                Border{configuration.is_focused ? foreground::accent : background::field});
+         }};
 }};
 
 } // namespace mail

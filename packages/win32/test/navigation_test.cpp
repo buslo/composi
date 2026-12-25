@@ -27,10 +27,16 @@ TEST(NavigationStack, AltLeftGoesBackAndTheInputGetsItsFocusBack) {
     State other{""};
     State focused{true};
     Fixture f([=] {
-        NavigationStack(path, {
-                                  [=](Home) { TextField(text) | Focused{focused}; },
-                                  [=](Item const &) { TextField(other); },
-                              });
+        NavigationStack(
+           path,
+           {
+               [=](Home) {
+                   TextField(text) | Focused{focused};
+               },
+               [=](Item const &) {
+                   TextField(other);
+               },
+           });
     });
     Visual *input = f.window().focused();
     ASSERT_NE(input, nullptr);
@@ -41,7 +47,12 @@ TEST(NavigationStack, AltLeftGoesBackAndTheInputGetsItsFocusBack) {
     EXPECT_FALSE(focused.peek());
     f.key({.key = kTabKey}); // the back button
     f.key({.key = kTabKey}); // the input, which must not take the key
-    EXPECT_TRUE(f.key({.key = kLeftKey, .option = true}, VK_LEFT));
+    EXPECT_TRUE(f.key(
+       {
+           .key = kLeftKey,
+           .option = true,
+       },
+       VK_LEFT));
     EXPECT_EQ(path.current(), Route{Home{}});
     EXPECT_EQ(f.window().focused(), input);
     EXPECT_TRUE(focused.peek());

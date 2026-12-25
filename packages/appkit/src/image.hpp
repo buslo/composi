@@ -18,11 +18,19 @@ public:
     ~ImageElement() override;
 
     /// `file` can also be the source of an SVG. `color` replaces `currentColor` in an SVG.
-    void set(std::string const &file, Fit fit, std::optional<Color> color);
+    void set(std::string const &file,
+             Fit fit,
+             std::optional<Color> color);
 
-    CALayer *layer() const override { return layer_; }
-    NSAccessibilityRole native_role() const override { return NSAccessibilityImageRole; }
-    bool can_resize() const override { return true; }
+    CALayer *layer() const override {
+        return layer_;
+    }
+    NSAccessibilityRole native_role() const override {
+        return NSAccessibilityImageRole;
+    }
+    bool can_resize() const override {
+        return true;
+    }
     void placed() override;
     void appearance_changed() override;
 

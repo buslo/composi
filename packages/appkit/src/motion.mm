@@ -16,12 +16,18 @@ NSString *const kAnimation = @"motion";
 /// The layer that a motion moves.
 class MotionElement : public layout::WrapperElement, public Visual {
 public:
-    ~MotionElement() override { detach(layer_); }
-    CALayer *layer() const override { return layer_; }
+    ~MotionElement() override {
+        detach(layer_);
+    }
+    CALayer *layer() const override {
+        return layer_;
+    }
 
 protected:
     // Core Animation removes the animation of a layer that leaves the window.
-    bool is_moving() const { return [layer_ animationForKey:kAnimation] != nil; }
+    bool is_moving() const {
+        return [layer_ animationForKey:kAnimation] != nil;
+    }
     void start(CAAnimation *animation) const {
         animation.repeatCount = HUGE_VALF;
         animation.removedOnCompletion = NO;
@@ -57,7 +63,9 @@ private:
 
 struct SlideNode : layout::WrapperNode {
     using WrapperNode::WrapperNode;
-    std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<SlideElement>(); }
+    std::unique_ptr<layout::Element> make_element() const override {
+        return std::make_unique<SlideElement>();
+    }
 };
 
 class TurnElement : public MotionElement {
@@ -82,14 +90,27 @@ public:
 
 struct TurnNode : layout::WrapperNode {
     int steps;
-    TurnNode(NodePtr content, int s) : WrapperNode(std::move(content)), steps(s) {}
-    std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<TurnElement>(); }
-    void update(layout::Element &element) const override { static_cast<TurnElement &>(element).steps = steps; }
+    TurnNode(NodePtr content,
+             int s)
+        : WrapperNode(std::move(content)),
+          steps(s) {}
+    std::unique_ptr<layout::Element> make_element() const override {
+        return std::make_unique<TurnElement>();
+    }
+    void update(layout::Element &element) const override {
+        static_cast<TurnElement &>(element).steps = steps;
+    }
 };
 
 } // namespace
 
-Chain operator|(Chain chain, Slide) { return Chain{std::make_shared<SlideNode>(std::move(chain).release())}; }
-Chain operator|(Chain chain, Turn turn) { return Chain{std::make_shared<TurnNode>(std::move(chain).release(), turn.steps)}; }
+Chain operator|(Chain chain,
+                Slide) {
+    return Chain{std::make_shared<SlideNode>(std::move(chain).release())};
+}
+Chain operator|(Chain chain,
+                Turn turn) {
+    return Chain{std::make_shared<TurnNode>(std::move(chain).release(), turn.steps)};
+}
 
 } // namespace composi::ui

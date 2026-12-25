@@ -37,11 +37,14 @@ struct QuerySlot : SlotValue {
     std::shared_ptr<Entry> entry;
     std::shared_ptr<typename Entry::Shown const> previous; // the last value of another input
 
-    void set(std::shared_ptr<QueryCore> const &next, typename Entry::Input const &input, bool keep_previous) {
+    void set(std::shared_ptr<QueryCore> const &next,
+             typename Entry::Input const &input,
+             bool keep_previous) {
         if (core == next && entry->input == input) {
             return;
         }
-        previous = !keep_previous || core != next ? nullptr : entry->shown() ? entry->shown() : previous;
+        previous = !keep_previous || core != next ? nullptr : entry->shown() ? entry->shown()
+                                                                             : previous;
         stop();
         core = next;
         entry = next->template entry<Entry>(input);
@@ -113,7 +116,9 @@ public:
     }
 
     /// True during each load, also while an old value shows.
-    bool is_loading() const { return *entry()->loading; }
+    bool is_loading() const {
+        return *entry()->loading;
+    }
 
     /// An action that loads the value again, also if it is fresh. The old value stays until the new one arrives.
     struct Reload {
@@ -128,14 +133,27 @@ public:
     Reload reload;
 
 protected:
-    Reader(char const *name, Input const &input, QueryOptions const &options, std::source_location const &site) {
-        auto &slot = slot_at<QuerySlot<Entry>>(require_scope(name), site, [] { return std::make_unique<QuerySlot<Entry>>(); });
-        slot.set(current_query_client().core_, input, options.keep_previous);
+    Reader(char const *name,
+           Input const &input,
+           QueryOptions const &options,
+           std::source_location const &site) {
+        auto &slot = slot_at<QuerySlot<Entry>>(
+           require_scope(name),
+           site,
+           [] {
+               return std::make_unique<QuerySlot<Entry>>();
+           });
+        slot.set(
+           current_query_client().core_,
+           input,
+           options.keep_previous);
         reload = {slot.core, slot.entry};
         previous_ = slot.previous;
     }
 
-    std::shared_ptr<Entry> const &entry() const { return reload.entry; }
+    std::shared_ptr<Entry> const &entry() const {
+        return reload.entry;
+    }
 
 private:
     std::shared_ptr<Value const> previous_;
@@ -162,13 +180,28 @@ public:
     using Input = InputOf<M>;
     using Output = OutputOf<M>;
 
-    explicit Query(Input input, std::source_location site = std::source_location::current()) : Query(std::move(input), QueryOptions{}, site) {}
-    Query(Input input, QueryOptions options, std::source_location site = std::source_location::current()) : Base("Query", input, options, site) {}
+    explicit Query(Input input,
+                   std::source_location site = std::source_location::current())
+        : Query(
+             std::move(input),
+             QueryOptions{},
+             site) {}
+    Query(Input input,
+          QueryOptions options,
+          std::source_location site = std::source_location::current())
+        : Base(
+             "Query",
+             input,
+             options,
+             site) {}
 
     /// For a method without an input.
     explicit Query(std::source_location site = std::source_location::current())
         requires std::same_as<Input, NoInput>
-        : Query(NoInput{}, QueryOptions{}, site) {}
+        : Query(
+             NoInput{},
+             QueryOptions{},
+             site) {}
 };
 
 } // namespace composi

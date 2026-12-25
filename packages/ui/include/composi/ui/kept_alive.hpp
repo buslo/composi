@@ -20,6 +20,7 @@ struct KeptAlive {
     std::optional<AsymmetricTransition> transition = {};
 };
 
-Chain operator|(Chain chain, KeptAlive kept);
+Chain operator|(Chain chain,
+                KeptAlive kept);
 
 } // namespace composi::ui

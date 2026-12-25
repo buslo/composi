@@ -21,11 +21,13 @@ namespace composi::ui {
 namespace {
 
 /// Windows has no command key, so a Shortcut with cmd and one with control are the same.
-bool matches(KeyPress const &press, Shortcut const &shortcut) {
+bool matches(KeyPress const &press,
+             Shortcut const &shortcut) {
     return press == KeyPress{.key = shortcut.key, .command = shortcut.command || shortcut.control, .shift = shortcut.shift, .option = shortcut.option};
 }
 
-std::function<void()> find_action(NodeBuilder const &content, KeyPress const &press) {
+std::function<void()> find_action(NodeBuilder const &content,
+                                  KeyPress const &press) {
     for (auto const &entry : menu_entries(content)) {
         if (entry->kind == EntryNode::Kind::SubMenu) {
             if (auto action = find_action(entry->content, press)) {
@@ -45,7 +47,8 @@ std::vector<ShortcutElement *> &elements() {
 }
 
 /// Clicks the first element below `element` that accepts it.
-bool activate(layout::Element &element, WindowElement const &window) {
+bool activate(layout::Element &element,
+              WindowElement const &window) {
     if (auto *visual = dynamic_cast<Visual *>(&element); visual != nullptr && visual->window() == &window && !OverlayElement::covers(*visual) && visual->activate()) {
         return true;
     }
@@ -58,7 +61,8 @@ bool activate(layout::Element &element, WindowElement const &window) {
 }
 
 /// True if a text input must get a key without Ctrl and Alt.
-bool belongs_to_input(std::string const &key, WindowElement const &window) {
+bool belongs_to_input(std::string const &key,
+                      WindowElement const &window) {
     auto const *input = dynamic_cast<TextBoxElement const *>(window.focused());
     if (input == nullptr || input->kind() == TextBoxElement::Kind::Selectable) {
         return false;
@@ -68,11 +72,16 @@ bool belongs_to_input(std::string const &key, WindowElement const &window) {
 }
 
 /// Fills a menu of Windows. The number of an item is its place in `actions`, plus one.
-HMENU make_popup(NodeBuilder const &content, std::vector<std::function<void()>> &actions) {
+HMENU make_popup(NodeBuilder const &content,
+                 std::vector<std::function<void()>> &actions) {
     HMENU const menu = CreatePopupMenu();
     for (auto const &entry : menu_entries(content)) {
         if (entry->kind == EntryNode::Kind::Divider) {
-            AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+            AppendMenuW(
+               menu,
+               MF_SEPARATOR,
+               0,
+               nullptr);
             continue;
         }
         std::wstring title;
@@ -83,14 +92,22 @@ HMENU make_popup(NodeBuilder const &content, std::vector<std::function<void()>> 
             }
         }
         if (entry->kind == EntryNode::Kind::SubMenu) {
-            AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(make_popup(entry->content, actions)), title.c_str());
+            AppendMenuW(
+               menu,
+               MF_POPUP,
+               reinterpret_cast<UINT_PTR>(make_popup(entry->content, actions)),
+               title.c_str());
             continue;
         }
         if (entry->options.shortcut) {
             title += L"\t" + wide(shortcut_label(*entry->options.shortcut));
         }
         actions.push_back(entry->action);
-        AppendMenuW(menu, MF_STRING | (entry->options.disabled ? MF_GRAYED : 0) | (entry->options.checked ? MF_CHECKED : 0), actions.size(), title.c_str());
+        AppendMenuW(
+           menu,
+           MF_STRING | (entry->options.disabled ? MF_GRAYED : 0) | (entry->options.checked ? MF_CHECKED : 0),
+           actions.size(),
+           title.c_str());
     }
     return menu;
 }
@@ -103,7 +120,9 @@ MenuBarElement::~MenuBarElement() {
     }
 }
 
-void MenuBarElement::set(App::Menus menus) { App::current()->set_menus(std::move(menus)); }
+void MenuBarElement::set(App::Menus menus) {
+    App::current()->set_menus(std::move(menus));
+}
 
 bool MenuBarElement::perform(KeyPress const &press) {
     for (auto const &[title, content] : App::current()->menus_now()) {
@@ -125,17 +144,28 @@ NodePtr window_menu() {
                    menu_title(title, content);
                }
            })
-        .release();
+       .release();
 }
 
 void open_menu_popup(WindowElement &window) {
     std::vector<std::function<void()>> actions;
     HMENU const menu = CreatePopupMenu();
     for (auto const &[title, content] : App::current()->menus_now()) {
-        AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(make_popup(content, actions)), wide(title).c_str());
+        AppendMenuW(
+           menu,
+           MF_POPUP,
+           reinterpret_cast<UINT_PTR>(make_popup(content, actions)),
+           wide(title).c_str());
     }
     Point const at = window.to_screen({8, 8});
-    auto const chosen = static_cast<std::size_t>(TrackPopupMenu(menu, TPM_RETURNCMD, static_cast<int>(at.x), static_cast<int>(at.y), 0, window.handle(), nullptr));
+    auto const chosen = static_cast<std::size_t>(TrackPopupMenu(
+       menu,
+       TPM_RETURNCMD,
+       static_cast<int>(at.x),
+       static_cast<int>(at.y),
+       0,
+       window.handle(),
+       nullptr));
     DestroyMenu(menu);
     // An update can close the window while the menu is open, so do not use `window` from here on.
     if (chosen > 0 && actions[chosen - 1]) {
@@ -143,10 +173,15 @@ void open_menu_popup(WindowElement &window) {
     }
 }
 
-ShortcutElement::ShortcutElement() { elements().push_back(this); }
-ShortcutElement::~ShortcutElement() { std::erase(elements(), this); }
+ShortcutElement::ShortcutElement() {
+    elements().push_back(this);
+}
+ShortcutElement::~ShortcutElement() {
+    std::erase(elements(), this);
+}
 
-bool ShortcutElement::perform(KeyPress const &press, WindowElement &window) {
+bool ShortcutElement::perform(KeyPress const &press,
+                              WindowElement &window) {
     for (ShortcutElement *element : elements()) {
         Shortcut const &shortcut = element->shortcut;
         if (!matches(press, shortcut) || (!press.command && !press.option && belongs_to_input(press.key, window))) {
@@ -163,21 +198,36 @@ namespace {
 
 struct ShortcutNode : layout::WrapperNode {
     Shortcut shortcut;
-    ShortcutNode(NodePtr node, Shortcut s) : WrapperNode(std::move(node)), shortcut(std::move(s)) {}
-    std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<ShortcutElement>(); }
-    void update(layout::Element &element) const override { static_cast<ShortcutElement &>(element).shortcut = shortcut; }
+    ShortcutNode(NodePtr node,
+                 Shortcut s)
+        : WrapperNode(std::move(node)),
+          shortcut(std::move(s)) {}
+    std::unique_ptr<layout::Element> make_element() const override {
+        return std::make_unique<ShortcutElement>();
+    }
+    void update(layout::Element &element) const override {
+        static_cast<ShortcutElement &>(element).shortcut = shortcut;
+    }
 };
 
 struct MenuBarNode : layout::LayoutNode {
     App::Menus menus;
-    explicit MenuBarNode(App::Menus m) : menus(std::move(m)) {}
-    std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<MenuBarElement>(); }
-    void update(layout::Element &element) const override { static_cast<MenuBarElement &>(element).set(menus); }
+    explicit MenuBarNode(App::Menus m)
+        : menus(std::move(m)) {}
+    std::unique_ptr<layout::Element> make_element() const override {
+        return std::make_unique<MenuBarElement>();
+    }
+    void update(layout::Element &element) const override {
+        static_cast<MenuBarElement &>(element).set(menus);
+    }
 };
 
 } // namespace
 
-Chain operator|(Chain chain, Shortcut shortcut) { return Chain{std::make_shared<ShortcutNode>(std::move(chain).release(), std::move(shortcut))}; }
+Chain operator|(Chain chain,
+                Shortcut shortcut) {
+    return Chain{std::make_shared<ShortcutNode>(std::move(chain).release(), std::move(shortcut))};
+}
 
 Chain MenuBar(NodeBuilder content) {
     return component([=] {

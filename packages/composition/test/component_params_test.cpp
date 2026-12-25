@@ -42,8 +42,12 @@ TEST(ComponentParams, TypedArgSharedCellAndRecompose) {
         captured.emplace(v);
     });
 
-    auto screen = Component([&] { reader(value); });
-    NodeBuilder body([&] { screen(); });
+    auto screen = Component([&] {
+        reader(value);
+    });
+    NodeBuilder body([&] {
+        screen();
+    });
     Composition comp(body, ap);
 
     comp.mount();
@@ -73,10 +77,16 @@ TEST(ComponentParams, KeyedWithArgsPreservesSlotsAcrossReorder) {
 
     auto screen = Component([&] {
         for (int id : *ids) {
-            Keyed(id, item, id, ids);
+            Keyed(
+               id,
+               item,
+               id,
+               ids);
         }
     });
-    NodeBuilder body([&] { screen(); });
+    NodeBuilder body([&] {
+        screen();
+    });
     Composition comp(body, ap);
 
     comp.mount();

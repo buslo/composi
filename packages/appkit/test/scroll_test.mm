@@ -13,12 +13,20 @@
 namespace composi::ui {
 namespace {
 
-NSScrollView *scroll_view(Fixture &f) { return static_cast<NSScrollView *>(f.root().subviews[0]); }
-double offset(Fixture &f) { return scroll_view(f).contentView.bounds.origin.y; }
-void scroll_to(Fixture &f, double y) { [scroll_view(f).contentView scrollToPoint:NSMakePoint(0, y)]; }
+NSScrollView *scroll_view(Fixture &f) {
+    return static_cast<NSScrollView *>(f.root().subviews[0]);
+}
+double offset(Fixture &f) {
+    return scroll_view(f).contentView.bounds.origin.y;
+}
+void scroll_to(Fixture &f,
+               double y) {
+    [scroll_view(f).contentView scrollToPoint:NSMakePoint(0, y)];
+}
 
 /// A list of `count` lines, each 30 high, in a window of 200 x 100.
-NodeBuilder lines(ScrollOptions options, State<int> count) {
+NodeBuilder lines(ScrollOptions options,
+                  State<int> count) {
     return [=] {
         Scroll(options, [=] {
             for (int i = 0; i < *count; ++i) {
@@ -28,7 +36,8 @@ NodeBuilder lines(ScrollOptions options, State<int> count) {
     };
 }
 
-void collect_animations(CALayer *layer, std::string &found) {
+void collect_animations(CALayer *layer,
+                        std::string &found) {
     for (NSString *key in layer.animationKeys) {
         found += std::string(key.UTF8String) + " ";
     }
@@ -82,13 +91,22 @@ TEST(Scroll, AWheelEventOnAButtonMovesTheContent) {
     Fixture f([] {
         Scroll([] {
             for (int i = 0; i < 10; ++i) {
-                Fill(Rectangle{}, {}) | Frame{.height = 30} | OnClick{[] {}};
+                Fill(Rectangle{}, {})
+                   | Frame{.height = 30}
+                   | OnClick{[] {}};
             }
         });
     });
-    NSView *button = [f.root() hitTest:[f.root().superview convertPoint:NSMakePoint(100, 50) fromView:f.root()]];
+    NSView *button = [f.root() hitTest:[f.root().superview convertPoint:NSMakePoint(
+                                                                           100,
+                                                                           50)
+                                                               fromView:f.root()]];
     ASSERT_STREQ(NSStringFromClass(button.class).UTF8String, "ComposiClickView");
-    CGEventRef wheel = CGEventCreateScrollWheelEvent(nullptr, kCGScrollEventUnitPixel, 1, -40);
+    CGEventRef wheel = CGEventCreateScrollWheelEvent(
+       nullptr,
+       kCGScrollEventUnitPixel,
+       1,
+       -40);
     [button scrollWheel:[NSEvent eventWithCGEvent:wheel]];
     CFRelease(wheel);
     EXPECT_GT(offset(f), 0);
@@ -96,17 +114,31 @@ TEST(Scroll, AWheelEventOnAButtonMovesTheContent) {
 
 TEST(Scroll, AWheelEventGoesToTheScrollOfItsDirection) {
     auto const row = [] {
-        Scroll({.axis = Axis::Horizontal}, [] { Fill(Rectangle{}, {}) | Frame{1000, 50}; });
+        Scroll({.axis = Axis::Horizontal}, [] {
+            Fill(Rectangle{}, {}) | Frame{1000, 50};
+        });
     };
     auto const column = [] {
-        Scroll([] { Fill(Rectangle{}, {}) | Frame{50, 1000}; }) | Frame{100, 100};
+        Scroll([] {
+            Fill(Rectangle{}, {}) | Frame{50, 1000};
+        }) | Frame{100, 100};
     };
     // A scroll takes some events only after a delay, so the test looks at the position a little later.
-    auto const wheel = [](NSScrollView *view, int x, int y) {
-        CGEventRef event = CGEventCreateScrollWheelEvent(nullptr, kCGScrollEventUnitPixel, 2, -y, -x);
+    auto const wheel = [](NSScrollView *view,
+                          int x,
+                          int y) {
+        CGEventRef event = CGEventCreateScrollWheelEvent(
+           nullptr,
+           kCGScrollEventUnitPixel,
+           2,
+           -y,
+           -x);
         [view scrollWheel:[NSEvent eventWithCGEvent:event]];
         CFRelease(event);
-        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.02, false);
+        CFRunLoopRunInMode(
+           kCFRunLoopDefaultMode,
+           0.02,
+           false);
     };
     for (bool const row_inside : {true, false}) {
         Fixture f([=] {
@@ -124,10 +156,16 @@ TEST(Scroll, AWheelEventGoesToTheScrollOfItsDirection) {
         NSScrollView *inner = static_cast<NSScrollView *>(outer.documentView.subviews[0]);
         NSPoint const down = NSMakePoint(0, 30);
         NSPoint const right = NSMakePoint(30, 0);
-        wheel(inner, 0, 30);
+        wheel(
+           inner,
+           0,
+           30);
         EXPECT_TRUE(NSEqualPoints((row_inside ? outer : inner).contentView.bounds.origin, down)) << row_inside;
         EXPECT_TRUE(NSEqualPoints((row_inside ? inner : outer).contentView.bounds.origin, NSZeroPoint)) << row_inside;
-        wheel(inner, 30, 0);
+        wheel(
+           inner,
+           30,
+           0);
         EXPECT_TRUE(NSEqualPoints((row_inside ? outer : inner).contentView.bounds.origin, down)) << row_inside;
         EXPECT_TRUE(NSEqualPoints((row_inside ? inner : outer).contentView.bounds.origin, right)) << row_inside;
     }
@@ -138,7 +176,11 @@ TEST(Scroll, AClickGoesToTheVisibleElement) {
     Fixture f([&clicked] {
         Scroll([&clicked] {
             for (int i = 0; i < 10; ++i) {
-                Fill(Rectangle{}, {}) | Frame{.height = 30} | OnClick{[&clicked, i] { clicked = i; }};
+                Fill(Rectangle{}, {})
+                   | Frame{.height = 30}
+                   | OnClick{[&clicked, i] {
+                         clicked = i;
+                     }};
             }
         });
     });
@@ -154,9 +196,15 @@ TEST(SafeAreaInset, TheContentCanLeaveTheBars) {
             for (int i = 0; i < *count; ++i) {
                 Fill(Rectangle{}, {}) | Frame{.height = 30};
             }
-        }) | SafeAreaInset{Edge::Top, [] { Fill(Rectangle{}, {}) | Frame{.height = 20}; }}
-           | SafeAreaInset{Edge::Bottom, [] { Fill(Rectangle{}, {}) | Frame{.height = 10}; }}
-           | SafeAreaInset{Edge::Bottom, [] { Fill(Rectangle{}, {}) | Frame{.height = 15}; }}
+        }) | SafeAreaInset{Edge::Top, [] {
+                               Fill(Rectangle{}, {}) | Frame{.height = 20};
+                           }}
+           | SafeAreaInset{Edge::Bottom, [] {
+                               Fill(Rectangle{}, {}) | Frame{.height = 10};
+                           }}
+           | SafeAreaInset{Edge::Bottom, [] {
+                               Fill(Rectangle{}, {}) | Frame{.height = 15};
+                           }}
            | SafeAreaInset{Edge::Top, 5};
     });
     EXPECT_TRUE(NSEqualSizes(scroll_view(f).frame.size, NSMakeSize(200, 100))); // also behind the bars
@@ -183,7 +231,12 @@ TEST(SafeAreaInset, ANewHeightKeepsTheEndThatTheUserSees) {
             for (int i = 0; i < 10; ++i) {
                 Fill(Rectangle{}, {}) | Frame{.height = 30};
             }
-        }) | SafeAreaInset{*start == Align::End ? Edge::Bottom : Edge::Top, [=] { Fill(Rectangle{}, {}) | Frame{.height = static_cast<double>(*height)}; }};
+        }) | SafeAreaInset{*start == Align::End ? Edge::Bottom : Edge::Top, [=] {
+                               Fill(
+                                  Rectangle{},
+                                  {})
+                                  | Frame{.height = static_cast<double>(*height)};
+                           }};
     });
     EXPECT_EQ(offset(f), 220);
     height = 50;
@@ -207,9 +260,15 @@ TEST(SafeAreaInset, TheBarBlocksTheListBehindIt) {
     Fixture f([&clicked] {
         Scroll([&clicked] {
             for (int i = 0; i < 10; ++i) {
-                Fill(Rectangle{}, {}) | Frame{.height = 30} | OnClick{[&clicked, i] { clicked = i; }};
+                Fill(Rectangle{}, {})
+                   | Frame{.height = 30}
+                   | OnClick{[&clicked, i] {
+                         clicked = i;
+                     }};
             }
-        }) | SafeAreaInset{Edge::Bottom, [] { Text("bar") | Frame{.height = 30}; }}
+        }) | SafeAreaInset{Edge::Bottom, [] {
+                               Text("bar") | Frame{.height = 30};
+                           }}
            | SafeAreaInset{Edge::Top, 10};
     });
     click(f.root(), {10, 80});
@@ -222,13 +281,21 @@ TEST(SafeAreaInset, TheBarBlocksTheListBehindIt) {
 }
 
 TEST(SafeAreaInset, NeedsAVerticalScroll) {
-    EXPECT_THROW(Fixture([] { Text("a") | SafeAreaInset{Edge::Top, 10}; }), std::logic_error);
-    EXPECT_THROW(Fixture([] { Scroll({.axis = Axis::Horizontal}, [] {}) | SafeAreaInset{Edge::Top, 10}; }), std::logic_error);
+    EXPECT_THROW(Fixture([] {
+                     Text("a") | SafeAreaInset{Edge::Top, 10};
+                 }),
+                 std::logic_error);
+    EXPECT_THROW(Fixture([] {
+                     Scroll({.axis = Axis::Horizontal}, [] {}) | SafeAreaInset{Edge::Top, 10};
+                 }),
+                 std::logic_error);
 }
 
 TEST(Animation, ANewTextAndANewSizeAppearAtOnce) {
     State text{"before"};
-    Fixture f([=] { Text(*text); });
+    Fixture f([=] {
+        Text(*text);
+    });
     std::string found;
     text = "after, and so long that it needs more than one line";
     f.app.update();

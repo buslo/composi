@@ -37,7 +37,8 @@ struct Instance {
     };
     std::vector<Sink> sinks;
 
-    explicit Instance(std::size_t t) : type(t) {}
+    explicit Instance(std::size_t t)
+        : type(t) {}
 };
 
 } // namespace composi

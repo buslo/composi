@@ -26,7 +26,8 @@ long type_of(Visual &visual) {
     return value.lVal;
 }
 template <class Pattern>
-com_ptr<Pattern> pattern_of(Visual &visual, PATTERNID id) {
+com_ptr<Pattern> pattern_of(Visual &visual,
+                            PATTERNID id) {
     com_ptr<IUnknown> found;
     element_provider(visual)->GetPatternProvider(id, found.put());
     return found != nullptr ? found.as<Pattern>() : nullptr;
@@ -37,20 +38,30 @@ com_ptr<Pattern> pattern_of(Visual &visual, PATTERNID id) {
 TEST(Accessibility, ListsTheTextsAndTheControls) {
     State<bool> on{true};
     State<std::string> text{"abc"};
-    Fixture f([=] {
-        Text("Title");
-        Button("Save", [] {});
-        Toggle("Public", on);
-        TextField(text) | Accessibility{.label = "Name"};
-        Text("hidden") | Accessibility{.hidden = true};
-    },
-              {.width = 400, .height = 400});
+    Fixture f(
+       [=] {
+           Text("Title");
+           Button("Save", [] {});
+           Toggle("Public", on);
+           TextField(text) | Accessibility{.label = "Name"};
+           Text("hidden") | Accessibility{.hidden = true};
+       },
+       {
+           .width = 400,
+           .height = 400,
+       });
     auto const parts = accessibility_children(f.window());
     std::vector<std::string> names;
     for (Visual *part : parts) {
         names.push_back(name_of(*part));
     }
-    EXPECT_EQ(names, (std::vector<std::string>{"Title", "Save", "Public", "Public", "Name"})); // the title of the switch is a text too
+    EXPECT_EQ(names, (std::vector<std::string>{
+                         "Title",
+                         "Save",
+                         "Public",
+                         "Public",
+                         "Name",
+                     })); // the title of the switch is a text too
     EXPECT_EQ(type_of(*parts[0]), UIA_TextControlTypeId);
     EXPECT_EQ(type_of(*parts[1]), UIA_ButtonControlTypeId);
     EXPECT_EQ(type_of(*parts[4]), UIA_EditControlTypeId);
@@ -71,12 +82,18 @@ TEST(Accessibility, TheActionsWork) {
     State<bool> on{false};
     State<std::string> text{""};
     int clicks = 0;
-    Fixture f([&] {
-        Button("Save", [&] { ++clicks; });
-        Toggle(on);
-        TextField(text);
-    },
-              {.width = 400, .height = 400});
+    Fixture f(
+       [&] {
+           Button("Save", [&] {
+               ++clicks;
+           });
+           Toggle(on);
+           TextField(text);
+       },
+       {
+           .width = 400,
+           .height = 400,
+       });
     auto const parts = accessibility_children(f.window());
     pattern_of<IInvokeProvider>(*parts[0], UIA_InvokePatternId)->Invoke();
     EXPECT_EQ(clicks, 1);
@@ -93,7 +110,16 @@ TEST(Accessibility, TheActionsWork) {
 
 TEST(Accessibility, ADialogHidesTheWindowBehindIt) {
     State<bool> open{false};
-    Fixture f([=] { Text("behind") | Sheet{open, [] { Text("front"); }}; }, {.width = 400, .height = 400});
+    Fixture f(
+       [=] {
+           Text("behind") | Sheet{open, [] {
+                                      Text("front");
+                                  }};
+       },
+       {
+           .width = 400,
+           .height = 400,
+       });
     open = true;
     f.app.update();
     auto const root = window_provider(f.window()).as<IRawElementProviderFragment>();
@@ -123,7 +149,9 @@ TEST(Accessibility, AnElementThatIsGoneGivesAnError) {
     visible = false;
     f.app.update();
     VARIANT value{};
-    EXPECT_EQ(provider->GetPropertyValue(UIA_NamePropertyId, &value), static_cast<HRESULT>(UIA_E_ELEMENTNOTAVAILABLE));
+    EXPECT_EQ(
+       provider->GetPropertyValue(UIA_NamePropertyId, &value),
+       static_cast<HRESULT>(UIA_E_ELEMENTNOTAVAILABLE));
 }
 
 } // namespace composi::ui

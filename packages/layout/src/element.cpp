@@ -14,7 +14,8 @@ Size Element::measure(Proposal proposal) {
     return size;
 }
 
-void Element::place(Point origin, Proposal proposal) {
+void Element::place(Point origin,
+                    Proposal proposal) {
     frame_ = {origin, measure(proposal)};
     place_children(proposal, frame_.size);
 }

@@ -35,7 +35,9 @@
 
 - (void)fade {
     bool const drawn = _element != nullptr && _element->draws_press();
-    self.alphaValue = drawn ? 1 : !_enabled ? 0.4 : _pressed ? 0.6 : 1;
+    self.alphaValue = drawn ? 1 : !_enabled ? 0.4
+                               : _pressed   ? 0.6
+                                            : 1;
 }
 
 - (void)showPressed:(BOOL)pressed {
@@ -145,7 +147,8 @@
 
 namespace composi::ui {
 
-ClickElement::ClickElement() : view_([[ComposiClickView alloc] initWithFrame:NSZeroRect]) {
+ClickElement::ClickElement()
+    : view_([[ComposiClickView alloc] initWithFrame:NSZeroRect]) {
     view_.wantsLayer = YES;
     view_.element = this;
     view_.enabled = YES;
@@ -162,7 +165,9 @@ void ClickElement::report_press(bool pressed) const {
     }
 }
 
-void ClickElement::set(std::function<void()> action, bool enabled, std::function<void(bool)> report) {
+void ClickElement::set(std::function<void()> action,
+                       bool enabled,
+                       std::function<void(bool)> report) {
     action_ = std::move(action);
     report_ = std::move(report);
     enabled_ = enabled;
@@ -182,7 +187,11 @@ bool ClickElement::activate() {
     return true;
 }
 
-NSView *ClickElement::view() const { return view_; }
-CALayer *ClickElement::layer() const { return view_.layer; }
+NSView *ClickElement::view() const {
+    return view_;
+}
+CALayer *ClickElement::layer() const {
+    return view_.layer;
+}
 
 } // namespace composi::ui

@@ -10,7 +10,8 @@
 
 namespace notes {
 
-Component const empty_page([](char const *file, std::string text) {
+Component const empty_page([](char const *file,
+                              std::string text) {
     Column({.spacing = 12}, [=] {
         Image(file, Fit::Contain)
            | Frame{36, 36};

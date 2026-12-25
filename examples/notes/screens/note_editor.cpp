@@ -39,9 +39,12 @@ Component const note_info([](Note note) {
 
 } // namespace
 
-Component const note_editor([](Notebook book, int id) {
+Component const note_editor([](Notebook book,
+                               int id) {
     std::optional<Note> const note = book.find(id);
-    Effect([=] { book.last_open = id; }); // for the "Go" menu
+    Effect([=] {
+        book.last_open = id;
+    }); // for the "Go" menu
     if (!note) {
         return;
     }
@@ -50,18 +53,38 @@ Component const note_editor([](Notebook book, int id) {
     // It has no NavigationTitle, because the title is the first input.
     Column({.spacing = 8}, [=] {
         TextField(note->title, {.placeholder = "Title"})
-           | Font{.size = 28, .weight = Weight::Bold};
+           | Font{
+               .size = 28,
+               .weight = Weight::Bold,
+           };
         note_info(*note);
         TextEditor(note->body, {.placeholder = "Write something"})
            | Font{.size = 15}
            | Padding{0, 12, 0, 0};
     }) | Padding{24, 8, 24, 16}
-       | Frame{.width = kInfinity, .height = kInfinity, .max_width = 680}
+       | Frame{
+           .width = kInfinity,
+           .height = kInfinity,
+           .max_width = 680,
+       }
        | Frame{kInfinity, kInfinity}
        | Toolbar{{
-             {.title = "Star", .icon = *note->starred ? assets::icons::star_filled : assets::icons::star, .action = [=] { note->starred = !*note->starred; }, .active = *note->starred},
-             {.title = "Delete", .icon = assets::icons::trash_2, .action = [=] { book.remove(id); }},
-         }};
+           {
+               .title = "Star",
+               .icon = *note->starred ? assets::icons::star_filled : assets::icons::star,
+               .action = [=] {
+                   note->starred = !*note->starred;
+               },
+               .active = *note->starred,
+           },
+           {
+               .title = "Delete",
+               .icon = assets::icons::trash_2,
+               .action = [=] {
+                   book.remove(id);
+               },
+           },
+       }};
 });
 
 } // namespace notes

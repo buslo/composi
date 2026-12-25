@@ -67,7 +67,8 @@ std::vector<HoverElement *> &elements() {
 
 } // namespace
 
-HoverElement::HoverElement() : view_([[ComposiHoverView alloc] initWithFrame:NSZeroRect]) {
+HoverElement::HoverElement()
+    : view_([[ComposiHoverView alloc] initWithFrame:NSZeroRect]) {
     view_.wantsLayer = YES;
     elements().push_back(this);
 }
@@ -77,15 +78,21 @@ HoverElement::~HoverElement() {
     detach(view_);
 }
 
-NSView *HoverElement::view() const { return view_; }
-CALayer *HoverElement::layer() const { return view_.layer; }
+NSView *HoverElement::view() const {
+    return view_;
+}
+CALayer *HoverElement::layer() const {
+    return view_.layer;
+}
 
-void HoverElement::set(bool hovered, std::function<void(bool)> report) {
+void HoverElement::set(bool hovered,
+                       std::function<void(bool)> report) {
     state_ = hovered;
     report_ = std::move(report);
 }
 
-void HoverElement::report_all(NSWindow *window, std::optional<NSPoint> pointer) {
+void HoverElement::report_all(NSWindow *window,
+                              std::optional<NSPoint> pointer) {
     for (HoverElement *element : elements()) {
         NSView *view = element->view_;
         if (view.window != window && view.window != nil) {

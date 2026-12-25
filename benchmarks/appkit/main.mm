@@ -38,7 +38,9 @@ Result measure(std::function<void(int)> const &work) {
     double total = 0;
     for (int i = 0; i < 15 || total < 500; ++i) {
         @autoreleasepool {
-            times.push_back(milliseconds([&] { work(i); }));
+            times.push_back(milliseconds([&] {
+                work(i);
+            }));
         }
         total += times.back();
     }
@@ -73,7 +75,12 @@ void run_case(char const *name, std::size_t count, bool lazy) {
         std::function<void()> const rows = [=] {
             ui::Scroll([=] {
                 if (lazy) {
-                    ui::LazyColumn(count, [](std::size_t i) { return i; }, [=](std::size_t i) { row(i, first); });
+                    ui::LazyColumn(count, [](std::size_t i) {
+                        return i;
+                    },
+                                   [=](std::size_t i) {
+                                       row(i, first);
+                                   });
                 } else {
                     for (std::size_t i = 0; i < count; ++i) {
                         composi::Keyed(i, row, i, first);
@@ -85,7 +92,10 @@ void run_case(char const *name, std::size_t count, bool lazy) {
         created = milliseconds([&] {
             app.emplace([=] {
                 ui::Window({.width = 900, .height = 700}, [=] {
-                    ui::SplitView(width, [=] { ui::Text(std::to_string(*other)); }, rows);
+                    ui::SplitView(width, [=] {
+                        ui::Text(std::to_string(*other));
+                    },
+                                  rows);
                 });
             });
             app->update();
@@ -100,7 +110,9 @@ void run_case(char const *name, std::size_t count, bool lazy) {
             app->update();
         });
         // The view of the window runs the update by itself.
-        resize = measure([&](int i) { [window setContentSize:NSMakeSize(800 + i % 100, 700)]; });
+        resize = measure([&](int i) {
+            [window setContentSize:NSMakeSize(800 + i % 100, 700)];
+        });
     }
     std::printf("%-12s %7zu %9.1f %9.2f (%6.1f) %9.2f (%6.1f) %9.2f (%6.1f)\n", name, count, created, state.median, state.slowest, split.median, split.slowest, resize.median, resize.slowest);
 }

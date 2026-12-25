@@ -29,26 +29,40 @@ public:
     virtual ~Visual() = default;
 
     /// The view, or nil if the element is only a layer.
-    virtual NSView *view() const { return nil; }
+    virtual NSView *view() const {
+        return nil;
+    }
     virtual CALayer *layer() const = 0;
 
     /// The view that gets the keys, or nil if the element does not accept the focus.
-    virtual NSView *focus_view() const { return nil; }
+    virtual NSView *focus_view() const {
+        return nil;
+    }
 
     /// The view that gets the layers and the views of the children. A scroll view has its own view for them.
-    virtual NSView *content_view() const { return view(); }
+    virtual NSView *content_view() const {
+        return view();
+    }
 
     /// Does the same as a click, for a Shortcut. Returns false if the element has no click or is disabled.
-    virtual bool activate() { return false; }
+    virtual bool activate() {
+        return false;
+    }
 
     /// True if the layer can have a size between two others, for an animation. A text cannot, because it would stretch.
-    virtual bool can_resize() const { return false; }
+    virtual bool can_resize() const {
+        return false;
+    }
 
     /// True for a text. Its size changes at once, so an animation keeps the edge or the center that stays in place.
-    virtual bool keeps_alignment() const { return false; }
+    virtual bool keeps_alignment() const {
+        return false;
+    }
 
     /// The layers inside this one that the element places by itself, or nil. An animation moves each one from its old place.
-    virtual NSArray<CALayer *> *parts() const { return nil; }
+    virtual NSArray<CALayer *> *parts() const {
+        return nil;
+    }
 
     /// Runs after each layout, when the layer has its frame and its scale.
     virtual void placed() {}

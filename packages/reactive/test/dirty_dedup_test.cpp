@@ -40,7 +40,10 @@ TEST(DirtyDedup, ScopeOnManyCellsRunsOncePerBarrier) {
 TEST(DirtyDedup, ScopeReDirtiesAfterRunning) {
     State<int> a{0};
     int runs = 0;
-    Scope sink([&] { (void) *a; ++runs; });
+    Scope sink([&] {
+        (void) *a;
+        ++runs;
+    });
     sink.run();
     ASSERT_EQ(runs, 1);
 

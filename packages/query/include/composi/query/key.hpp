@@ -21,7 +21,9 @@ class QueryKey {
 public:
     template <class First, class... Rest>
         requires(!std::same_as<std::remove_cvref_t<First>, QueryKey>)
-    explicit QueryKey(First first, Rest... rest) : parts_{part(std::move(first)), part(std::move(rest))...} {}
+    explicit QueryKey(First first,
+                      Rest... rest)
+        : parts_{part(std::move(first)), part(std::move(rest))...} {}
 
     template <class Method, class... Rest>
     static QueryKey of(Rest... rest) {
@@ -40,7 +42,9 @@ public:
         return true;
     }
 
-    bool operator==(QueryKey const &other) const { return parts_.size() == other.parts_.size() && starts_with(other); }
+    bool operator==(QueryKey const &other) const {
+        return parts_.size() == other.parts_.size() && starts_with(other);
+    }
 
 private:
     struct Part {
@@ -50,7 +54,8 @@ private:
     template <class T>
     struct Value : Part {
         T value;
-        explicit Value(T v) : value(std::move(v)) {}
+        explicit Value(T v)
+            : value(std::move(v)) {}
         bool equals(Part const &other) const override {
             auto const *same = dynamic_cast<Value const *>(&other);
             return same != nullptr && same->value == value;

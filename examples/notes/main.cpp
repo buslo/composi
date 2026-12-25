@@ -48,23 +48,56 @@ int main() {
             SubMenu("Go", [=] {
                 std::optional<int> const last = *book.last_open;
                 std::optional<Note> const note = last ? book.find(*last) : std::nullopt;
-                MenuItem("New note", [=] { book.start_note(); }, {.shortcut = Shortcut{"n"}});
-                MenuItem("Last note", [=] { book.jump_to(*note); }, {.shortcut = Shortcut{"l"}, .disabled = !note});
+                MenuItem(
+                   "New note",
+                   [=] {
+                       book.start_note();
+                   },
+                   {.shortcut = Shortcut{"n"}});
+                MenuItem(
+                   "Last note",
+                   [=] {
+                       book.jump_to(*note);
+                   },
+                   {
+                       .shortcut = Shortcut{"l"},
+                       .disabled = !note,
+                   });
                 MenuDivider();
-                MenuItem("Folders", [=] { book.path.clear(); }, {.shortcut = Shortcut{"0"}});
+                MenuItem(
+                   "Folders",
+                   [=] {
+                       book.path.clear();
+                   },
+                   {.shortcut = Shortcut{"0"}});
             });
             SubMenu("View", [=] {
-                MenuItem("Sidebar", [=] { book.sidebar_hidden = !*book.sidebar_hidden; }, {.checked = !*book.sidebar_hidden});
+                MenuItem(
+                   "Sidebar",
+                   [=] {
+                       book.sidebar_hidden = !*book.sidebar_hidden;
+                   },
+                   {.checked = !*book.sidebar_hidden});
                 MenuDivider();
                 auto const theme = [=](std::string const &name, std::optional<Appearance> value) {
-                    MenuItem(name, [=] { book.theme = value; }, {.checked = *book.theme == value});
+                    MenuItem(
+                       name,
+                       [=] {
+                           book.theme = value;
+                       },
+                       {.checked = *book.theme == value});
                 };
                 theme("Same as the system", std::nullopt);
                 theme("Light", Appearance::Light);
                 theme("Dark", Appearance::Dark);
                 MenuDivider();
                 auto const item = [=](std::string const &name, NavigationTransition const &value) {
-                    MenuItem(name, [=] { transition = value; }, {.checked = *transition == value});
+                    MenuItem(
+                       name,
+                       [=] {
+                           transition = value;
+                       },
+                       {.checked = *transition == value});
                 };
                 item("Slide", NavigationTransition::Slide);
                 item("Slide up", NavigationTransition::SlideUp);
@@ -73,40 +106,59 @@ int main() {
             });
         });
 
-        Window({
-                   .title = "Notebook",
-                   .width = 1000,
-                   .height = 600,
-                   .min_width = 360,
-                   .min_height = 320,
-                   .title_bar = false,
-               },
-               [=] {
-                   NavigationSplitViewOptions const options{
-                       .max = 280,
-                       .hidden = *book.sidebar_hidden,
-                       .list = NavigationListOptions{.width = book.list_width, .min = 240},
-                       .placeholder = [] { empty_column("Select a folder"); },
-                       .detail_placeholder = [] { empty_column("Select a note"); },
-                       .line = background::line,
-                   };
-                   ProvideTheme(book.is_dark() ? kDark : kLight, [=] {
-                       Column([=] {
-                           title_bar(book);
-                           // clang-format off
-                           NavigationSplitView(book.path, width, options, {
-                               [=](FolderList) { folder_list(book); },
-                               [=](NoteList const &route) { note_list(book, route.folder); },
-                               [=](OpenNote const &route) { note_editor(book, route.id); },
-                               [=](NewNote const &route) { new_note(book, route.folder); },
-                           }) | notebook_style.with(*transition)
-                             | notebook_toolbar
-                             | notebook_search;
-                           // clang-format on
-                       }) | Foreground{foreground::ink}
-                          | Background{background::page}
-                          | Undoable{book.history};
-                   });
+        Window(
+           {
+               .title = "Notebook",
+               .width = 1000,
+               .height = 600,
+               .min_width = 360,
+               .min_height = 320,
+               .title_bar = false,
+           },
+           [=] {
+               NavigationSplitViewOptions const options{
+                   .max = 280,
+                   .hidden = *book.sidebar_hidden,
+                   .list = NavigationListOptions{
+                       .width = book.list_width,
+                       .min = 240,
+                   },
+                   .placeholder = [] {
+                       empty_column("Select a folder");
+                   },
+                   .detail_placeholder = [] {
+                       empty_column("Select a note");
+                   },
+                   .line = background::line,
+               };
+               ProvideTheme(book.is_dark() ? kDark : kLight, [=] {
+                   Column([=] {
+                       title_bar(book);
+                       NavigationSplitView(
+                          book.path,
+                          width,
+                          options,
+                          {
+                              [=](FolderList) {
+                                  folder_list(book);
+                              },
+                              [=](NoteList const &route) {
+                                  note_list(book, route.folder);
+                              },
+                              [=](OpenNote const &route) {
+                                  note_editor(book, route.id);
+                              },
+                              [=](NewNote const &route) {
+                                  new_note(book, route.folder);
+                              },
+                          })
+                          | notebook_style.with(*transition)
+                          | notebook_toolbar
+                          | notebook_search;
+                   }) | Foreground{foreground::ink}
+                      | Background{background::page}
+                      | Undoable{book.history};
                });
+           });
     });
 }

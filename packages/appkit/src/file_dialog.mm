@@ -16,7 +16,8 @@ namespace composi::ui {
 namespace {
 
 /// Sets what both dialogs have. An NSOpenPanel is an NSSavePanel.
-void configure(NSSavePanel *panel, auto const &options) {
+void configure(NSSavePanel *panel,
+               auto const &options) {
     NSMutableArray<UTType *> *types = [NSMutableArray array];
     for (std::string const &extension : options.extensions) {
         if (UTType *type = [UTType typeWithFilenameExtension:native_string(extension)]) {
@@ -35,7 +36,8 @@ void configure(NSSavePanel *panel, auto const &options) {
     }
 }
 
-void show(NSSavePanel *panel, std::function<void()> on_choose) {
+void show(NSSavePanel *panel,
+          std::function<void()> on_choose) {
     auto const done = ^(NSModalResponse response) {
         if (response == NSModalResponseOK) {
             on_choose();
@@ -68,7 +70,8 @@ NSSavePanel *save_panel(SaveFileOptions const &options) {
     return panel;
 }
 
-void open_file_dialog(OpenFileOptions options, std::function<void(std::vector<std::filesystem::path>)> on_choose) {
+void open_file_dialog(OpenFileOptions options,
+                      std::function<void(std::vector<std::filesystem::path>)> on_choose) {
     NSOpenPanel *panel = open_panel(options);
     show(panel, [=] {
         if (auto const files = paths(panel.URLs); !files.empty()) {
@@ -77,9 +80,12 @@ void open_file_dialog(OpenFileOptions options, std::function<void(std::vector<st
     });
 }
 
-void save_file_dialog(SaveFileOptions options, std::function<void(std::filesystem::path)> on_choose) {
+void save_file_dialog(SaveFileOptions options,
+                      std::function<void(std::filesystem::path)> on_choose) {
     NSSavePanel *panel = save_panel(options);
-    show(panel, [=] { on_choose(panel.URL.path.UTF8String); });
+    show(panel, [=] {
+        on_choose(panel.URL.path.UTF8String);
+    });
 }
 
 } // namespace composi::ui

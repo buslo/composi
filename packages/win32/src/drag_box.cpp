@@ -17,14 +17,22 @@ std::vector<DragBoxElement *> &elements() {
 
 } // namespace
 
-DragBoxElement::DragBoxElement() { elements().push_back(this); }
-DragBoxElement::~DragBoxElement() { std::erase(elements(), this); }
-
-bool DragBoxElement::is_in(WindowElement const &window) {
-    return std::ranges::any_of(elements(), [&](DragBoxElement const *box) { return box->window() == &window; });
+DragBoxElement::DragBoxElement() {
+    elements().push_back(this);
+}
+DragBoxElement::~DragBoxElement() {
+    std::erase(elements(), this);
 }
 
-bool DragBoxElement::avoid(layout::Element const &element, Rect const &buttons, Point origin) {
+bool DragBoxElement::is_in(WindowElement const &window) {
+    return std::ranges::any_of(elements(), [&](DragBoxElement const *box) {
+        return box->window() == &window;
+    });
+}
+
+bool DragBoxElement::avoid(layout::Element const &element,
+                           Rect const &buttons,
+                           Point origin) {
     bool changed = false;
     for (layout::Element *child : element.children()) {
         if (dynamic_cast<OverlayElement *>(child) != nullptr) {
@@ -47,7 +55,8 @@ Size DragBoxElement::pick_size(Proposal proposal) {
     return {proposal.width.value_or(content.width), proposal.height.value_or(content.height)};
 }
 
-void DragBoxElement::place_children(Proposal proposal, Size size) {
+void DragBoxElement::place_children(Proposal proposal,
+                                    Size size) {
     if (inset_ > 0) {
         proposal.width = std::max(0.0, size.width - inset_);
     }

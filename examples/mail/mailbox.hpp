@@ -34,7 +34,9 @@ struct Mailbox {
     State<std::string> problem{""};
 
     /// The mode that the window shows. Only for a component in a Window.
-    bool is_dark() const { return (*theme).value_or(ui::system_appearance.current()) == ui::Appearance::Dark; }
+    bool is_dark() const {
+        return (*theme).value_or(ui::system_appearance.current()) == ui::Appearance::Dark;
+    }
 
     State<bool> writing{false};
     State<std::optional<int>> draft{std::nullopt}; // the draft that the editor replaces
@@ -48,19 +50,30 @@ struct Mailbox {
     std::optional<int> open() const;
 
     /// The first page of a folder, with the text of the search.
-    ListMails::Input input_for(Folder folder) const { return {.folder = folder, .search = *search}; }
+    ListMails::Input input_for(Folder folder) const {
+        return {
+            .folder = folder,
+            .search = *search,
+        };
+    }
     /// The messages that pass the filter.
     std::vector<Mail> visible(std::vector<Mail> const &all) const;
 
     void show(Mail const &mail) const;
     void close(int id) const;
     /// Opens the message after the open one in `list`, or before it with a `step` of -1.
-    void move(std::vector<Mail> const &list, int step) const;
-    void put(MailId const &mail, Folder target) const;
+    void move(std::vector<Mail> const &list,
+              int step) const;
+    void put(MailId const &mail,
+             Folder target) const;
     void toggle_star(Mail const &mail) const;
     void toggle_unread(Mail const &mail) const;
     void set_offline(bool on) const;
-    void write(std::string receiver = "", std::string title = "", std::string text = "", std::string file = "", std::optional<int> replaces = {}) const;
+    void write(std::string receiver = "",
+               std::string title = "",
+               std::string text = "",
+               std::string file = "",
+               std::optional<int> replaces = {}) const;
     void reply(Mail const &mail) const;
 };
 

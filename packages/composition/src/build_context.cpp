@@ -11,7 +11,9 @@ thread_local PlatformHandle t_handle = nullptr;
 
 } // namespace
 
-BuildContext *BuildContext::current() { return t_context; }
+BuildContext *BuildContext::current() {
+    return t_context;
+}
 
 void BuildContext::emit(NodePtr node) {
     if (t_context != nullptr) {
@@ -19,12 +21,19 @@ void BuildContext::emit(NodePtr node) {
     }
 }
 
-void BuildContext::add(NodePtr node) { nodes_.push_back(std::move(node)); }
+void BuildContext::add(NodePtr node) {
+    nodes_.push_back(std::move(node));
+}
 
-NodeList BuildContext::take() { return std::exchange(nodes_, {}); }
+NodeList BuildContext::take() {
+    return std::exchange(nodes_, {});
+}
 
-BuildScope::BuildScope(BuildContext &context) : previous_(std::exchange(t_context, &context)) {}
-BuildScope::~BuildScope() { t_context = previous_; }
+BuildScope::BuildScope(BuildContext &context)
+    : previous_(std::exchange(t_context, &context)) {}
+BuildScope::~BuildScope() {
+    t_context = previous_;
+}
 
 NodeList collect_nodes(std::function<void()> const &body) {
     BuildContext context;
@@ -35,9 +44,14 @@ NodeList collect_nodes(std::function<void()> const &body) {
     return context.take();
 }
 
-PlatformHandle current_build_handle() { return t_handle; }
+PlatformHandle current_build_handle() {
+    return t_handle;
+}
 
-BuildHandleScope::BuildHandleScope(PlatformHandle handle) : previous_(std::exchange(t_handle, handle)) {}
-BuildHandleScope::~BuildHandleScope() { t_handle = previous_; }
+BuildHandleScope::BuildHandleScope(PlatformHandle handle)
+    : previous_(std::exchange(t_handle, handle)) {}
+BuildHandleScope::~BuildHandleScope() {
+    t_handle = previous_;
+}
 
 } // namespace composi

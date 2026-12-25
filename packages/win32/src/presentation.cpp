@@ -38,10 +38,13 @@ Visual *get(std::weak_ptr<Visual *> const &weak) {
     return pointer ? *pointer : nullptr;
 }
 
-void collect(layout::Element const &element, std::vector<std::pair<OverlayElement *, AnchorElement *>> &found) {
+void collect(layout::Element const &element,
+             std::vector<std::pair<OverlayElement *, AnchorElement *>> &found) {
     for (layout::Element *child : element.children()) {
         if (auto *overlay = dynamic_cast<OverlayElement *>(child)) {
-            found.emplace_back(overlay, const_cast<AnchorElement *>(static_cast<AnchorElement const *>(&element)));
+            found.emplace_back(
+               overlay,
+               const_cast<AnchorElement *>(static_cast<AnchorElement const *>(&element)));
         }
         collect(*child, found);
     }
@@ -61,7 +64,8 @@ Visual *first_visual(layout::Element &element) {
 
 } // namespace
 
-OverlayElement::OverlayElement(OverlayKind kind) : kind_(kind) {
+OverlayElement::OverlayElement(OverlayKind kind)
+    : kind_(kind) {
     static std::size_t count = 0;
     number_ = ++count;
     if (kind == OverlayKind::Dialog) {
@@ -81,11 +85,26 @@ void OverlayElement::animate_in_once() {
     if (!std::exchange(is_inserted, false) || is_menu() || !animated || !can_animate(*this)) {
         return;
     }
-    AnimationOptions const options{.duration = 0.15, .curve = Curve::EaseOut};
-    animate_in(visual_, {.animation = options}, {}, scale());
+    AnimationOptions const options{
+        .duration = 0.15,
+        .curve = Curve::EaseOut,
+    };
+    animate_in(
+       visual_,
+       {.animation = options},
+       {},
+       scale());
     if (Visual const *panel = first_visual(*children()[0])) {
         float2 const size{pixels(panel->rect().size.width), pixels(panel->rect().size.height)};
-        animate_in(panel->visual(), {.opacity = 1, .scale = 0.95, .animation = options}, size, scale());
+        animate_in(
+           panel->visual(),
+           {
+               .opacity = 1,
+               .scale = 0.95,
+               .animation = options,
+           },
+           size,
+           scale());
     }
 }
 
@@ -93,8 +112,15 @@ double OverlayElement::start_exit() {
     if (is_menu() || !animated) {
         return 0; // its native window closes at once
     }
-    Transition const fade{.animation = {.duration = 0.12, .curve = Curve::EaseOut}};
-    animate_out(visual_, fade, {}, scale());
+    Transition const fade{.animation = {
+                              .duration = 0.12,
+                              .curve = Curve::EaseOut,
+                          }};
+    animate_out(
+       visual_,
+       fade,
+       {},
+       scale());
     if (popup_ != nullptr) {
         popup_->disconnect();
         run_after(fade.animation.duration, [popup = std::exchange(popup_, nullptr)] {});
@@ -110,12 +136,20 @@ std::vector<OverlayElement *> OverlayElement::find_all(layout::Element const &el
         overlay->anchor_ = anchor;
         overlays.push_back(overlay);
     }
-    std::ranges::sort(overlays, {}, &OverlayElement::number_);
+    std::ranges::sort(
+       overlays,
+       {},
+       &OverlayElement::number_);
     return overlays;
 }
 
 OverlayElement *OverlayElement::front(WindowElement const &window) {
-    auto const found = std::ranges::find_if(elements().rbegin(), elements().rend(), [&](OverlayElement const *overlay) { return overlay->window() == &window; });
+    auto const found = std::ranges::find_if(
+       elements().rbegin(),
+       elements().rend(),
+       [&](OverlayElement const *overlay) {
+           return overlay->window() == &window;
+       });
     return found != elements().rend() ? *found : nullptr;
 }
 
@@ -124,7 +158,9 @@ bool OverlayElement::covers(Visual const &visual) {
     return overlay != nullptr && !visual.is_inside(*overlay);
 }
 
-void OverlayElement::give_back_focus(std::weak_ptr<Visual *> visual) { lost_focus().push_back(std::move(visual)); }
+void OverlayElement::give_back_focus(std::weak_ptr<Visual *> visual) {
+    lost_focus().push_back(std::move(visual));
+}
 
 void OverlayElement::move_focus() {
     auto const all_lost = std::exchange(lost_focus(), {});
@@ -208,17 +244,31 @@ void OverlayElement::update_layout(WindowElement &window) {
         Point const at = window.to_screen(anchor.origin);
         MONITORINFO monitor{};
         monitor.cbSize = sizeof monitor;
-        GetMonitorInfoW(MonitorFromPoint({static_cast<LONG>(at.x), static_cast<LONG>(at.y)}, MONITOR_DEFAULTTONEAREST), &monitor);
+        GetMonitorInfoW(
+           MonitorFromPoint(
+              {static_cast<LONG>(at.x), static_cast<LONG>(at.y)},
+              MONITOR_DEFAULTTONEAREST),
+           &monitor);
         RECT const &free = monitor.rcWork; // without the taskbar
-        space = {window.from_screen({free.left, free.top}), {(free.right - free.left) / window.scale(), (free.bottom - free.top) / window.scale()}};
+        space = {
+            window.from_screen({free.left, free.top}),
+            {(free.right - free.left) / window.scale(), (free.bottom - free.top) / window.scale()},
+        };
     }
-    Visual::place(window, nullptr, space, window.scale(), nullptr);
+    Visual::place(
+       window,
+       nullptr,
+       space,
+       window.scale(),
+       nullptr);
     anchor_frame_ = {anchor.origin - space.origin, anchor.size};
     layout::Element::place({}, space.size);
 }
 
 bool OverlayElement::has_popover(WindowElement const &window) {
-    return std::ranges::any_of(elements(), [&](OverlayElement const *element) { return element->window() == &window && element->kind_ == OverlayKind::Popover; });
+    return std::ranges::any_of(elements(), [&](OverlayElement const *element) {
+        return element->window() == &window && element->kind_ == OverlayKind::Popover;
+    });
 }
 
 void OverlayElement::place_popup(bool is_hidden) {
@@ -231,11 +281,24 @@ void OverlayElement::place_popup(bool is_hidden) {
     Rect const panel = children()[0]->frame();
     Point const from = rect().origin + panel.origin - Point{kShadowSpace, kShadowSpace};
     Point const to = rect().origin + panel.origin + Point{panel.size.width + kShadowSpace, panel.size.height + kShadowSpace};
-    popup_->place({static_cast<LONG>(std::lround(from.x * scale())), static_cast<LONG>(std::lround(from.y * scale())), static_cast<LONG>(std::lround(to.x * scale())),
-                   static_cast<LONG>(std::lround(to.y * scale()))}, is_hidden);
+    popup_->place(
+       {
+           static_cast<LONG>(std::lround(from.x * scale())),
+           static_cast<LONG>(std::lround(from.y * scale())),
+           static_cast<LONG>(std::lround(to.x * scale())),
+           static_cast<LONG>(std::lround(to.y * scale())),
+       },
+       is_hidden);
 }
 
-void OverlayElement::place_children(layout::Proposal, Size size) { place_panel(kind_, *children()[0], anchor_frame_, size); }
+void OverlayElement::place_children(layout::Proposal,
+                                    Size size) {
+    place_panel(
+       kind_,
+       *children()[0],
+       anchor_frame_,
+       size);
+}
 
 namespace {
 
@@ -246,14 +309,31 @@ struct OverlayNode : layout::LayoutNode {
     NodeBuilder content;
     bool animated;
 
-    OverlayNode(OverlayKind k, std::function<void(bool)> w, std::optional<Point> p, NodeBuilder c, bool a) : kind(k), write(std::move(w)), at(p), content(std::move(c)), animated(a) {}
+    OverlayNode(OverlayKind k,
+                std::function<void(bool)> w,
+                std::optional<Point> p,
+                NodeBuilder c,
+                bool a)
+        : kind(k),
+          write(std::move(w)),
+          at(p),
+          content(std::move(c)),
+          animated(a) {}
 
-    NodeList build_content() const override { return overlay_panel(kind, content); }
-    std::size_t identity_salt() const override { return content.identity() ^ static_cast<std::size_t>(kind); }
-    std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<OverlayElement>(kind); }
+    NodeList build_content() const override {
+        return overlay_panel(kind, content);
+    }
+    std::size_t identity_salt() const override {
+        return content.identity() ^ static_cast<std::size_t>(kind);
+    }
+    std::unique_ptr<layout::Element> make_element() const override {
+        return std::make_unique<OverlayElement>(kind);
+    }
     void update(layout::Element &element) const override {
         auto &overlay = static_cast<OverlayElement &>(element);
-        overlay.dismiss = [write = write] { write(false); };
+        overlay.dismiss = [write = write] {
+            write(false);
+        };
         overlay.anchor_point = at;
         overlay.animated = animated;
     }
@@ -261,14 +341,26 @@ struct OverlayNode : layout::LayoutNode {
 
 struct AnchorNode : layout::WrapperNode {
     NodePtr overlay; // null while it is closed
-    AnchorNode(NodePtr node, NodePtr o) : WrapperNode(std::move(node)), overlay(std::move(o)) {}
-    NodeList build_content() const override { return overlay ? NodeList{wrapped, overlay} : NodeList{wrapped}; }
-    std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<AnchorElement>(); }
+    AnchorNode(NodePtr node,
+               NodePtr o)
+        : WrapperNode(std::move(node)),
+          overlay(std::move(o)) {}
+    NodeList build_content() const override {
+        return overlay ? NodeList{wrapped, overlay} : NodeList{wrapped};
+    }
+    std::unique_ptr<layout::Element> make_element() const override {
+        return std::make_unique<AnchorElement>();
+    }
 };
 
 } // namespace
 
-Chain present(Chain chain, OverlayKind kind, StateFlag open, NodeBuilder content, std::function<std::optional<Point>()> at, bool animated) {
+Chain present(Chain chain,
+              OverlayKind kind,
+              StateFlag open,
+              NodeBuilder content,
+              std::function<std::optional<Point>()> at,
+              bool animated) {
     return component_around(std::move(chain), [=](NodePtr const &wrapped) {
         NodePtr overlay = open.read() ? std::make_shared<OverlayNode>(kind, open.write, at ? at() : std::nullopt, content, animated) : nullptr;
         BuildContext::emit(std::make_shared<AnchorNode>(wrapped, std::move(overlay)));

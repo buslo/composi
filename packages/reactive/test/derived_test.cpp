@@ -44,7 +44,9 @@ TEST(Derived, RecomputesWhenInputChanges) {
 
 TEST(Derived, EqualRecomputeDoesNotWakeReaders) {
     State<int> a{2};
-    Derived<int> sign = derived([&] { return *a > 0 ? 1 : 0; });
+    Derived<int> sign = derived([&] {
+        return *a > 0 ? 1 : 0;
+    });
 
     int readerRuns = 0;
     Scope reader([&] {
@@ -65,8 +67,12 @@ TEST(Derived, EqualRecomputeDoesNotWakeReaders) {
 
 TEST(Derived, ChainedDerivedCascades) {
     State<int> a{1};
-    Derived<int> twice = derived([&] { return *a * 2; });
-    Derived<int> plusOne = derived([&] { return *twice + 1; });
+    Derived<int> twice = derived([&] {
+        return *a * 2;
+    });
+    Derived<int> plusOne = derived([&] {
+        return *twice + 1;
+    });
 
     EXPECT_EQ(*plusOne, 3);
     a = 10;
@@ -76,7 +82,9 @@ TEST(Derived, ChainedDerivedCascades) {
 
 TEST(Derived, PeekReadsWithoutSubscribing) {
     State<int> a{2};
-    Derived<int> d = derived([&] { return *a * 10; });
+    Derived<int> d = derived([&] {
+        return *a * 10;
+    });
 
     int runs = 0;
     int seen = -1;
@@ -96,12 +104,16 @@ TEST(Derived, PeekReadsWithoutSubscribing) {
 
 TEST(Binding, DerivedFormIsReactive) {
     State<int> a{4};
-    Derived<int> d = derived([&] { return *a + 1; });
+    Derived<int> d = derived([&] {
+        return *a + 1;
+    });
     Binding<int> b{d};
     EXPECT_TRUE(b.reactive());
 
     int seen = -1;
-    Scope scope([&] { seen = b.evaluate(); });
+    Scope scope([&] {
+        seen = b.evaluate();
+    });
     scope.run();
     EXPECT_EQ(seen, 5);
 

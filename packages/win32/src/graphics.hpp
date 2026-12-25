@@ -16,20 +16,32 @@ public:
     /// Makes them at the first call, which must be on the UI thread.
     static Graphics &get();
 
-    wuc::Compositor const &compositor() const { return compositor_; }
-    ID2D1Factory6 &d2d() const { return *d2d_; }
-    IDWriteFactory7 &dwrite() const { return *dwrite_; }
-    IWICImagingFactory &wic() const { return *wic_; }
+    wuc::Compositor const &compositor() const {
+        return compositor_;
+    }
+    ID2D1Factory6 &d2d() const {
+        return *d2d_;
+    }
+    IDWriteFactory7 &dwrite() const {
+        return *dwrite_;
+    }
+    IWICImagingFactory &wic() const {
+        return *wic_;
+    }
 
     /// Something to draw on. A SpriteVisual shows it through a surface brush.
     wuc::CompositionDrawingSurface make_surface() const;
 
     /// Clears the surface, gives it a size in pixels, and draws on it. One unit of the context is one pixel.
     /// If the graphics card is gone, it takes the new one, and `lost` tells each element to draw again.
-    void draw(wuc::CompositionDrawingSurface const &surface, SIZE pixels, std::function<void(ID2D1DeviceContext5 &)> const &paint);
+    void draw(wuc::CompositionDrawingSurface const &surface,
+              SIZE pixels,
+              std::function<void(ID2D1DeviceContext5 &)> const &paint);
 
     /// Counts the graphics devices. A bitmap of an old one does not work on the new one.
-    unsigned generation() const { return generation_; }
+    unsigned generation() const {
+        return generation_;
+    }
 
     std::function<void()> lost;
 

@@ -14,11 +14,14 @@
 namespace composi::ui {
 namespace {
 
-enum class Field { Name,
-                   Mail };
+enum class Field {
+    Name,
+    Mail
+};
 
 /// True if the subview with this index has the focus. The editor of a text field is a subview of the field.
-bool has_focus(Fixture &f, NSUInteger index) {
+bool has_focus(Fixture &f,
+               NSUInteger index) {
     NSResponder *responder = f.window().firstResponder;
     return [responder isKindOfClass:NSView.class] && responder != f.root() && [static_cast<NSView *>(responder) isDescendantOf:f.root().subviews[index]];
 }
@@ -28,7 +31,9 @@ bool has_focus(Fixture &f, NSUInteger index) {
 TEST(Focus, AStateMovesTheFocus) {
     State text{""};
     State focused{false};
-    Fixture f([=] { TextField(text) | Focused{focused}; });
+    Fixture f([=] {
+        TextField(text) | Focused{focused};
+    });
     EXPECT_FALSE(has_focus(f, 0));
     focused = true;
     f.app.update();
@@ -41,7 +46,9 @@ TEST(Focus, AStateMovesTheFocus) {
 TEST(Focus, TheUserWritesTheState) {
     State text{""};
     State focused{false};
-    Fixture f([=] { TextEditor(text) | Focused{focused}; });
+    Fixture f([=] {
+        TextEditor(text) | Focused{focused};
+    });
     [f.window() makeFirstResponder:static_cast<NSScrollView *>(f.root().subviews[0]).documentView];
     EXPECT_TRUE(*focused);
     f.app.update();
@@ -99,8 +106,15 @@ TEST(Focus, ANewInputTakesTheFocusOfTheOldOne) {
     State id{1};
     State text{""};
     State focused{true};
-    Component const input([=](int) { TextEditor(text) | Focused{focused}; });
-    Fixture f([=] { Keyed(*id, input, 0); });
+    Component const input([=](int) {
+        TextEditor(text) | Focused{focused};
+    });
+    Fixture f([=] {
+        Keyed(
+           *id,
+           input,
+           0);
+    });
     NSView *old = f.root().subviews[0];
     id = 2;
     f.app.update();
@@ -112,7 +126,9 @@ TEST(Focus, ANewInputTakesTheFocusOfTheOldOne) {
 
 TEST(Focus, WithoutAnInputTheStateGoesBackToFalse) {
     State focused{true};
-    Fixture f([=] { Text("x") | Focused{focused}; });
+    Fixture f([=] {
+        Text("x") | Focused{focused};
+    });
     f.app.update();
     EXPECT_FALSE(*focused);
 }

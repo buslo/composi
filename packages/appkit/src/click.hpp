@@ -24,16 +24,22 @@ public:
 
     /// Without `enabled`, the element ignores a click. It is pale then and during a press, but with `report` the content draws that.
     /// `report` gets true when a press starts, and false when it ends or leaves the element.
-    void set(std::function<void()> action, bool enabled, std::function<void(bool)> report = {});
+    void set(std::function<void()> action,
+             bool enabled,
+             std::function<void(bool)> report = {});
 
     /// The view calls it for each change of the press.
     void report_press(bool pressed) const;
-    bool draws_press() const { return static_cast<bool>(report_); }
+    bool draws_press() const {
+        return static_cast<bool>(report_);
+    }
 
     bool activate() override;
 
     NSView *view() const override;
-    NSView *focus_view() const override { return view(); }
+    NSView *focus_view() const override {
+        return view();
+    }
     CALayer *layer() const override;
 
 private:

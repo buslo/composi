@@ -15,7 +15,9 @@ constexpr wchar_t const *kClass = L"composi.popup";
 
 } // namespace
 
-PopupWindow::PopupWindow(WindowElement &owner, wuc::Visual const &content) : owner_(owner.handle()) {
+PopupWindow::PopupWindow(WindowElement &owner,
+                         wuc::Visual const &content)
+    : owner_(owner.handle()) {
     static bool const is_registered = [] {
         WNDCLASSEXW type{};
         type.cbSize = sizeof type;
@@ -25,17 +27,39 @@ PopupWindow::PopupWindow(WindowElement &owner, wuc::Visual const &content) : own
         return RegisterClassExW(&type) != 0;
     }();
     winrt::check_bool(is_registered);
-    handle_ = CreateWindowExW(WS_EX_NOREDIRECTIONBITMAP | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, kClass, L"", WS_POPUP, 0, 0, 1, 1, owner_, nullptr, GetModuleHandleW(nullptr), nullptr);
+    handle_ = CreateWindowExW(
+       WS_EX_NOREDIRECTIONBITMAP | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW,
+       kClass,
+       L"",
+       WS_POPUP,
+       0,
+       0,
+       1,
+       1,
+       owner_,
+       nullptr,
+       GetModuleHandleW(nullptr),
+       nullptr);
     winrt::check_pointer(handle_);
-    SetWindowLongPtrW(handle_, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(&owner));
+    SetWindowLongPtrW(
+       handle_,
+       GWLP_USERDATA,
+       reinterpret_cast<LONG_PTR>(&owner));
     BOOL const on = TRUE;
-    DwmSetWindowAttribute(handle_, DWMWA_USE_HOSTBACKDROPBRUSH, &on, sizeof on); // the blur of a material. It needs Windows 11
+    DwmSetWindowAttribute(
+       handle_,
+       DWMWA_USE_HOSTBACKDROPBRUSH,
+       &on,
+       sizeof on); // the blur of a material. It needs Windows 11
 
     wuc::Compositor const &compositor = Graphics::get().compositor();
     root_ = compositor.CreateContainerVisual();
     root_.Children().InsertAtTop(content);
     auto const interop = compositor.as<ABI::Windows::UI::Composition::Desktop::ICompositorDesktopInterop>();
-    winrt::check_hresult(interop->CreateDesktopWindowTarget(handle_, FALSE, reinterpret_cast<ABI::Windows::UI::Composition::Desktop::IDesktopWindowTarget **>(winrt::put_abi(target_))));
+    winrt::check_hresult(interop->CreateDesktopWindowTarget(
+       handle_,
+       FALSE,
+       reinterpret_cast<ABI::Windows::UI::Composition::Desktop::IDesktopWindowTarget **>(winrt::put_abi(target_))));
     target_.Root(root_);
     RegisterDragDrop(handle_, owner.drop_target());
 }
@@ -49,18 +73,37 @@ PopupWindow::~PopupWindow() {
 
 void PopupWindow::disconnect() {
     RevokeDragDrop(handle_);
-    SetWindowLongPtrW(handle_, GWLP_USERDATA, 0);
+    SetWindowLongPtrW(
+       handle_,
+       GWLP_USERDATA,
+       0);
 }
 
-void PopupWindow::place(RECT frame, bool is_hidden) {
-    root_.Offset({static_cast<float>(-frame.left), static_cast<float>(-frame.top), 0});
+void PopupWindow::place(RECT frame,
+                        bool is_hidden) {
+    root_.Offset({
+        static_cast<float>(-frame.left),
+        static_cast<float>(-frame.top),
+        0,
+    });
     POINT origin{0, 0};
     ClientToScreen(owner_, &origin);
-    OffsetRect(&frame, origin.x, origin.y);
+    OffsetRect(
+       &frame,
+       origin.x,
+       origin.y);
     bool const was_visible = IsWindowVisible(handle_) != FALSE;
     bool const is_visible = !is_hidden && IsWindowVisible(owner_) != FALSE;
-    UINT const change = is_visible == was_visible ? SWP_NOZORDER : is_visible ? SWP_SHOWWINDOW : SWP_HIDEWINDOW;
-    SetWindowPos(handle_, HWND_TOP, frame.left, frame.top, frame.right - frame.left, frame.bottom - frame.top, SWP_NOACTIVATE | SWP_NOOWNERZORDER | change);
+    UINT const change = is_visible == was_visible ? SWP_NOZORDER : is_visible ? SWP_SHOWWINDOW
+                                                                              : SWP_HIDEWINDOW;
+    SetWindowPos(
+       handle_,
+       HWND_TOP,
+       frame.left,
+       frame.top,
+       frame.right - frame.left,
+       frame.bottom - frame.top,
+       SWP_NOACTIVATE | SWP_NOOWNERZORDER | change);
 }
 
 bool PopupWindow::is_at_pointer(HWND owner) {
@@ -71,7 +114,10 @@ bool PopupWindow::is_at_pointer(HWND owner) {
     return window != nullptr && GetWindow(window, GW_OWNER) == owner && GetClassNameW(window, name, 32) != 0 && std::wstring_view(name) == kClass;
 }
 
-LRESULT CALLBACK PopupWindow::handle_message(HWND window, UINT message, WPARAM wparam, LPARAM lparam) noexcept {
+LRESULT CALLBACK PopupWindow::handle_message(HWND window,
+                                             UINT message,
+                                             WPARAM wparam,
+                                             LPARAM lparam) noexcept {
     switch (message) {
     case WM_MOUSEACTIVATE:
         return MA_NOACTIVATE;
@@ -88,13 +134,21 @@ LRESULT CALLBACK PopupWindow::handle_message(HWND window, UINT message, WPARAM w
     WindowElement *owner = owner_of(window);
     if (owner != nullptr) {
         // The popup, and also its owner, can be gone after this call.
-        if (auto const result = owner->popup_message(window, message, wparam, lparam)) {
+        if (auto const result = owner->popup_message(
+               window,
+               message,
+               wparam,
+               lparam)) {
             return *result;
         }
     } else if (message == WM_NCHITTEST) {
         return HTTRANSPARENT;
     }
-    return DefWindowProcW(window, message, wparam, lparam);
+    return DefWindowProcW(
+       window,
+       message,
+       wparam,
+       lparam);
 }
 
 } // namespace composi::ui

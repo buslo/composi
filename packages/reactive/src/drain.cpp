@@ -102,17 +102,23 @@ void run_until_idle() {
 
 } // namespace
 
-void set_drain_policy(DrainPolicy policy) { runtime().policy = policy; }
+void set_drain_policy(DrainPolicy policy) {
+    runtime().policy = policy;
+}
 
 void drain() {
     detail::check_thread();
     struct Draining {
         bool previous = std::exchange(runtime().draining, true);
-        ~Draining() { runtime().draining = previous; }
+        ~Draining() {
+            runtime().draining = previous;
+        }
     } draining;
     run_until_idle();
 }
 
-void recompose() { drain(); }
+void recompose() {
+    drain();
+}
 
 } // namespace composi

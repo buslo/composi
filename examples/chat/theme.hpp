@@ -7,8 +7,14 @@ namespace chat {
 using namespace composi;
 using namespace composi::ui;
 
-constexpr Color rgb(unsigned hex, double alpha = 1) {
-    return {((hex >> 16) & 255) / 255.0, ((hex >> 8) & 255) / 255.0, (hex & 255) / 255.0, alpha};
+constexpr Color rgb(unsigned hex,
+                    double alpha = 1) {
+    return {
+        ((hex >> 16) & 255) / 255.0,
+        ((hex >> 8) & 255) / 255.0,
+        (hex & 255) / 255.0,
+        alpha,
+    };
 }
 
 // These colors are the same in each theme.
@@ -28,10 +34,17 @@ inline ColorKey const muted{rgb(0x949ba4)};
 
 namespace styles::background {
 inline ColorKey const rail{rgb(0x1e1f22)};
-inline PaintKey const sidebar{Material{.kind = MaterialKind::Sidebar, .appearance = Appearance::Dark}};
+inline PaintKey const sidebar{Material{
+    .kind = MaterialKind::Sidebar,
+    .appearance = Appearance::Dark,
+}};
 inline ColorKey const panel{rgb(0x232428)};
 inline ColorKey const chat{rgb(0x313338)};
-inline PaintKey const bar{Material{.kind = MaterialKind::Header, .blend = Blend::WithinWindow, .appearance = Appearance::Dark}}; // the messages scroll behind it
+inline PaintKey const bar{Material{
+    .kind = MaterialKind::Header,
+    .blend = Blend::WithinWindow,
+    .appearance = Appearance::Dark,
+}}; // the messages scroll behind it
 inline ColorKey const field{rgb(0x383a40)};
 inline ColorKey const chip{rgb(0x2b2d31)};
 inline ColorKey const selected{rgb(0x7f8590, 0.35)};
@@ -43,7 +56,10 @@ namespace foreground = styles::foreground;
 namespace background = styles::background;
 
 /// Fills the width, with the content on the left.
-inline constexpr Frame kLeft{.width = kInfinity, .align = {Align::Start, Align::Center}};
+inline constexpr Frame kLeft{
+    .width = kInfinity,
+    .align = {Align::Start, Align::Center},
+};
 
 extern Theme const kDark;
 extern Theme const kLight;

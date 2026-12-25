@@ -27,26 +27,40 @@ struct Node {
     virtual void apply(PlatformHandle target) const = 0;
 
     /// True if this node has no platform object of its own.
-    virtual bool is_grouping() const { return false; }
+    virtual bool is_grouping() const {
+        return false;
+    }
 
     /// The body that emits the children of a component. Null for other nodes.
-    virtual std::function<void()> const *recompose_body() const { return nullptr; }
+    virtual std::function<void()> const *recompose_body() const {
+        return nullptr;
+    }
 
     /// The children of a container node. Their platform objects attach to the object of this node.
-    virtual NodeList build_content() const { return {}; }
+    virtual NodeList build_content() const {
+        return {};
+    }
 
     /// The Local values that this node sets for its children.
-    virtual std::span<LocalValue const> provided_locals() const { return {}; }
+    virtual std::span<LocalValue const> provided_locals() const {
+        return {};
+    }
 
     /// A body that runs at creation, and again when a cell that it read changes. Empty if there is none.
-    virtual std::function<void()> make_sink(PlatformHandle) const { return {}; }
+    virtual std::function<void()> make_sink(PlatformHandle) const {
+        return {};
+    }
 
     /// The values that the sink captures. An update makes the sink again only if they changed.
-    virtual Deps sink_deps() const { return {}; }
+    virtual Deps sink_deps() const {
+        return {};
+    }
 
     /// A number that separates two nodes of the same type that must not replace each other in place.
     /// A container returns NodeBuilder::identity(). A node with an optional sink returns whether it has the sink.
-    virtual std::size_t identity_salt() const { return 0; }
+    virtual std::size_t identity_salt() const {
+        return 0;
+    }
 
     /// The node that this modifier wraps. Null for the innermost node.
     NodePtr inner;
@@ -71,9 +85,15 @@ struct NodeModifier : Node {
     }
 
     // A modifier around a grouping node, such as wrap_locals(), is a grouping node too.
-    bool is_grouping() const override { return inner && inner->is_grouping(); }
-    std::function<void()> const *recompose_body() const override { return inner ? inner->recompose_body() : nullptr; }
-    std::span<LocalValue const> provided_locals() const override { return inner ? inner->provided_locals() : std::span<LocalValue const>{}; }
+    bool is_grouping() const override {
+        return inner && inner->is_grouping();
+    }
+    std::function<void()> const *recompose_body() const override {
+        return inner ? inner->recompose_body() : nullptr;
+    }
+    std::span<LocalValue const> provided_locals() const override {
+        return inner ? inner->provided_locals() : std::span<LocalValue const>{};
+    }
 };
 
 } // namespace composi

@@ -29,15 +29,23 @@ using One = std::optional<int>;
 using Many = std::vector<int>;
 
 /// 20 high rows without a look. The first one has the id 1.
-ListStyle const plain{[](ListStyleConfiguration const &configuration) { configuration.row() | Frame{.height = 20}; }};
+ListStyle const plain{[](ListStyleConfiguration const &configuration) {
+    configuration.row() | Frame{.height = 20};
+}};
 
 Many ids(int count) {
     Many all(static_cast<std::size_t>(count));
-    std::iota(all.begin(), all.end(), 1);
+    std::iota(
+       all.begin(),
+       all.end(),
+       1);
     return all;
 }
 
-void press(Fixture &f, double y, NSEventModifierFlags flags = 0, int clicks = 1) {
+void press(Fixture &f,
+           double y,
+           NSEventModifierFlags flags = 0,
+           int clicks = 1) {
     NSView *target = [f.root() hitTest:[f.root().superview convertPoint:NSMakePoint(50, y) fromView:f.root()]];
     NSPoint const point = [f.root() convertPoint:NSMakePoint(50, y) toView:nil];
     auto const event = [&](NSEventType type) {
@@ -48,7 +56,9 @@ void press(Fixture &f, double y, NSEventModifierFlags flags = 0, int clicks = 1)
     f.app.update();
 }
 
-void type(Fixture &f, unichar character, NSEventModifierFlags flags = 0) {
+void type(Fixture &f,
+          unichar character,
+          NSEventModifierFlags flags = 0) {
     [f.window().firstResponder keyDown:key([NSString stringWithCharacters:&character length:1], flags)];
     f.app.update();
 }
@@ -57,7 +67,14 @@ void type(Fixture &f, unichar character, NSEventModifierFlags flags = 0) {
 
 TEST(List, APressSelectsARowAndTheArrowKeysMoveTheSelection) {
     State<One> selected{std::nullopt};
-    Fixture f([=] { List(ids(3), selected, [](int) {}, {.padding = {0}}) | plain; });
+    Fixture f([=] {
+        List(
+           ids(3),
+           selected,
+           [](int) {},
+           {.padding = {0}})
+           | plain;
+    });
     press(f, 30);
     EXPECT_EQ(*selected, One{2});
     type(f, NSDownArrowFunctionKey);
@@ -76,52 +93,118 @@ TEST(List, APressSelectsARowAndTheArrowKeysMoveTheSelection) {
 
 TEST(List, AKeyScrollsToARowThatDoesNotExistYet) {
     State<One> selected{std::nullopt};
-    Fixture f([=] { List(ids(1000), selected, [](int) {}, {.padding = {0}}) | plain; });
+    Fixture f([=] {
+        List(
+           ids(1000),
+           selected,
+           [](int) {},
+           {.padding = {0}})
+           | plain;
+    });
     NSScrollView *scroll = find<NSScrollView>(f.root());
     press(f, 10);
     type(f, NSEndFunctionKey);
     EXPECT_EQ(*selected, One{1000});
-    EXPECT_NEAR(scroll.contentView.bounds.origin.y, 1000 * 20 - 100, 1);
+    EXPECT_NEAR(
+       scroll.contentView.bounds.origin.y,
+       1000 * 20 - 100,
+       1);
     type(f, NSUpArrowFunctionKey); // is visible
-    EXPECT_NEAR(scroll.contentView.bounds.origin.y, 1000 * 20 - 100, 1);
+    EXPECT_NEAR(
+       scroll.contentView.bounds.origin.y,
+       1000 * 20 - 100,
+       1);
     type(f, NSHomeFunctionKey);
-    EXPECT_NEAR(scroll.contentView.bounds.origin.y, 0, 1);
+    EXPECT_NEAR(
+       scroll.contentView.bounds.origin.y,
+       0,
+       1);
     for (int i = 0; i < 5; ++i) {
         type(f, NSDownArrowFunctionKey);
     }
-    EXPECT_NEAR(scroll.contentView.bounds.origin.y, 20, 1); // only as far as the sixth row needs
+    EXPECT_NEAR(
+       scroll.contentView.bounds.origin.y,
+       20,
+       1); // only as far as the sixth row needs
 }
 
 TEST(List, SelectsMoreThanOneRowWithShiftAndCmd) {
     State<Many> selected{Many{}};
-    Fixture f([=] { List(ids(5), selected, [](int) {}, {.padding = {0}}) | plain; });
+    Fixture f([=] {
+        List(
+           ids(5),
+           selected,
+           [](int) {},
+           {.padding = {0}})
+           | plain;
+    });
     press(f, 30);
-    press(f, 70, NSEventModifierFlagShift);
+    press(
+       f,
+       70,
+       NSEventModifierFlagShift);
     EXPECT_EQ(*selected, (Many{2, 3, 4}));
-    press(f, 10, NSEventModifierFlagShift); // from the same anchor
+    press(
+       f,
+       10,
+       NSEventModifierFlagShift); // from the same anchor
     EXPECT_EQ(*selected, (Many{1, 2}));
-    press(f, 90, NSEventModifierFlagCommand);
+    press(
+       f,
+       90,
+       NSEventModifierFlagCommand);
     EXPECT_EQ(*selected, (Many{1, 2, 5}));
-    press(f, 10, NSEventModifierFlagCommand);
+    press(
+       f,
+       10,
+       NSEventModifierFlagCommand);
     EXPECT_EQ(*selected, (Many{2, 5}));
     press(f, 50);
     EXPECT_EQ(*selected, (Many{3}));
-    type(f, NSDownArrowFunctionKey, NSEventModifierFlagShift);
+    type(
+       f,
+       NSDownArrowFunctionKey,
+       NSEventModifierFlagShift);
     EXPECT_EQ(*selected, (Many{3, 4}));
-    type(f, NSUpArrowFunctionKey, NSEventModifierFlagShift);
-    type(f, NSUpArrowFunctionKey, NSEventModifierFlagShift);
+    type(
+       f,
+       NSUpArrowFunctionKey,
+       NSEventModifierFlagShift);
+    type(
+       f,
+       NSUpArrowFunctionKey,
+       NSEventModifierFlagShift);
     EXPECT_EQ(*selected, (Many{2, 3}));
-    type(f, 'a', NSEventModifierFlagCommand);
+    type(
+       f,
+       'a',
+       NSEventModifierFlagCommand);
     EXPECT_EQ(*selected, ids(5));
 }
 
 TEST(List, ADoubleClickAndEnterOpenARow) {
     State<One> selected{std::nullopt};
     auto const opened = std::make_shared<Many>();
-    Fixture f([=] { List(ids(3), selected, [](int) {}, {.padding = {0}, .on_open = [=](int id) { opened->push_back(id); }}) | plain; });
+    Fixture f([=] {
+        List(
+           ids(3),
+           selected,
+           [](int) {},
+           {
+               .padding = {0},
+               .on_open = [=](int id) {
+                   opened->push_back(id);
+               },
+           })
+           | plain;
+    });
     press(f, 30);
     EXPECT_TRUE(opened->empty());
-    press(f, 30, 0, 2);
+    press(
+       f,
+       30,
+       0,
+       2);
     EXPECT_EQ(*opened, (Many{2}));
     type(f, NSDownArrowFunctionKey);
     type(f, '\r');
@@ -130,7 +213,15 @@ TEST(List, ADoubleClickAndEnterOpenARow) {
 
 TEST(List, WritesAControlledSelectionOnlyThroughItsFunction) {
     State open{1};
-    Fixture f([=] { List(ids(3), {One{*open}, [=](int id) { open = id * 10; }}, [](int) {}, {.padding = {0}}) | plain; });
+    Fixture f([=] {
+        List(
+           ids(3),
+           {One{*open}, [=](int id) {
+                open = id * 10;
+            }},
+           [](int) {}, {.padding = {0}})
+           | plain;
+    });
     press(f, 30);
     EXPECT_EQ(*open, 20);
 }
@@ -143,14 +234,26 @@ TEST(List, KeepsTheFocusWhileANavigationPathShowsTheRow) {
     NavigationPath<Route> const path{Rows{}};
     State width{100.0};
     Fixture f([=] {
-        NavigationSplitView(path, width, {.min = 60}, {
-                                                          [=](Rows) {
-                                                              auto const open = path.routes();
-                                                              One const row = open.size() > 1 ? One{std::get<int>(open[1])} : std::nullopt;
-                                                              List(ids(3), {row, [=](int id) { path.select(id); }}, [](int) {}, {.padding = {0}}) | plain;
-                                                          },
-                                                          [](int const &) { Text("details"); },
-                                                      });
+        NavigationSplitView(
+           path,
+           width,
+           {.min = 60},
+           {
+               [=](Rows) {
+                   auto const open = path.routes();
+                   One const row = open.size() > 1 ? One{std::get<int>(open[1])} : std::nullopt;
+                   List(
+                      ids(3),
+                      {row, [=](int id) {
+                           path.select(id);
+                       }},
+                      [](int) {}, {.padding = {0}})
+                      | plain;
+               },
+               [](int const &) {
+                   Text("details");
+               },
+           });
     });
     [f.window() setContentSize:NSMakeSize(600, 100)];
     f.app.update();
@@ -163,15 +266,29 @@ TEST(List, KeepsTheFocusWhileANavigationPathShowsTheRow) {
 TEST(List, TheUserCanDragARow) {
     State<Many> selected{Many{}};
     Fixture f([=] {
-        List(ids(5), selected, [](int) {}, {.padding = {0}, .around_row = [](int id, Chain row) { return std::move(row) | Draggable{id}; }}) | plain;
+        List(
+           ids(5),
+           selected,
+           [](int) {},
+           {
+               .padding = {0},
+               .around_row = [](int id, Chain row) {
+                   return std::move(row) | Draggable{id};
+               },
+           })
+           | plain;
     });
     press(f, 10);
-    press(f, 30, NSEventModifierFlagShift);
+    press(
+       f,
+       30,
+       NSEventModifierFlagShift);
     auto const send = [&](NSEventType type, double y) {
         NSView *target = [f.root() hitTest:[f.root().superview convertPoint:NSMakePoint(50, 30) fromView:f.root()]];
         NSPoint const point = [f.root() convertPoint:NSMakePoint(50, y) toView:nil];
         NSEvent *event = [NSEvent mouseEventWithType:type location:point modifierFlags:0 timestamp:0 windowNumber:f.window().windowNumber context:nil eventNumber:77 clickCount:1 pressure:1];
-        type == NSEventTypeLeftMouseDown ? [target mouseDown:event] : type == NSEventTypeLeftMouseUp ? [target mouseUp:event] : [target mouseDragged:event];
+        type == NSEventTypeLeftMouseDown ? [target mouseDown:event] : type == NSEventTypeLeftMouseUp ? [target mouseUp:event]
+                                                                                                     : [target mouseDragged:event];
         f.app.update();
     };
     send(NSEventTypeLeftMouseDown, 30);
@@ -190,9 +307,18 @@ TEST(List, TheUserCanDragARow) {
 TEST(List, TheStyleKnowsTheSelectionAndTheFocus) {
     State<One> selected{One{1}};
     ListStyle const marks{[](ListStyleConfiguration const &configuration) {
-        Fill(Rectangle{}, !configuration.is_selected ? Color{1, 1, 1} : configuration.is_focused ? Color{1, 0, 0} : Color{0, 0, 1}) | Frame{.height = 20};
+        Fill(Rectangle{}, !configuration.is_selected ? Color{1, 1, 1} : configuration.is_focused ? Color{1, 0, 0}
+                                                                                                 : Color{0, 0, 1})
+           | Frame{.height = 20};
     }};
-    Fixture f([=] { List(ids(3), selected, [](int) {}, {.padding = {0}}) | marks; });
+    Fixture f([=] {
+        List(
+           ids(3),
+           selected,
+           [](int) {},
+           {.padding = {0}})
+           | marks;
+    });
     EXPECT_EQ(Bitmap(f.root()).at(50, 10), (Pixel{0, 0, 255}));
     press(f, 30);
     Bitmap const after(f.root());
@@ -202,7 +328,14 @@ TEST(List, TheStyleKnowsTheSelectionAndTheFocus) {
 
 TEST(List, VoiceOverSelectsARow) {
     State<One> selected{One{1}};
-    Fixture f([=] { List(ids(2), selected, [](int id) { Text(id == 1 ? "one" : "two"); }); });
+    Fixture f([=] {
+        List(
+           ids(2),
+           selected,
+           [](int id) {
+               Text(id == 1 ? "one" : "two");
+           });
+    });
     NSArray *rows = [[f.root() accessibilityChildren].firstObject accessibilityChildren]; // in the scroll area
     ASSERT_GE(rows.count, 2U);
     EXPECT_TRUE([[rows[1] accessibilityRole] isEqual:NSAccessibilityRowRole]);
@@ -222,8 +355,16 @@ struct Item {
 
 /// The input is the last id of the page before.
 struct ListItems {
-    static std::vector<Item> run(int &, int const &, std::stop_token) { return {}; }
-    static std::optional<int> next(int const &, std::vector<Item> const &page) { return page.back().id < 1000 ? std::optional(page.back().id) : std::nullopt; }
+    static std::vector<Item> run(
+       int &,
+       int const &,
+       std::stop_token) {
+        return {};
+    }
+    static std::optional<int> next(int const &,
+                                   std::vector<Item> const &page) {
+        return page.back().id < 1000 ? std::optional(page.back().id) : std::nullopt;
+    }
 };
 
 } // namespace
@@ -248,13 +389,23 @@ TEST(LoadMoreRow, LoadsTheNextPageWhenTheUserComesNearIt) {
     std::optional<Failure> failure;
     Fixture f([&] {
         ProvideQueries(client, Component([&] {
-            PagedQuery<ListItems> const items{0};
-            failure = items.more_failure();
-            if (auto const all = items.value()) {
-                rows = all->size();
-                List(ids(static_cast<int>(rows)), selected, [](int) {}, {.padding = {0}, .footer = [=] { LoadMoreRow(items); }}) | plain;
-            }
-        }));
+                           PagedQuery<ListItems> const items{0};
+                           failure = items.more_failure();
+                           if (auto const all = items.value()) {
+                               rows = all->size();
+                               List(
+                                  ids(static_cast<int>(rows)),
+                                  selected,
+                                  [](int) {},
+                                  {
+                                      .padding = {0},
+                                      .footer = [=] {
+                                          LoadMoreRow(items);
+                                      },
+                                  })
+                                  | plain;
+                           }
+                       }));
     });
     f.app.update();
     EXPECT_EQ(rows, 100u);

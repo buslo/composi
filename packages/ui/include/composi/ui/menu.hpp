@@ -33,7 +33,8 @@ struct Shortcut {
     bool control = false;
     bool operator==(Shortcut const &) const = default;
 };
-Chain operator|(Chain chain, Shortcut shortcut);
+Chain operator|(Chain chain,
+                Shortcut shortcut);
 
 struct MenuItemOptions {
     /// The item shows this key. Only a MenuBar always listens to it.
@@ -42,20 +43,25 @@ struct MenuItemOptions {
     bool disabled = false;
 };
 
-void MenuItem(std::string title, std::function<void()> action, MenuItemOptions options = {});
-void SubMenu(std::string title, NodeBuilder content);
+void MenuItem(std::string title,
+              std::function<void()> action,
+              MenuItemOptions options = {});
+void SubMenu(std::string title,
+             NodeBuilder content);
 void MenuDivider();
 
 /// A button that opens a menu inside the window. The arrow keys, Return, and Escape work in it, and a click opens a SubMenu:
 ///   Menu("Add", [=] { MenuItem("File", add_file); });
-Chain Menu(std::string label, NodeBuilder content);
+Chain Menu(std::string label,
+           NodeBuilder content);
 
 /// Opens a menu on a right click, or on a click with control, on the element: `row() | ContextMenu{[=] { MenuItem("Delete", remove); }}`.
 /// The nearest one around the click wins.
 struct ContextMenu {
     NodeBuilder content;
 };
-Chain operator|(Chain chain, ContextMenu menu);
+Chain operator|(Chain chain,
+                ContextMenu menu);
 
 /// Adds native menus to the menu bar: at the top of the screen on macOS, and in the window on Windows. Declare it next to the windows, in the content of run():
 ///   MenuBar([=] { SubMenu("File", [=] { MenuItem("New", add, {.shortcut = Shortcut{"n"}}); }); });

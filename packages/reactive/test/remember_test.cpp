@@ -77,7 +77,9 @@ TEST(Remember, OccurrenceDisambiguatesRepeatedCallSite) {
     int xv = -1;
     int yv = -1;
     std::optional<State<int>> keepX;
-    auto cell = [&] { return State{7}; }; // single State call site
+    auto cell = [&] {
+        return State{7};
+    }; // single State call site
 
     Scope scope([&] {
         auto x = cell(); // occurrence 0 at that site
@@ -113,8 +115,12 @@ TEST(Remember, KeyNamespacesSlots) {
     };
 
     Scope scope([&] {
-        key(std::string("a"), [&] { cell(av, &keepA); });
-        key(std::string("b"), [&] { cell(bv, nullptr); }); // distinct group -> distinct slot
+        key(std::string("a"), [&] {
+            cell(av, &keepA);
+        });
+        key(std::string("b"), [&] {
+            cell(bv, nullptr);
+        }); // distinct group -> distinct slot
     });
 
     scope.run();
@@ -207,12 +213,17 @@ TEST(Remember, SweepPreservesStillVisitedSlots) {
 }
 
 TEST(Remember, OutsideActiveScopeThrows) {
-    EXPECT_THROW((void) remember([] { return 0; }), std::runtime_error);
+    EXPECT_THROW((void) remember([] {
+                     return 0;
+                 }),
+                 std::runtime_error);
     EXPECT_THROW(key(1, [] {}), std::runtime_error);
 }
 
 TEST(StateDeclaration, OutsideAScopeEachStateIsNew) {
-    auto const make = [] { return State{1}; };
+    auto const make = [] {
+        return State{1};
+    };
     State a = make();
     State b = make();
     a = 2;
@@ -246,8 +257,14 @@ TEST(StateDeclaration, EachRememberedModelOwnsItsState) {
     Scope scope([&] {
         counts.clear();
         for (int id = 0; id < *size; ++id) {
-            key(id, [&] { counts.push_back(remember([] { return Model{}; }).count); });
-            Model &unkeyed = remember([] { return Model{}; });
+            key(id, [&] {
+                counts.push_back(remember([] {
+                                     return Model{};
+                                 }).count);
+            });
+            Model &unkeyed = remember([] {
+                return Model{};
+            });
             counts.push_back(unkeyed.count);
         }
     });

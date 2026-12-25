@@ -29,7 +29,13 @@ Component const chat_screen([] {
         Row([=] {
             server_rail(servers, server);
             sidebar(*server);
-            Keyed(channel->name, message_list, channel, members, light, writing); // each channel starts at its end
+            Keyed(
+               channel->name,
+               message_list,
+               channel,
+               members,
+               light,
+               writing); // each channel starts at its end
             if (*members) {
                 member_list();
             }

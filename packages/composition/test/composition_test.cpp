@@ -23,7 +23,9 @@ using composi::test_support::Window;
 TEST(Composition, ReactiveUpdateReusesWindow) {
     RecordingApplier ap;
     State<int> width{800};
-    NodeBuilder body([&] { Window("main", {}) | Width{*width}; });
+    NodeBuilder body([&] {
+        Window("main", {}) | Width{*width};
+    });
     Composition comp(body, ap);
 
     comp.mount();
@@ -67,7 +69,9 @@ TEST(Composition, StructuralCreateAndDestroy) {
 TEST(Composition, NoChangeNoRecompose) {
     RecordingApplier ap;
     State<int> unrelated{0};
-    NodeBuilder body([&] { Window("main", {}); });
+    NodeBuilder body([&] {
+        Window("main", {});
+    });
     Composition comp(body, ap);
 
     comp.mount();
@@ -80,7 +84,9 @@ TEST(Composition, NoChangeNoRecompose) {
 TEST(Composition, ComponentRegistersGroupingNoPlatformOp) {
     RecordingApplier ap;
     auto panel = Component([] {}); // empty body descends to nothing -> no platform op
-    NodeBuilder body([&] { panel(); });
+    NodeBuilder body([&] {
+        panel();
+    });
     Composition comp(body, ap);
 
     comp.mount();

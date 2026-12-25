@@ -25,21 +25,27 @@ struct Color {
 };
 
 /// The place in the system that has this material. It decides how much of the color behind the material is visible.
-enum class MaterialKind { Window,
-                          Sidebar,
-                          TitleBar,
-                          Header,
-                          Menu,
-                          Popover,
-                          Sheet,
-                          Hud };
+enum class MaterialKind {
+    Window,
+    Sidebar,
+    TitleBar,
+    Header,
+    Menu,
+    Popover,
+    Sheet,
+    Hud
+};
 
 /// The part of the screen that a material blurs.
-enum class Blend { BehindWindow,   // the desktop and the other windows
-                   WithinWindow }; // the elements behind it in the same window
+enum class Blend {
+    BehindWindow, // the desktop and the other windows
+    WithinWindow
+}; // the elements behind it in the same window
 
-enum class Appearance { Light,
-                        Dark };
+enum class Appearance {
+    Light,
+    Dark
+};
 
 /// The blur effect of the system: `Background{Material{MaterialKind::Sidebar}}`.
 /// It becomes a plain color if the user turns off the transparency in the system settings.
@@ -78,9 +84,20 @@ using PaintKey = StyleKey<Paint>;
 /// A Color or a ColorKey.
 class ColorStyle {
 public:
-    ColorStyle(Color color = {}) : value_(color) {}
-    ColorStyle(double red, double green, double blue, double alpha = 1) : value_(Color{red, green, blue, alpha}) {}
-    ColorStyle(ColorKey const &key) : value_(&key) {}
+    ColorStyle(Color color = {})
+        : value_(color) {}
+    ColorStyle(double red,
+               double green,
+               double blue,
+               double alpha = 1)
+        : value_(Color{
+              red,
+              green,
+              blue,
+              alpha,
+          }) {}
+    ColorStyle(ColorKey const &key)
+        : value_(&key) {}
 
     /// The color in the nearest theme.
     Color current() const;
@@ -92,10 +109,14 @@ private:
 /// A Color, a Material, or a key.
 class PaintStyle {
 public:
-    PaintStyle(Color color) : value_(color) {}
-    PaintStyle(Material material) : value_(material) {}
-    PaintStyle(ColorKey const &key) : value_(&key) {}
-    PaintStyle(PaintKey const &key) : value_(&key) {}
+    PaintStyle(Color color)
+        : value_(color) {}
+    PaintStyle(Material material)
+        : value_(material) {}
+    PaintStyle(ColorKey const &key)
+        : value_(&key) {}
+    PaintStyle(PaintKey const &key)
+        : value_(&key) {}
 
     /// The color or the material in the nearest theme.
     Paint current() const;
@@ -113,13 +134,19 @@ class Theme {
 public:
     struct Entry {
         LocalValue value;
-        Entry(ColorKey const &key, Color color) : value(key.with(color)) {}
-        Entry(PaintKey const &key, Paint paint) : value(key.with(paint)) {}
+        Entry(ColorKey const &key,
+              Color color)
+            : value(key.with(color)) {}
+        Entry(PaintKey const &key,
+              Paint paint)
+            : value(key.with(paint)) {}
     };
 
     Theme(std::initializer_list<Entry> entries);
 
-    std::vector<LocalValue> const &values() const { return values_; }
+    std::vector<LocalValue> const &values() const {
+        return values_;
+    }
 
 private:
     std::vector<LocalValue> values_;
@@ -127,6 +154,7 @@ private:
 
 /// Declares `content` with the values of `theme`: `ProvideTheme(*is_dark ? dark : light, [] { ... })`.
 /// The nearest theme wins, separately for each key. A key gets its value at the element that uses it.
-void ProvideTheme(Theme const &theme, NodeBuilder content);
+void ProvideTheme(Theme const &theme,
+                  NodeBuilder content);
 
 } // namespace composi::ui

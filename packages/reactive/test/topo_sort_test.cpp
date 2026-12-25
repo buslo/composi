@@ -9,8 +9,12 @@ namespace composi {
 namespace {
 
 // Index of `node` within `order`, or -1 if absent.
-int position(std::vector<int> const &order, int node) {
-    auto it = std::find(order.begin(), order.end(), node);
+int position(std::vector<int> const &order,
+             int node) {
+    auto it = std::find(
+       order.begin(),
+       order.end(),
+       node);
     return it == order.end() ? -1 : static_cast<int>(it - order.begin());
 }
 
@@ -27,7 +31,14 @@ TEST(TopoSort, LinearChainRunsProducersFirst) {
 
 TEST(TopoSort, DiamondOrdersSourceFirstSinkLast) {
     // 0 -> 1, 0 -> 2, 1 -> 3, 2 -> 3
-    auto r = topo_sort(4, {{0, 1}, {0, 2}, {1, 3}, {2, 3}});
+    auto r = topo_sort(
+       4,
+       {
+           {0, 1},
+           {0, 2},
+           {1, 3},
+           {2, 3},
+       });
 
     EXPECT_FALSE(r.has_cycle);
     EXPECT_LT(position(r.order, 0), position(r.order, 1));

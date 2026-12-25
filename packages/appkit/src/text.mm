@@ -15,22 +15,34 @@ struct Cut {
     bool cut = false;  // some text comes after the last line
 };
 
-Cut find_cut(CTFramesetterRef framesetter, CFIndex length, int max_lines, double width) {
+Cut find_cut(CTFramesetterRef framesetter,
+             CFIndex length,
+             int max_lines,
+             double width) {
     if (max_lines == composi::ui::kUnlimited) {
-        return {0, length, false};
+        return {
+            0,
+            length,
+            false,
+        };
     }
     CTTypesetterRef typesetter = CTFramesetterGetTypesetter(framesetter);
     Cut cut;
     for (int line = 0; line < std::max(1, max_lines) && cut.end < length; ++line) {
         cut.start = cut.end;
-        cut.end += std::max<CFIndex>(1, CTTypesetterSuggestLineBreak(typesetter, cut.start, width));
+        cut.end += std::max<CFIndex>(1, CTTypesetterSuggestLineBreak(
+                                           typesetter,
+                                           cut.start,
+                                           width));
     }
     cut.cut = cut.end < length;
     return cut;
 }
 
 /// The last line with "…" at its end, or null if not even that fits. The caller releases it.
-CTLineRef create_last_line(NSAttributedString *text, Cut const &cut, double width) {
+CTLineRef create_last_line(NSAttributedString *text,
+                           Cut const &cut,
+                           double width) {
     NSUInteger const start = static_cast<NSUInteger>(cut.start);
     NSDictionary *style = [text attributesAtIndex:start effectiveRange:nullptr];
     NSAttributedString *dots = [[NSAttributedString alloc] initWithString:@"…" attributes:style];
@@ -44,7 +56,11 @@ CTLineRef create_last_line(NSAttributedString *text, Cut const &cut, double widt
     }
     CTLineRef whole = CTLineCreateWithAttributedString((__bridge CFAttributedStringRef) line);
     CTLineRef token = CTLineCreateWithAttributedString((__bridge CFAttributedStringRef) dots);
-    CTLineRef result = CTLineCreateTruncatedLine(whole, width, kCTLineTruncationEnd, token);
+    CTLineRef result = CTLineCreateTruncatedLine(
+       whole,
+       width,
+       kCTLineTruncationEnd,
+       token);
     CFRelease(token);
     CFRelease(whole);
     return result;
@@ -89,27 +105,50 @@ CTLineRef create_last_line(NSAttributedString *text, Cut const &cut, double widt
     }
     CGRect const bounds = self.bounds;
     if (CGContextGetCTM(context).d < 0) {
-        CGContextTranslateCTM(context, 0, bounds.size.height);
-        CGContextScaleCTM(context, 1, -1);
+        CGContextTranslateCTM(
+           context,
+           0,
+           bounds.size.height);
+        CGContextScaleCTM(
+           context,
+           1,
+           -1);
     }
     CGContextSetTextMatrix(context, CGAffineTransformIdentity);
     [NSApp.effectiveAppearance performAsCurrentDrawingAppearance:^{
         CGContextSetFillColorWithColor(context, self.color.CGColor);
     }];
     CGPathRef path = CGPathCreateWithRect(bounds, nullptr);
-    CTFrameRef frame = CTFramesetterCreateFrame(_framesetter, CFRangeMake(0, 0), path, nullptr);
+    CTFrameRef frame = CTFramesetterCreateFrame(
+       _framesetter,
+       CFRangeMake(0, 0),
+       path,
+       nullptr);
     NSArray *lines = (__bridge NSArray *) CTFrameGetLines(frame);
-    Cut const cut = find_cut(_framesetter, static_cast<CFIndex>(_text.length), _maxLines, bounds.size.width);
+    Cut const cut = find_cut(
+       _framesetter,
+       static_cast<CFIndex>(_text.length),
+       _maxLines,
+       bounds.size.width);
     if (!cut.cut || lines.count < static_cast<NSUInteger>(_maxLines)) {
         CTFrameDraw(frame, context);
     } else {
         for (int i = 0; i < _maxLines; ++i) {
             CGPoint origin;
-            CTFrameGetLineOrigins(frame, CFRangeMake(i, 1), &origin);
-            CGContextSetTextPosition(context, origin.x, origin.y);
+            CTFrameGetLineOrigins(
+               frame,
+               CFRangeMake(i, 1),
+               &origin);
+            CGContextSetTextPosition(
+               context,
+               origin.x,
+               origin.y);
             if (i + 1 < _maxLines) {
                 CTLineDraw((__bridge CTLineRef) lines[static_cast<NSUInteger>(i)], context);
-            } else if (CTLineRef last = create_last_line(_text, cut, bounds.size.width)) {
+            } else if (CTLineRef last = create_last_line(
+                          _text,
+                          cut,
+                          bounds.size.width)) {
                 CTLineDraw(last, context);
                 CFRelease(last);
             }
@@ -140,7 +179,9 @@ NSFontWeight native(Weight weight) {
 
 } // namespace
 
-NSFont *native_font(TextStyle const &style) { return [NSFont systemFontOfSize:style.size weight:native(style.weight)]; }
+NSFont *native_font(TextStyle const &style) {
+    return [NSFont systemFontOfSize:style.size weight:native(style.weight)];
+}
 
 NSColor *native_color(TextStyle const &style) {
     return style.color ? [NSColor colorWithSRGBRed:style.color->red green:style.color->green blue:style.color->blue alpha:style.color->alpha] : NSColor.labelColor;
@@ -151,13 +192,24 @@ NSString *native_string(std::string const &text) {
     return string != nil ? string : @"";
 }
 
-TextElement::TextElement() : layer_([ComposiTextLayer layer]) { layer_.needsDisplayOnBoundsChange = YES; }
-TextElement::~TextElement() { detach(layer_); }
+TextElement::TextElement()
+    : layer_([ComposiTextLayer layer]) {
+    layer_.needsDisplayOnBoundsChange = YES;
+}
+TextElement::~TextElement() {
+    detach(layer_);
+}
 
-CALayer *TextElement::layer() const { return layer_; }
-void TextElement::appearance_changed() { [layer_ setNeedsDisplay]; }
+CALayer *TextElement::layer() const {
+    return layer_;
+}
+void TextElement::appearance_changed() {
+    [layer_ setNeedsDisplay];
+}
 
-void TextElement::set(std::string const &text, TextStyle const &style, int max_lines) {
+void TextElement::set(std::string const &text,
+                      TextStyle const &style,
+                      int max_lines) {
     max_lines = std::max(1, max_lines);
     if (style_ == style && text_ == text && max_lines_ == max_lines) {
         return;
@@ -183,12 +235,30 @@ void TextElement::set(std::string const &text, TextStyle const &style, int max_l
 }
 
 Size TextElement::size_at(double width) const {
-    Cut const cut = find_cut(layer_.framesetter, static_cast<CFIndex>(layer_.text.length), max_lines_, width);
-    CGSize size = CTFramesetterSuggestFrameSizeWithConstraints(layer_.framesetter, CFRangeMake(0, cut.end), nullptr, CGSizeMake(width, CGFLOAT_MAX), nullptr);
+    Cut const cut = find_cut(
+       layer_.framesetter,
+       static_cast<CFIndex>(layer_.text.length),
+       max_lines_,
+       width);
+    CGSize size = CTFramesetterSuggestFrameSizeWithConstraints(
+       layer_.framesetter,
+       CFRangeMake(0, cut.end),
+       nullptr,
+       CGSizeMake(width, CGFLOAT_MAX),
+       nullptr);
     if (cut.cut) {
         // The dots change the width of the last line.
-        if (CTLineRef last = create_last_line(layer_.text, cut, width)) {
-            size.width = std::max(size.width, CTLineGetTypographicBounds(last, nullptr, nullptr, nullptr));
+        if (CTLineRef last = create_last_line(
+               layer_.text,
+               cut,
+               width)) {
+            size.width = std::max(
+               size.width,
+               CTLineGetTypographicBounds(
+                  last,
+                  nullptr,
+                  nullptr,
+                  nullptr));
             CFRelease(last);
         }
         size.width = std::min(size.width, width);

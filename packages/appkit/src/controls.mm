@@ -10,7 +10,8 @@
 
 namespace composi::ui {
 
-Chain Link(std::string label, std::string url) {
+Chain Link(std::string label,
+           std::string url) {
     constexpr Color kLink{0.2, 0.5, 0.95};
     auto const open = [=] {
         if (NSURL *address = [NSURL URLWithString:native_string(url)]) {
@@ -19,7 +20,11 @@ Chain Link(std::string label, std::string url) {
             NSLog(@"composi: not a URL: %s", url.c_str());
         }
     };
-    return Text(std::move(label)) | Foreground{kLink} | OnClick{open} | Accessibility{.role = Role::Link} | Cursor{CursorShape::Hand};
+    return Text(std::move(label))
+           | Foreground{kLink}
+           | OnClick{open}
+           | Accessibility{.role = Role::Link}
+           | Cursor{CursorShape::Hand};
 }
 
 } // namespace composi::ui

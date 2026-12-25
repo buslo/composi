@@ -16,7 +16,11 @@ using composi::test_support::Window;
 using composi::test_support::WindowNode;
 
 TEST(Chain, RegistersOnceAndNestsOuterToInner) {
-    NodeBuilder builder([] { Window("main") | Width{800} | effect([] {}); });
+    NodeBuilder builder([] {
+        Window("main")
+           | Width{800}
+           | effect([] {});
+    });
     auto nodes = builder.build();
 
     ASSERT_EQ(nodes.size(), 1u);
@@ -44,11 +48,17 @@ TEST(Chain, OneModifierValueAppliesToTwoNodes) {
 }
 
 TEST(Chain, ModifierTakesTheKeyOfTheNode) {
-    auto nodes = NodeBuilder([] { Box("ship") | Width{1} | effect([] {}); }).build();
+    auto nodes = NodeBuilder([] {
+                     Box("ship")
+                        | Width{1}
+                        | effect([] {});
+                 }).build();
 
     ASSERT_EQ(nodes.size(), 1u);
     ASSERT_TRUE(nodes[0]->key.has_value());
     EXPECT_EQ(nodes[0]->key, nodes[0]->inner->inner->key);
 }
 
-TEST(Chain, OutsideABuilderTheNodeIsDropped) { Window("nobody collects this") | Width{1}; }
+TEST(Chain, OutsideABuilderTheNodeIsDropped) {
+    Window("nobody collects this") | Width{1};
+}

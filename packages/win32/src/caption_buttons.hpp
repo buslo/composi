@@ -13,10 +13,14 @@ class CaptionButtons {
 public:
     CaptionButtons();
 
-    wuc::Visual visual() const { return container_; }
+    wuc::Visual visual() const {
+        return container_;
+    }
 
     /// Sets the frame of all three together.
-    void place(Rect const &rect, double scale, bool is_maximized);
+    void place(Rect const &rect,
+               double scale,
+               bool is_maximized);
     void redraw();
 
     /// HTMINBUTTON, HTMAXBUTTON, or HTCLOSE, or nothing.

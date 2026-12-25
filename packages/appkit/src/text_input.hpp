@@ -22,7 +22,9 @@ namespace composi::ui {
 class TextInputElement : public layout::Element, public Visual {
 public:
     /// `text` is the committed value of `state`.
-    void set(State<std::string> const &state, std::string const &text, std::function<void()> on_submit);
+    void set(State<std::string> const &state,
+             std::string const &text,
+             std::function<void()> on_submit);
 
     /// The user changed the text in the view.
     void changed(NSString *text);
@@ -30,16 +32,20 @@ public:
     /// The user pressed Enter. Returns false if there is no on_submit, and then the view handles the key.
     bool submit();
 
-    CALayer *layer() const override { return view().layer; }
+    CALayer *layer() const override {
+        return view().layer;
+    }
 
 protected:
     virtual NSString *shown() const = 0;
 
     /// Replaces the text of the view. `undo` is true if Undo can bring the old text back.
-    virtual void show(NSString *text, bool undo) = 0;
+    virtual void show(NSString *text,
+                      bool undo) = 0;
 
 private:
-    void show_if_new(std::string const &text, bool undo);
+    void show_if_new(std::string const &text,
+                     bool undo);
 
     std::optional<State<std::string>> state_;
     std::function<void()> on_submit_;
@@ -51,16 +57,21 @@ public:
     explicit TextFieldElement(bool secure);
     ~TextFieldElement() override;
 
-    void set_style(std::string const &placeholder, TextStyle const &style, bool align_right);
+    void set_style(std::string const &placeholder,
+                   TextStyle const &style,
+                   bool align_right);
     NSView *view() const override;
-    NSView *focus_view() const override { return view_.enabled ? view_ : nil; }
+    NSView *focus_view() const override {
+        return view_.enabled ? view_ : nil;
+    }
     void set_enabled(bool enabled);
     void placed() override;
 
 protected:
     Size pick_size(Proposal proposal) override;
     NSString *shown() const override;
-    void show(NSString *text, bool undo) override;
+    void show(NSString *text,
+              bool undo) override;
 
 private:
     NSTextField *view_;
@@ -75,9 +86,12 @@ public:
 
     std::optional<int> max_lines;
 
-    void set_style(std::string const &placeholder, TextStyle const &style);
+    void set_style(std::string const &placeholder,
+                   TextStyle const &style);
     NSView *text_view() const;
-    NSView *view() const override { return scroll_; }
+    NSView *view() const override {
+        return scroll_;
+    }
     NSView *focus_view() const override;
     void set_enabled(bool enabled);
     void placed() override;
@@ -85,7 +99,8 @@ public:
 protected:
     Size pick_size(Proposal proposal) override;
     NSString *shown() const override;
-    void show(NSString *text, bool undo) override;
+    void show(NSString *text,
+              bool undo) override;
 
 private:
     double height_at(double width) const;
@@ -101,10 +116,13 @@ public:
     SelectableTextElement();
     ~SelectableTextElement() override;
 
-    void set(std::string const &text, TextStyle const &style);
+    void set(std::string const &text,
+             TextStyle const &style);
 
     NSView *view() const override;
-    CALayer *layer() const override { return view().layer; }
+    CALayer *layer() const override {
+        return view().layer;
+    }
     void placed() override;
 
 protected:

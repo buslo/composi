@@ -20,19 +20,28 @@ struct Blur : winrt::implements<Blur, effects::IGraphicsEffect, effects::IGraphi
     winrt::hstring name = L"Blur";
     effects::IGraphicsEffectSource source = wuc::CompositionEffectSourceParameter(L"source");
 
-    winrt::hstring Name() const { return name; }
-    void Name(winrt::hstring const &value) { name = value; }
+    winrt::hstring Name() const {
+        return name;
+    }
+    void Name(winrt::hstring const &value) {
+        name = value;
+    }
 
     HRESULT STDMETHODCALLTYPE GetEffectId(GUID *id) noexcept override {
         *id = CLSID_D2D1GaussianBlur;
         return S_OK;
     }
-    HRESULT STDMETHODCALLTYPE GetNamedPropertyMapping(LPCWSTR, UINT *, abi::GRAPHICS_EFFECT_PROPERTY_MAPPING *) noexcept override { return E_INVALIDARG; }
+    HRESULT STDMETHODCALLTYPE GetNamedPropertyMapping(LPCWSTR,
+                                                      UINT *,
+                                                      abi::GRAPHICS_EFFECT_PROPERTY_MAPPING *) noexcept override {
+        return E_INVALIDARG;
+    }
     HRESULT STDMETHODCALLTYPE GetPropertyCount(UINT *count) noexcept override {
         *count = 3;
         return S_OK;
     }
-    HRESULT STDMETHODCALLTYPE GetProperty(UINT index, ABI::Windows::Foundation::IPropertyValue **value) noexcept override {
+    HRESULT STDMETHODCALLTYPE GetProperty(UINT index,
+                                          ABI::Windows::Foundation::IPropertyValue **value) noexcept override {
         try {
             using winrt::Windows::Foundation::PropertyValue;
             winrt::Windows::Foundation::IInspectable result;
@@ -49,13 +58,16 @@ struct Blur : winrt::implements<Blur, effects::IGraphicsEffect, effects::IGraphi
             default:
                 return E_BOUNDS;
             }
-            result.as(winrt::guid_of<winrt::Windows::Foundation::IPropertyValue>(), reinterpret_cast<void **>(value));
+            result.as(
+               winrt::guid_of<winrt::Windows::Foundation::IPropertyValue>(),
+               reinterpret_cast<void **>(value));
             return S_OK;
         } catch (...) {
             return winrt::to_hresult();
         }
     }
-    HRESULT STDMETHODCALLTYPE GetSource(UINT, abi::IGraphicsEffectSource **value) noexcept override {
+    HRESULT STDMETHODCALLTYPE GetSource(UINT,
+                                        abi::IGraphicsEffectSource **value) noexcept override {
         winrt::copy_to_abi(source, *reinterpret_cast<void **>(value));
         return S_OK;
     }
@@ -67,7 +79,8 @@ struct Blur : winrt::implements<Blur, effects::IGraphicsEffect, effects::IGraphi
 
 } // namespace
 
-wuc::CompositionBrush make_backdrop(Blend blend, bool in_popup) {
+wuc::CompositionBrush make_backdrop(Blend blend,
+                                    bool in_popup) {
     if (!transparency_is_on()) {
         return nullptr;
     }
@@ -85,7 +98,8 @@ wuc::CompositionBrush make_backdrop(Blend blend, bool in_popup) {
     return brush;
 }
 
-Color backdrop_tint(Material const &material, bool has_backdrop) {
+Color backdrop_tint(Material const &material,
+                    bool has_backdrop) {
     bool const dark = material.appearance ? *material.appearance == Appearance::Dark : system_is_dark();
     Color color = dark ? Color{0.125, 0.125, 0.125} : Color{0.953, 0.953, 0.953};
     double alpha = 0.7;

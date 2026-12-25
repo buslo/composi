@@ -74,8 +74,12 @@ struct AnyScreen {
 };
 
 /// `screens` returns the open screens. The last one is visible.
-Chain navigation_stack(std::function<std::vector<AnyScreen>()> screens, std::function<void()> back);
-Chain navigation_split_view(std::function<std::vector<AnyScreen>()> screens, std::function<void()> back, State<double> width, NavigationSplitViewOptions options);
+Chain navigation_stack(std::function<std::vector<AnyScreen>()> screens,
+                       std::function<void()> back);
+Chain navigation_split_view(std::function<std::vector<AnyScreen>()> screens,
+                            std::function<void()> back,
+                            State<double> width,
+                            NavigationSplitViewOptions options);
 
 template <class... F>
 struct Overloaded : F... {
@@ -93,10 +97,14 @@ public:
     struct Entry {
         Route route;
         std::size_t id = detail::next_screen_id();
-        bool operator==(Entry const &other) const { return id == other.id; }
+        bool operator==(Entry const &other) const {
+            return id == other.id;
+        }
     };
 
-    explicit NavigationPath(Route first, std::source_location site = std::source_location::current()) : entries_(std::vector{Entry{std::move(first)}}, site) {}
+    explicit NavigationPath(Route first,
+                            std::source_location site = std::source_location::current())
+        : entries_(std::vector{Entry{std::move(first)}}, site) {}
 
     /// Opens a screen on top of the visible one.
     void push(Route route) const {
@@ -123,11 +131,14 @@ public:
 
     /// Opens a screen directly on top of the first one, in place of all the others. This is for a list in the first screen,
     /// such as the sidebar of a NavigationSplitView. If the screen is already there, it keeps its State.
-    void select(Route route) const { set({entries_.peek().front().route, std::move(route)}); }
+    void select(Route route) const {
+        set({entries_.peek().front().route, std::move(route)});
+    }
 
     /// The same on top of the screen of `below`, for a list in the middle column: `path.select_on(NoteList{folder}, OpenNote{id})`.
     /// If `below` is not open, it opens too, on top of the first screen.
-    void select_on(Route const &below, Route route) const {
+    void select_on(Route const &below,
+                   Route route) const {
         std::vector<Route> next;
         for (Entry const &entry : entries_.peek()) {
             next.push_back(entry.route);
@@ -162,7 +173,9 @@ public:
     }
 
     /// The route of the visible screen, and all the routes. Both subscribe, as `*` on a State does.
-    Route current() const { return (*entries_).back().route; }
+    Route current() const {
+        return (*entries_).back().route;
+    }
     std::vector<Route> routes() const {
         std::vector<Route> all;
         for (Entry &entry : entries()) {
@@ -171,10 +184,14 @@ public:
         return all;
     }
 
-    std::vector<Entry> entries() const { return *entries_; }
+    std::vector<Entry> entries() const {
+        return *entries_;
+    }
 
     /// The whole path, for an UndoHistory.
-    State<std::vector<Entry>> const &state() const { return entries_; }
+    State<std::vector<Entry>> const &state() const {
+        return entries_;
+    }
 
 private:
     State<std::vector<Entry>> entries_;
@@ -190,13 +207,21 @@ public:
     template <class... F>
         requires(sizeof...(F) > 0 && (!std::same_as<std::decay_t<F>, NavigationScreens> && ...))
     NavigationScreens(F... screens) {
-        static_assert((std::invocable<detail::Overloaded<F...> const &, Routes const &> && ...), "a NavigationStack needs a function for each type of its route");
+        static_assert(
+           (std::invocable<detail::Overloaded<F...> const &, Routes const &> && ...),
+           "a NavigationStack needs a function for each type of its route");
         draw_ = [all = detail::Overloaded<F...>{std::move(screens)...}](std::variant<Routes...> const &route) {
-            std::visit([&](auto const &one) { all(one); }, route);
+            std::visit(
+               [&](auto const &one) {
+                   all(one);
+               },
+               route);
         };
     }
 
-    void operator()(std::variant<Routes...> const &route) const { draw_(route); }
+    void operator()(std::variant<Routes...> const &route) const {
+        draw_(route);
+    }
 
 private:
     std::function<void(std::variant<Routes...> const &)> draw_;
@@ -205,11 +230,14 @@ private:
 namespace detail {
 
 template <class Route>
-std::function<std::vector<AnyScreen>()> open_screens(NavigationPath<Route> path, NavigationScreens<Route> screens) {
+std::function<std::vector<AnyScreen>()> open_screens(NavigationPath<Route> path,
+                                                     NavigationScreens<Route> screens) {
     return [=] {
         std::vector<AnyScreen> all;
         for (auto const &entry : path.entries()) {
-            all.push_back({entry.id, [screens, route = entry.route] { screens(route); }});
+            all.push_back({entry.id, [screens, route = entry.route] {
+                               screens(route);
+                           }});
         }
         return all;
     };
@@ -220,8 +248,11 @@ std::function<std::vector<AnyScreen>()> open_screens(NavigationPath<Route> path,
 /// Shows the last screen of `path`. The ones below it are KeptAlive, so a way back finds their State, scroll position, and focus.
 /// It takes all the space that the parent offers. The keys to go back are cmd-[ on macOS, and Alt+Left on Windows.
 template <class Route>
-Chain NavigationStack(NavigationPath<Route> path, std::type_identity_t<NavigationScreens<Route>> screens) {
-    return detail::navigation_stack(detail::open_screens(path, std::move(screens)), [=] { path.pop(); });
+Chain NavigationStack(NavigationPath<Route> path,
+                      std::type_identity_t<NavigationScreens<Route>> screens) {
+    return detail::navigation_stack(detail::open_screens(path, std::move(screens)), [=] {
+        path.pop();
+    });
 }
 
 /// The same path in two places: the first screen is a sidebar, and the other ones are a NavigationStack next to it.
@@ -235,12 +266,27 @@ Chain NavigationStack(NavigationPath<Route> path, std::type_identity_t<Navigatio
 /// In a window of SizeTier::Compact, it looks and works like one NavigationStack. Each screen keeps its State when that changes.
 /// The user can drag the line, which writes `width`. A NavigationStyle and the modifiers of a screen work as in a NavigationStack.
 template <class Route>
-Chain NavigationSplitView(NavigationPath<Route> path, State<double> width, NavigationSplitViewOptions options, std::type_identity_t<NavigationScreens<Route>> screens) {
-    return detail::navigation_split_view(detail::open_screens(path, std::move(screens)), [=] { path.pop(); }, std::move(width), std::move(options));
+Chain NavigationSplitView(NavigationPath<Route> path,
+                          State<double> width,
+                          NavigationSplitViewOptions options,
+                          std::type_identity_t<NavigationScreens<Route>> screens) {
+    return detail::navigation_split_view(
+       detail::open_screens(path, std::move(screens)),
+       [=] {
+           path.pop();
+       },
+       std::move(width),
+       std::move(options));
 }
 template <class Route>
-Chain NavigationSplitView(NavigationPath<Route> path, State<double> width, std::type_identity_t<NavigationScreens<Route>> screens) {
-    return NavigationSplitView(std::move(path), std::move(width), {}, std::move(screens));
+Chain NavigationSplitView(NavigationPath<Route> path,
+                          State<double> width,
+                          std::type_identity_t<NavigationScreens<Route>> screens) {
+    return NavigationSplitView(
+       std::move(path),
+       std::move(width),
+       {},
+       std::move(screens));
 }
 
 /// The title in the bar of the screen around it: `Column(...) | NavigationTitle{"Inbox"}`. It does nothing outside of a NavigationStack.
@@ -256,11 +302,14 @@ struct NavigationActions {
     NodeBuilder content;
 };
 
-Chain operator|(Chain chain, NavigationTitle title);
-Chain operator|(Chain chain, NavigationActions actions);
+Chain operator|(Chain chain,
+                NavigationTitle title);
+Chain operator|(Chain chain,
+                NavigationActions actions);
 
 /// The motion of the screen around it, in place of the one of the NavigationStyle: `Form(...) | NavigationTransition::SlideUp`.
 /// It moves the whole screen with its bar, and the screen below it, on a push and on a pop. It does not move the element itself.
-Chain operator|(Chain chain, NavigationTransition transition);
+Chain operator|(Chain chain,
+                NavigationTransition transition);
 
 } // namespace composi::ui

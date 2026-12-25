@@ -30,13 +30,29 @@ public:
     using Input = InputOf<M>;
     using Item = ItemOf<M>;
 
-    explicit PagedQuery(Input input, std::source_location site = std::source_location::current()) : PagedQuery(std::move(input), QueryOptions{}, site) {}
-    PagedQuery(Input input, QueryOptions options, std::source_location site = std::source_location::current()) : Base("PagedQuery", input, options, site), load_more{this->reload} {}
+    explicit PagedQuery(Input input,
+                        std::source_location site = std::source_location::current())
+        : PagedQuery(
+             std::move(input),
+             QueryOptions{},
+             site) {}
+    PagedQuery(Input input,
+               QueryOptions options,
+               std::source_location site = std::source_location::current())
+        : Base(
+             "PagedQuery",
+             input,
+             options,
+             site),
+          load_more{this->reload} {}
 
     /// For a method without an input.
     explicit PagedQuery(std::source_location site = std::source_location::current())
         requires std::same_as<Input, NoInput>
-        : PagedQuery(NoInput{}, QueryOptions{}, site) {}
+        : PagedQuery(
+             NoInput{},
+             QueryOptions{},
+             site) {}
 
     /// True if the list has a page that is not here yet.
     bool has_more() const {
@@ -45,10 +61,14 @@ public:
     }
 
     /// True while the next page loads. is_loading() is for the first load and for a reload.
-    bool is_loading_more() const { return *this->entry()->loading_more; }
+    bool is_loading_more() const {
+        return *this->entry()->loading_more;
+    }
 
     /// The error of the last load_more, or nothing. The items stay, and the next load_more tries the same page again.
-    std::optional<Failure> more_failure() const { return *this->entry()->more_failure; }
+    std::optional<Failure> more_failure() const {
+        return *this->entry()->more_failure;
+    }
 
     /// An action that adds the next page. It does nothing after the last page, or during another load.
     struct LoadMore {

@@ -20,7 +20,9 @@ public:
     static bool perform(KeyPress const &press);
 
 protected:
-    layout::Size pick_size(layout::Proposal) override { return {}; }
+    layout::Size pick_size(layout::Proposal) override {
+        return {};
+    }
 };
 
 /// The menus of the MenuBar side by side, for the top of a window. Null without a MenuBar. Call it in a component.
@@ -38,7 +40,8 @@ public:
     Shortcut shortcut;
 
     /// Clicks the element in `window` that has this key. Returns false if there is none.
-    static bool perform(KeyPress const &press, WindowElement &window);
+    static bool perform(KeyPress const &press,
+                        WindowElement &window);
 };
 
 } // namespace composi::ui

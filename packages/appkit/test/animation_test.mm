@@ -23,7 +23,8 @@ constexpr Color kRed{1, 0, 0};
 constexpr Color kGreen{0, 1, 0};
 
 /// The running animations with one key path.
-std::vector<CABasicAnimation *> animations(CALayer *layer, NSString *key_path) {
+std::vector<CABasicAnimation *> animations(CALayer *layer,
+                                           NSString *key_path) {
     std::vector<CABasicAnimation *> found;
     for (NSString *key in layer.animationKeys) {
         auto *animation = static_cast<CABasicAnimation *>([layer animationForKey:key]);
@@ -35,7 +36,8 @@ std::vector<CABasicAnimation *> animations(CALayer *layer, NSString *key_path) {
 }
 
 /// The distance at the start of the last animation with a key path, or 0 without one.
-double distance(CALayer *layer, NSString *key_path) {
+double distance(CALayer *layer,
+                NSString *key_path) {
     auto const found = animations(layer, key_path);
     return found.empty() ? 0 : [found.back().fromValue doubleValue];
 }
@@ -54,7 +56,16 @@ protected:
 TEST_F(AnimatedTest, MovesFromTheOldPlaceAndSize) {
     State on{false};
     Fixture f([=] {
-        Fill(Rectangle{}, kRed) | Frame{*on ? 60.0 : 20.0, 20} | Padding{*on ? 100.0 : 0.0, 0, 0, 0} | Animated{*on, {.duration = 0.5}} | kWindow;
+        Fill(Rectangle{}, kRed)
+           | Frame{*on ? 60.0 : 20.0, 20}
+           | Padding{
+               *on ? 100.0 : 0.0,
+               0,
+               0,
+               0,
+           }
+           | Animated{*on, {.duration = 0.5}}
+           | kWindow;
     });
     CALayer *layer = f.root().layer.sublayers[0];
     EXPECT_EQ(layer.animationKeys.count, 0u); // it appears at once
@@ -71,7 +82,18 @@ TEST_F(AnimatedTest, MovesFromTheOldPlaceAndSize) {
 TEST_F(AnimatedTest, OnlyItsValueStartsIt) {
     State on{false};
     State x{0.0};
-    Fixture f([=] { Fill(Rectangle{}, kRed) | Frame{20, 20} | Padding{*x, 0, 0, 0} | Animated{*on} | kWindow; });
+    Fixture f([=] {
+        Fill(Rectangle{}, kRed)
+           | Frame{20, 20}
+           | Padding{
+               *x,
+               0,
+               0,
+               0,
+           }
+           | Animated{*on}
+           | kWindow;
+    });
     CALayer *layer = f.root().layer.sublayers[0];
     x = 50;
     f.app.update();
@@ -86,7 +108,18 @@ TEST_F(AnimatedTest, OnlyItsValueStartsIt) {
 
 TEST_F(AnimatedTest, ASecondOneAddsToTheFirst) {
     State on{false};
-    Fixture f([=] { Fill(Rectangle{}, kRed) | Frame{20, 20} | Padding{*on ? 50.0 : 0.0, 0, 0, 0} | Animated{*on} | kWindow; });
+    Fixture f([=] {
+        Fill(Rectangle{}, kRed)
+           | Frame{20, 20}
+           | Padding{
+               *on ? 50.0 : 0.0,
+               0,
+               0,
+               0,
+           }
+           | Animated{*on}
+           | kWindow;
+    });
     CALayer *layer = f.root().layer.sublayers[0];
     on = true;
     f.app.update();
@@ -100,7 +133,11 @@ TEST_F(AnimatedTest, ASecondOneAddsToTheFirst) {
 
 TEST_F(AnimatedTest, FadesAColorAndAnOpacity) {
     State on{false};
-    Fixture f([=] { Fill(Capsule{}, *on ? kGreen : kRed) | Opacity{*on ? 0.25 : 1} | Animated{*on}; });
+    Fixture f([=] {
+        Fill(Capsule{}, *on ? kGreen : kRed)
+           | Opacity{*on ? 0.25 : 1}
+           | Animated{*on};
+    });
     CALayer *outer = f.root().subviews[0].layer;
     on = true;
     f.app.update();
@@ -113,7 +150,17 @@ TEST_F(AnimatedTest, FadesAColorAndAnOpacity) {
 
 TEST_F(AnimatedTest, ATextMovesButDoesNotStretch) {
     State on{false};
-    Fixture f([=] { Text(*on ? "a long text" : "a") | Padding{*on ? 30.0 : 0.0, 0, 0, 0} | Animated{*on} | kWindow; });
+    Fixture f([=] {
+        Text(*on ? "a long text" : "a")
+           | Padding{
+               *on ? 30.0 : 0.0,
+               0,
+               0,
+               0,
+           }
+           | Animated{*on}
+           | kWindow;
+    });
     CALayer *layer = f.root().layer.sublayers[0];
     on = true;
     f.app.update();
@@ -123,14 +170,22 @@ TEST_F(AnimatedTest, ATextMovesButDoesNotStretch) {
 
 TEST_F(AnimatedTest, ANewTextInTheCenterStaysThere) {
     State text{""};
-    Fixture f([=] { Text(*text) | Frame{100, 50} | Animated{*text} | kWindow; });
+    Fixture f([=] {
+        Text(*text)
+           | Frame{100, 50}
+           | Animated{*text}
+           | kWindow;
+    });
     CALayer *layer = f.root().layer.sublayers[0];
     text = "✓";
     f.app.update();
     EXPECT_EQ(layer.animationKeys.count, 0u); // the empty one was not visible
     text = "a longer text";
     f.app.update();
-    EXPECT_NEAR(distance(layer, @"position.x"), 0, 0.5); // half a pixel, because a frame is on whole pixels
+    EXPECT_NEAR(
+       distance(layer, @"position.x"),
+       0,
+       0.5); // half a pixel, because a frame is on whole pixels
 }
 
 TEST_F(AnimatedTest, AViewMovesWithItsContentOnlyOnce) {
@@ -139,8 +194,15 @@ TEST_F(AnimatedTest, AViewMovesWithItsContentOnlyOnce) {
         Row([=] {
             Button("a", [] {});
             Fill(Rectangle{}, kRed) | Frame{10, 10};
-        }) | Padding{*on ? 30.0 : 0.0, 0, 0, 0} |
-            Animated{*on} | kWindow;
+        })
+           | Padding{
+               *on ? 30.0 : 0.0,
+               0,
+               0,
+               0,
+           }
+           | Animated{*on}
+           | kWindow;
     });
     NSView *view = button(f.root());
     on = true;
@@ -155,11 +217,13 @@ TEST_F(AnimatedTest, TheLinesOfASectionMoveWithTheirRows) {
         Section([=] {
             Fill(Rectangle{}, kRed) | Frame{20, 10};
             if (*more) {
-                Fill(Rectangle{}, kRed) | Frame{20, 10} | Transition{}; // another type, so the last row stays the same element
+                Fill(Rectangle{}, kRed)
+                   | Frame{20, 10}
+                   | Transition{}; // another type, so the last row stays the same element
             }
             Fill(Rectangle{}, kRed) | Frame{20, 10};
-        }) | Animated{*more} |
-            kWindow;
+        }) | Animated{*more}
+           | kWindow;
     });
     CALayer *lines = nil;
     for (CALayer *layer in f.root().layer.sublayers) {
@@ -176,7 +240,9 @@ TEST_F(AnimatedTest, TheLinesOfASectionMoveWithTheirRows) {
 
 TEST_F(AnimatedTest, AToggleMovesItsKnob) {
     State on{false};
-    Fixture f([=] { Toggle(on) | kWindow; });
+    Fixture f([=] {
+        Toggle(on) | kWindow;
+    });
     CALayer *knob = button(f.root()).subviews[0].layer.sublayers[1];
     on = true;
     f.app.update();
@@ -196,7 +262,9 @@ protected:
         f.app.update();
     }
 
-    static void wait(double seconds) { [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:seconds]]; }
+    static void wait(double seconds) {
+        [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:seconds]];
+    }
 
     /// Waits for the end of a motion, for two seconds at most. A busy computer can run the end late.
     static bool wait_until(auto const &done) {
@@ -208,9 +276,14 @@ protected:
 };
 
 /// The horizontal place at the start or at the end of the motion of a Transition.
-double slide(NSValue *transform) { return transform.CATransform3DValue.m41; }
+double slide(NSValue *transform) {
+    return transform.CATransform3DValue.m41;
+}
 
-constexpr Transition kShort{.scale = 0.5, .animation = {.duration = 0.05}};
+constexpr Transition kShort{
+    .scale = 0.5,
+    .animation = {.duration = 0.05},
+};
 
 } // namespace
 
@@ -219,7 +292,9 @@ TEST_F(TransitionTest, AnElementComesAndGoesStepByStep) {
     Fixture f([=] {
         Column([=] {
             if (*shown) {
-                Fill(Rectangle{}, kRed) | Frame{20, 20} | Transition{kShort};
+                Fill(Rectangle{}, kRed)
+                   | Frame{20, 20}
+                   | Transition{kShort};
             }
             Fill(Rectangle{}, kGreen) | Frame{20, 20};
         }) | kWindow;
@@ -249,8 +324,20 @@ TEST_F(TransitionTest, EachDirectionCanHaveItsOwnLookAndDelay) {
     Fixture f([=] {
         if (*shown) {
             Text("a") | AsymmetricTransition{
-                .enter = {.opacity = 0.5, .animation = {.duration = 0.05, .delay = 10}},
-                .exit = {.opacity = 0.25, .animation = {.duration = 0.05, .delay = 0.2}},
+                .enter = {
+                    .opacity = 0.5,
+                    .animation = {
+                        .duration = 0.05,
+                        .delay = 10,
+                    },
+                },
+                .exit = {
+                    .opacity = 0.25,
+                    .animation = {
+                        .duration = 0.05,
+                        .delay = 0.2,
+                    },
+                },
             };
         }
     });
@@ -260,7 +347,12 @@ TEST_F(TransitionTest, EachDirectionCanHaveItsOwnLookAndDelay) {
     NSView *view = f.root().subviews.firstObject;
     CABasicAnimation *enter = animations(view.layer, @"opacity").at(0);
     EXPECT_EQ([enter.fromValue doubleValue], 0.5);
-    EXPECT_NEAR(enter.beginTime, [view.layer convertTime:CACurrentMediaTime() fromLayer:nil] + 10, 1);
+    EXPECT_NEAR(
+       enter.beginTime,
+       [view.layer convertTime:CACurrentMediaTime()
+                     fromLayer:nil]
+          + 10,
+       1);
     EXPECT_TRUE([enter.fillMode isEqualToString:kCAFillModeBackwards]);
     shown = false;
     f.app.update();
@@ -275,7 +367,10 @@ TEST_F(TransitionTest, ADurationOfZeroTurnsOneDirectionOff) {
     State shown{false};
     Fixture f([=] {
         if (*shown) {
-            Text("a") | AsymmetricTransition{.enter = {.animation = {.duration = 0}}, .exit = {.animation = {.duration = 0}}};
+            Text("a") | AsymmetricTransition{
+                .enter = {.animation = {.duration = 0}},
+                .exit = {.animation = {.duration = 0}},
+            };
         }
     });
     show(f);
@@ -294,10 +389,16 @@ TEST_F(TransitionTest, ALeavingElementTakesNoClickAndNoFocus) {
     int behind = 0;
     Fixture f([=, &clicks, &behind] {
         Box([=, &clicks, &behind] {
-            Spacer() | Frame{200, 100} | OnClick{[&behind] { ++behind; }};
+            Spacer()
+               | Frame{200, 100}
+               | OnClick{[&behind] {
+                     ++behind;
+                 }};
             if (*shown) {
                 Column([=, &clicks] {
-                    Button("a", [&clicks] { ++clicks; });
+                    Button("a", [&clicks] {
+                        ++clicks;
+                    });
                     TextField(text);
                 }) | Transition{kShort};
             }
@@ -322,7 +423,9 @@ TEST_F(TransitionTest, OnlyTheOutermostElementMoves) {
     Fixture f([=] {
         Fill(Rectangle{}, kRed) | Transition{kShort}; // it comes with the window
         if (*shown) {
-            Column([] { Fill(Rectangle{}, kRed) | Transition{kShort}; });
+            Column([] {
+                Fill(Rectangle{}, kRed) | Transition{kShort};
+            });
         }
     });
     show(f);
@@ -355,7 +458,13 @@ TEST_F(TransitionTest, TwoElementsLeaveTogether) {
 TEST_F(TransitionTest, ADialogFreesTheWindowAtOnceAndFadesOut) {
     State open{false};
     int clicks = 0;
-    Fixture f([=, &clicks] { Button("a", [&clicks] { ++clicks; }) | Sheet{open, [] { Text("b"); }}; });
+    Fixture f([=, &clicks] {
+        Button("a", [&clicks] {
+            ++clicks;
+        }) | Sheet{open, [] {
+                       Text("b");
+                   }};
+    });
     show(f);
     open = true;
     f.app.update();
@@ -377,7 +486,9 @@ TEST_F(TransitionTest, ADialogFreesTheWindowAtOnceAndFadesOut) {
 
 TEST_F(TransitionTest, TheCalendarOfADatePickerOpensAndClosesAtOnce) {
     State date{std::chrono::sys_seconds{}};
-    Fixture f([=] { DatePicker(date); });
+    Fixture f([=] {
+        DatePicker(date);
+    });
     show(f);
     click(f.root(), button(f.root()));
     f.app.update();
@@ -394,15 +505,30 @@ TEST_F(TransitionTest, AHiddenElementHasAWayOutAndAWayBack) {
     State hidden{false};
     State hovered{false};
     State exists{true};
-    Transition const side{.opacity = 1, .offset_fraction = {-1, 0}, .animation = {.duration = 0.1}};
+    Transition const side{
+        .opacity = 1,
+        .offset_fraction = {-1, 0},
+        .animation = {.duration = 0.1},
+    };
     Fixture f([=] {
         Box([=] {
             Scroll([=] {
                 if (*exists) {
-                    LazyColumn(100, [](std::size_t i) { return i; }, [](std::size_t) { Fill(Rectangle{}, kRed) | Frame{.height = 30}; });
+                    LazyColumn(
+                       100,
+                       [](std::size_t i) {
+                           return i;
+                       },
+                       [](std::size_t) {
+                           Fill(Rectangle{}, kRed) | Frame{.height = 30};
+                       });
                 }
             });
-        }) | Hovered{hovered} | KeptAlive{.hidden = *hidden, .transition = AsymmetricTransition{side, side}};
+        }) | Hovered{hovered}
+           | KeptAlive{
+               .hidden = *hidden,
+               .transition = AsymmetricTransition{side, side},
+           };
     });
     show(f);
     NSView *view = f.root().subviews.firstObject;
@@ -415,12 +541,16 @@ TEST_F(TransitionTest, AHiddenElementHasAWayOutAndAWayBack) {
     f.app.update();
     ASSERT_EQ(view.superview, f.root());
     EXPECT_EQ(slide(animations(view.layer, @"transform").at(0).toValue), -200);
-    EXPECT_EQ([f.root() hitTest:[f.root().superview convertPoint:NSMakePoint(100, 50) fromView:f.root()]], f.root());
+    EXPECT_EQ(
+       [f.root() hitTest:[f.root().superview convertPoint:NSMakePoint(100, 50) fromView:f.root()]],
+       f.root());
     f.app.update();
     EXPECT_FALSE(hovered.peek());
     exists = false; // the scroll must not use the old stack
     f.app.update();
-    EXPECT_TRUE(wait_until([&] { return view.superview == nil; }));
+    EXPECT_TRUE(wait_until([&] {
+        return view.superview == nil;
+    }));
     EXPECT_EQ(view.layer.animationKeys.count, 0u);
 
     hidden = false;
@@ -440,12 +570,16 @@ TEST_F(TransitionTest, BothScreensOfANavigationStackMove) {
     using Route = std::variant<int>;
     NavigationPath<Route> const path{0};
     Fixture f([=] {
-        NavigationStack(path, {[](int number) {
-                            Button(std::to_string(number), [] {});
-                        }});
+        NavigationStack(
+           path,
+           {[](int number) {
+               Button(std::to_string(number), [] {});
+           }});
     });
     show(f);
-    auto const moving = [&] { return find_named(f.root(), "ComposiClipView").subviews; };
+    auto const moving = [&] {
+        return find_named(f.root(), "ComposiClipView").subviews;
+    };
     ASSERT_EQ(moving().count, 1u);
     NSView *first = moving()[0];
     NSView *content = first.subviews[0]; // of the KeptAlive
@@ -456,16 +590,23 @@ TEST_F(TransitionTest, BothScreensOfANavigationStackMove) {
     NSView *second = moving()[1];
     EXPECT_EQ(slide(animations(second.layer, @"transform").at(0).fromValue), 200);
     EXPECT_EQ(content.superview, first);
-    EXPECT_TRUE(NSEqualRects([f.root() convertRect:content.bounds fromView:content], f.root().bounds)); // it does not jump
+    EXPECT_TRUE(NSEqualRects(
+       [f.root() convertRect:content.bounds
+                    fromView:content],
+       f.root().bounds)); // it does not jump
     EXPECT_EQ(slide(animations(content.layer, @"transform").at(0).toValue), -200);
-    EXPECT_TRUE(wait_until([&] { return content.superview == nil; }));
+    EXPECT_TRUE(wait_until([&] {
+        return content.superview == nil;
+    }));
 
     path.pop();
     f.app.update();
     EXPECT_EQ(content.superview, first);
     EXPECT_EQ(slide(animations(content.layer, @"transform").at(0).fromValue), -200);
     EXPECT_EQ(slide(animations(second.layer, @"transform").at(0).toValue), 200);
-    EXPECT_TRUE(wait_until([&] { return moving().count == 1; }));
+    EXPECT_TRUE(wait_until([&] {
+        return moving().count == 1;
+    }));
 }
 
 TEST_F(TransitionTest, TheScreenInFrontDecidesHowANavigationStackMoves) {
@@ -473,16 +614,20 @@ TEST_F(TransitionTest, TheScreenInFrontDecidesHowANavigationStackMoves) {
     NavigationPath<Route> const path{0};
     Fixture f([=] {
         Box([=] {
-            NavigationStack(path, {[](int number) {
-                                Chain screen = Button(std::to_string(number), [] {});
-                                if (number == 2) {
-                                    std::move(screen) | NavigationTransition::SlideUp;
-                                }
-                            }});
+            NavigationStack(
+               path,
+               {[](int number) {
+                   Chain screen = Button(std::to_string(number), [] {});
+                   if (number == 2) {
+                       std::move(screen) | NavigationTransition::SlideUp;
+                   }
+               }});
         }) | NavigationStyle::Bar.with(NavigationTransition::None);
     });
     show(f);
-    auto const moving = [&] { return find_named(f.root(), "ComposiClipView").subviews; };
+    auto const moving = [&] {
+        return find_named(f.root(), "ComposiClipView").subviews;
+    };
     NSView *first = moving()[0];
     NSView *content = first.subviews[0];
     path.push(1); // with the transition of the style
@@ -505,7 +650,9 @@ TEST_F(TransitionTest, TheScreenInFrontDecidesHowANavigationStackMoves) {
     CABasicAnimation *fade = animations(content.layer, @"opacity").at(0);
     EXPECT_EQ([fade.fromValue doubleValue], 0);
     EXPECT_EQ(fade.duration, 0.15);
-    EXPECT_TRUE(wait_until([&] { return moving().count == 1; }));
+    EXPECT_TRUE(wait_until([&] {
+        return moving().count == 1;
+    }));
 }
 
 TEST_F(TransitionTest, AReplacedScreenAndItsReplacementDoNotOverlap) {
@@ -513,12 +660,16 @@ TEST_F(TransitionTest, AReplacedScreenAndItsReplacementDoNotOverlap) {
     NavigationPath<Route> const path{0};
     path.push(1);
     Fixture f([=] {
-        NavigationStack(path, {[](int number) {
-                            Button(std::to_string(number), [] {});
-                        }});
+        NavigationStack(
+           path,
+           {[](int number) {
+               Button(std::to_string(number), [] {});
+           }});
     });
     show(f);
-    auto const moving = [&] { return find_named(f.root(), "ComposiClipView").subviews; };
+    auto const moving = [&] {
+        return find_named(f.root(), "ComposiClipView").subviews;
+    };
     NSView *old = moving()[1];
     path.select(2);
     f.app.update();
@@ -536,16 +687,26 @@ TEST_F(TransitionTest, ASplitViewMovesOnlyForItsPath) {
     NavigationPath<Route> const path{0};
     State width{70.0};
     Fixture f([=] {
-        NavigationSplitView(path, width, {.min = 60, .min_rest = 80}, {[](int number) {
-                                Button(std::to_string(number), [] {});
-                            }});
+        NavigationSplitView(
+           path,
+           width,
+           {
+               .min = 60,
+               .min_rest = 80,
+           },
+           {[](int number) {
+               Button(std::to_string(number), [] {});
+           }});
     });
     [f.window() setContentSize:NSMakeSize(600, 100)];
     show(f);
     NSView *sidebar = find_named(f.root(), "ComposiClipView").subviews[0].subviews[0]; // of the KeptAlive
     path.select(1);
     f.app.update();
-    NSView *side = find_named(f.root(), "ComposiClipView", 1);
+    NSView *side = find_named(
+       f.root(),
+       "ComposiClipView",
+       1);
     ASSERT_EQ(side.subviews.count, 1u);
     EXPECT_EQ(side.subviews[0].layer.animationKeys.count, 0u); // a click in the sidebar only replaces the other side
     path.push(2);
@@ -576,7 +737,9 @@ TEST_F(TransitionTest, TheOnlyContentOfAClipStaysVisibleOnItsWayOut) {
     shown = false;
     f.app.update();
     EXPECT_EQ(leaving.window, f.window());
-    EXPECT_TRUE(wait_until([&] { return leaving.window == nil; }));
+    EXPECT_TRUE(wait_until([&] {
+        return leaving.window == nil;
+    }));
 }
 
 TEST_F(TransitionTest, TheWindowCanCloseDuringIt) {
@@ -584,7 +747,11 @@ TEST_F(TransitionTest, TheWindowCanCloseDuringIt) {
     State open{true};
     Fixture f([=] {
         if (*shown) {
-            Button("a", [] {}) | Popover{open, [] { Text("b"); }} | Transition{kShort};
+            Button("a", [] {})
+               | Popover{open, [] {
+                             Text("b");
+                         }}
+               | Transition{kShort};
         }
     });
     show(f);

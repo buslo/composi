@@ -29,7 +29,9 @@ TEST(Effect, RunsOnceMountReRunsOnDepNotOnCoarseRecompose) {
         Effect([&]() -> std::function<void()> {
             (void) *dep; // subscribe n
             log.push_back("body");
-            return [&] { log.push_back("cleanup"); };
+            return [&] {
+                log.push_back("cleanup");
+            };
         });
     });
 
@@ -38,10 +40,18 @@ TEST(Effect, RunsOnceMountReRunsOnDepNotOnCoarseRecompose) {
 
     n = 1;
     drain(); // dep change -> cleanup(prev) then body(next), independent of the owner
-    EXPECT_EQ(log, (std::vector<std::string>{"body", "cleanup", "body"}));
+    EXPECT_EQ(log, (std::vector<std::string>{
+                       "body",
+                       "cleanup",
+                       "body",
+                   }));
 
     owner.run(); // COARSE recompose of the owner: sink must NOT re-run (re-call no-op)
-    EXPECT_EQ(log, (std::vector<std::string>{"body", "cleanup", "body"}));
+    EXPECT_EQ(log, (std::vector<std::string>{
+                       "body",
+                       "cleanup",
+                       "body",
+                   }));
 }
 
 // Unmount (owner scope destroyed) runs the pending cleanup exactly once.
@@ -54,7 +64,9 @@ TEST(Effect, TeardownOnUnmountRunsCleanupOnce) {
         Effect([&]() -> std::function<void()> {
             (void) *dep;
             log.push_back("body");
-            return [&] { log.push_back("cleanup"); };
+            return [&] {
+                log.push_back("cleanup");
+            };
         });
     });
     owner->run();
@@ -77,7 +89,9 @@ TEST(Effect, ConditionalRemovalSweepsAndCleansUp) {
             Effect([&]() -> std::function<void()> {
                 (void) *dep;
                 log.push_back("body");
-                return [&] { log.push_back("cleanup"); };
+                return [&] {
+                    log.push_back("cleanup");
+                };
             });
         }
     });
@@ -101,7 +115,9 @@ TEST(Effect, AChangedKeyStartsTheEffectAgain) {
     Scope owner([&] {
         Effect(id, [&log, id] {
             log.push_back("open " + std::to_string(id));
-            return [&log, id] { log.push_back("close " + std::to_string(id)); };
+            return [&log, id] {
+                log.push_back("close " + std::to_string(id));
+            };
         });
     });
 
@@ -111,7 +127,11 @@ TEST(Effect, AChangedKeyStartsTheEffectAgain) {
 
     id = 2;
     owner.run();
-    EXPECT_EQ(log, (std::vector<std::string>{"open 1", "close 1", "open 2"}));
+    EXPECT_EQ(log, (std::vector<std::string>{
+                       "open 1",
+                       "close 1",
+                       "open 2",
+                   }));
 }
 
 // A State as a key compares the identity of the State. The effect reads the value itself.
@@ -122,7 +142,10 @@ TEST(Effect, AStateKeyComparesItsIdentity) {
     int runs = 0;
     Scope owner([&] {
         State const state = *source;
-        Effect(state, [&runs, state] { (void) *state; ++runs; });
+        Effect(state, [&runs, state] {
+            (void) *state;
+            ++runs;
+        });
     });
     owner.run();
     a = 5;
@@ -146,8 +169,14 @@ TEST(Effect, CleanupCanUseTheOtherSlotsOfItsScope) {
             return;
         }
         State state{std::string(40, 's')};
-        std::string &remembered = remember([] { return std::string(40, 'r'); });
-        Effect([&seen, &remembered, state] { return [&seen, &remembered, state] { seen = state.peek() + remembered; }; });
+        std::string &remembered = remember([] {
+            return std::string(40, 'r');
+        });
+        Effect([&seen, &remembered, state] {
+            return [&seen, &remembered, state] {
+                seen = state.peek() + remembered;
+            };
+        });
     };
     std::string const expected = std::string(40, 's') + std::string(40, 'r');
 
@@ -170,7 +199,13 @@ TEST(Effect, AnyOfSeveralKeysStartsTheEffectAgain) {
     bool c = false;
     int runs = 0;
     Scope owner([&] {
-        Effect(a, b, c, [&runs] { ++runs; });
+        Effect(
+           a,
+           b,
+           c,
+           [&runs] {
+               ++runs;
+           });
     });
     owner.run();
     owner.run();

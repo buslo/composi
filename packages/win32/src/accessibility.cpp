@@ -25,7 +25,9 @@
 namespace composi::ui {
 namespace {
 
-layout::Element const &element_of(Visual const &visual) { return dynamic_cast<layout::Element const &>(visual); }
+layout::Element const &element_of(Visual const &visual) {
+    return dynamic_cast<layout::Element const &>(visual);
+}
 
 bool is_hidden(layout::Element const &element) {
     auto const *accessibility = dynamic_cast<AccessibilityElement const *>(&element);
@@ -65,7 +67,9 @@ Visual *find_focusable(layout::Element const &element) {
     return nullptr;
 }
 
-bool is_highlighted(RoleElement const &item) { return (item.values.role == Role::MenuItem || item.values.role == Role::ListItem) && item.values.selected.value_or(false); }
+bool is_highlighted(RoleElement const &item) {
+    return (item.values.role == Role::MenuItem || item.values.role == Role::ListItem) && item.values.selected.value_or(false);
+}
 
 /// The MenuItem or the ListItem with the highlight inside `element`, or null. The focus stays on the menu, and a screen reader must follow the highlight.
 Visual *highlighted_item(layout::Element const &element) {
@@ -81,9 +85,11 @@ Visual *highlighted_item(layout::Element const &element) {
     return nullptr;
 }
 
-void collect(layout::Element const &element, std::vector<Visual *> &found);
+void collect(layout::Element const &element,
+             std::vector<Visual *> &found);
 
-void collect_children(layout::Element const &element, std::vector<Visual *> &found) {
+void collect_children(layout::Element const &element,
+                      std::vector<Visual *> &found) {
     auto const children = element.children();
     auto const *inset = dynamic_cast<SafeAreaInsetElement const *>(&element);
     if (inset != nullptr && inset->edge == Edge::Top && children.size() > 1) {
@@ -96,14 +102,14 @@ void collect_children(layout::Element const &element, std::vector<Visual *> &fou
     }
 }
 
-void collect(layout::Element const &element, std::vector<Visual *> &found) {
+void collect(layout::Element const &element,
+             std::vector<Visual *> &found) {
     if (dynamic_cast<OverlayElement const *>(&element) != nullptr || is_hidden(element)) {
         return; // the window lists an overlay
     }
     auto const *described = dynamic_cast<Described const *>(&element);
     bool const is_part = described != nullptr ? !described->description().empty()
-                                              : dynamic_cast<RoleElement const *>(&element) != nullptr || dynamic_cast<ClickElement const *>(&element) != nullptr ||
-                                                    dynamic_cast<TextBoxElement const *>(&element) != nullptr;
+                                              : dynamic_cast<RoleElement const *>(&element) != nullptr || dynamic_cast<ClickElement const *>(&element) != nullptr || dynamic_cast<TextBoxElement const *>(&element) != nullptr;
     if (is_part) {
         found.push_back(const_cast<Visual *>(dynamic_cast<Visual const *>(&element)));
     } else if (described == nullptr) {
@@ -111,7 +117,8 @@ void collect(layout::Element const &element, std::vector<Visual *> &found) {
     }
 }
 
-void append_text(layout::Element const &element, std::string &text) {
+void append_text(layout::Element const &element,
+                 std::string &text) {
     if (is_hidden(element) || dynamic_cast<OverlayElement const *>(&element) != nullptr) {
         return;
     }
@@ -203,23 +210,54 @@ Description describe(Visual const &visual) {
     if (auto const *role = dynamic_cast<RoleElement const *>(&visual)) {
         Accessibility const &values = role->values;
         bool const is_menu = values.role == Role::MenuButton && values.value.empty(); // without a choice, it is a button
-        return {is_menu ? UIA_ButtonControlTypeId : native(*values.role), role->label(), values.value, values.hint, role->enabled};
+        return {
+            is_menu ? UIA_ButtonControlTypeId : native(*values.role),
+            role->label(),
+            values.value,
+            values.hint,
+            role->enabled,
+        };
     }
     if (auto const *click = dynamic_cast<ClickElement const *>(&visual)) {
         std::string const text = click->label.empty() ? accessibility_text(*click) : click->label;
-        return {UIA_ButtonControlTypeId, text.empty() ? click->title : text, "", click->hint, click->is_enabled()};
+        return {
+            UIA_ButtonControlTypeId,
+            text.empty() ? click->title : text,
+            "",
+            click->hint,
+            click->is_enabled(),
+        };
     }
     if (auto const *box = dynamic_cast<TextBoxElement const *>(&visual)) {
         bool const is_static = box->kind() == TextBoxElement::Kind::Selectable;
         std::string const text = box->kind() == TextBoxElement::Kind::Secure ? "" : narrow(box->text());
         // Without a label, the placeholder says what the input is for.
-        std::string const label = !box->label.empty() ? box->label : is_static ? text : narrow(box->placeholder());
-        return {is_static ? UIA_TextControlTypeId : UIA_EditControlTypeId, label, text, box->hint, box->is_enabled()};
+        std::string const label = !box->label.empty() ? box->label : is_static ? text
+                                                                               : narrow(box->placeholder());
+        return {
+            is_static ? UIA_TextControlTypeId : UIA_EditControlTypeId,
+            label,
+            text,
+            box->hint,
+            box->is_enabled(),
+        };
     }
     if (auto const *described = dynamic_cast<Described const *>(&visual)) {
-        return {dynamic_cast<ImageElement const *>(&visual) != nullptr ? UIA_ImageControlTypeId : UIA_TextControlTypeId, described->description(), "", "", true};
+        return {
+            dynamic_cast<ImageElement const *>(&visual) != nullptr ? UIA_ImageControlTypeId : UIA_TextControlTypeId,
+            described->description(),
+            "",
+            "",
+            true,
+        };
     }
-    return {dynamic_cast<OverlayElement const *>(&visual) != nullptr ? UIA_PaneControlTypeId : UIA_GroupControlTypeId, "", "", "", true};
+    return {
+        dynamic_cast<OverlayElement const *>(&visual) != nullptr ? UIA_PaneControlTypeId : UIA_GroupControlTypeId,
+        "",
+        "",
+        "",
+        true,
+    };
 }
 
 VARIANT variant(bool value) {
@@ -243,24 +281,26 @@ VARIANT variant(std::string const &text) {
     return result;
 }
 
-
-
-
 /// The provider of a window, and the root of the others.
 class WindowProvider : public winrt::implements<WindowProvider, IRawElementProviderSimple, IRawElementProviderFragment, IRawElementProviderFragmentRoot> {
 public:
-    explicit WindowProvider(WindowElement &window) : window_(&window) {}
-    void disconnect() { window_ = nullptr; }
+    explicit WindowProvider(WindowElement &window)
+        : window_(&window) {}
+    void disconnect() {
+        window_ = nullptr;
+    }
 
     HRESULT STDMETHODCALLTYPE get_ProviderOptions(ProviderOptions *options) noexcept override {
         *options = static_cast<ProviderOptions>(ProviderOptions_ServerSideProvider | ProviderOptions_UseComThreading);
         return S_OK;
     }
-    HRESULT STDMETHODCALLTYPE GetPatternProvider(PATTERNID, IUnknown **provider) noexcept override {
+    HRESULT STDMETHODCALLTYPE GetPatternProvider(PATTERNID,
+                                                 IUnknown **provider) noexcept override {
         *provider = nullptr;
         return S_OK;
     }
-    HRESULT STDMETHODCALLTYPE GetPropertyValue(PROPERTYID, VARIANT *value) noexcept override {
+    HRESULT STDMETHODCALLTYPE GetPropertyValue(PROPERTYID,
+                                               VARIANT *value) noexcept override {
         *value = {}; // Windows knows the title and the rest
         return S_OK;
     }
@@ -268,7 +308,8 @@ public:
         *provider = nullptr;
         return window_ != nullptr ? UiaHostProviderFromHwnd(window_->handle(), provider) : UIA_E_ELEMENTNOTAVAILABLE;
     }
-    HRESULT STDMETHODCALLTYPE Navigate(NavigateDirection direction, IRawElementProviderFragment **result) noexcept override;
+    HRESULT STDMETHODCALLTYPE Navigate(NavigateDirection direction,
+                                       IRawElementProviderFragment **result) noexcept override;
     HRESULT STDMETHODCALLTYPE GetRuntimeId(SAFEARRAY **id) noexcept override {
         *id = nullptr; // from the window
         return S_OK;
@@ -281,13 +322,17 @@ public:
         *roots = nullptr;
         return S_OK;
     }
-    HRESULT STDMETHODCALLTYPE SetFocus() noexcept override { return S_OK; }
+    HRESULT STDMETHODCALLTYPE SetFocus() noexcept override {
+        return S_OK;
+    }
     HRESULT STDMETHODCALLTYPE get_FragmentRoot(IRawElementProviderFragmentRoot **root) noexcept override {
         *root = this;
         AddRef();
         return S_OK;
     }
-    HRESULT STDMETHODCALLTYPE ElementProviderFromPoint(double x, double y, IRawElementProviderFragment **result) noexcept override;
+    HRESULT STDMETHODCALLTYPE ElementProviderFromPoint(double x,
+                                                       double y,
+                                                       IRawElementProviderFragment **result) noexcept override;
     HRESULT STDMETHODCALLTYPE GetFocus(IRawElementProviderFragment **result) noexcept override;
 
 private:
@@ -296,9 +341,11 @@ private:
 
 class PartProvider : public winrt::implements<PartProvider, IRawElementProviderSimple, IRawElementProviderFragment, IInvokeProvider, IToggleProvider, IValueProvider, IExpandCollapseProvider, ISelectionItemProvider> {
 public:
-    explicit PartProvider(Visual &visual) : visual_(visual.weak()) {}
+    explicit PartProvider(Visual &visual)
+        : visual_(visual.weak()) {}
 
-    static void return_part(Visual *visual, IRawElementProviderFragment **result) {
+    static void return_part(Visual *visual,
+                            IRawElementProviderFragment **result) {
         *result = visual != nullptr ? winrt::make<PartProvider>(*visual).as<IRawElementProviderFragment>().detach() : nullptr;
     }
 
@@ -306,7 +353,8 @@ public:
         *options = static_cast<ProviderOptions>(ProviderOptions_ServerSideProvider | ProviderOptions_UseComThreading);
         return S_OK;
     }
-    HRESULT STDMETHODCALLTYPE GetPatternProvider(PATTERNID pattern, IUnknown **provider) noexcept override {
+    HRESULT STDMETHODCALLTYPE GetPatternProvider(PATTERNID pattern,
+                                                 IUnknown **provider) noexcept override {
         *provider = nullptr;
         Visual const *visual = get();
         if (visual == nullptr) {
@@ -332,7 +380,8 @@ public:
         }
         return S_OK;
     }
-    HRESULT STDMETHODCALLTYPE GetPropertyValue(PROPERTYID property, VARIANT *value) noexcept override {
+    HRESULT STDMETHODCALLTYPE GetPropertyValue(PROPERTYID property,
+                                               VARIANT *value) noexcept override {
         *value = {};
         Visual const *visual = get();
         if (visual == nullptr) {
@@ -388,7 +437,8 @@ public:
         return S_OK;
     }
 
-    HRESULT STDMETHODCALLTYPE Navigate(NavigateDirection direction, IRawElementProviderFragment **result) noexcept override {
+    HRESULT STDMETHODCALLTYPE Navigate(NavigateDirection direction,
+                                       IRawElementProviderFragment **result) noexcept override {
         *result = nullptr;
         Visual *visual = get();
         if (visual == nullptr) {
@@ -397,7 +447,9 @@ public:
         if (direction == NavigateDirection_FirstChild || direction == NavigateDirection_LastChild) {
             if (is_group(*visual)) {
                 auto const children = accessibility_children(element_of(*visual));
-                return_part(children.empty() ? nullptr : direction == NavigateDirection_FirstChild ? children.front() : children.back(), result);
+                return_part(children.empty() ? nullptr : direction == NavigateDirection_FirstChild ? children.front()
+                                                                                                   : children.back(),
+                            result);
             }
             return S_OK;
         }
@@ -428,11 +480,21 @@ public:
             return UIA_E_ELEMENTNOTAVAILABLE;
         }
         auto const address = reinterpret_cast<std::uintptr_t>(*alive);
-        std::array<int, 3> const parts{UiaAppendRuntimeId, static_cast<int>(address & 0xFFFFFFFF), static_cast<int>(static_cast<std::uint64_t>(address) >> 32)};
-        *id = SafeArrayCreateVector(VT_I4, 0, static_cast<ULONG>(parts.size()));
+        std::array<int, 3> const parts{
+            UiaAppendRuntimeId,
+            static_cast<int>(address & 0xFFFFFFFF),
+            static_cast<int>(static_cast<std::uint64_t>(address) >> 32),
+        };
+        *id = SafeArrayCreateVector(
+           VT_I4,
+           0,
+           static_cast<ULONG>(parts.size()));
         for (LONG i = 0; i < static_cast<LONG>(parts.size()); ++i) {
             int part = parts[static_cast<std::size_t>(i)];
-            SafeArrayPutElement(*id, &i, &part);
+            SafeArrayPutElement(
+               *id,
+               &i,
+               &part);
         }
         return S_OK;
     }
@@ -444,7 +506,12 @@ public:
         }
         Rect const visible = visual->visible_rect();
         Point const at = visual->window()->to_screen(visible.origin);
-        *rect = {at.x, at.y, visible.size.width * visual->scale(), visible.size.height * visual->scale()};
+        *rect = {
+            at.x,
+            at.y,
+            visible.size.width * visual->scale(),
+            visible.size.height * visual->scale(),
+        };
         return S_OK;
     }
     HRESULT STDMETHODCALLTYPE GetEmbeddedFragmentRoots(SAFEARRAY **roots) noexcept override {
@@ -484,14 +551,22 @@ public:
         ClickElement *click = find<ClickElement>(element_of(*visual));
         return click != nullptr && click->activate() ? S_OK : UIA_E_ELEMENTNOTENABLED;
     }
-    HRESULT STDMETHODCALLTYPE Toggle() noexcept override { return Invoke(); }
+    HRESULT STDMETHODCALLTYPE Toggle() noexcept override {
+        return Invoke();
+    }
     HRESULT STDMETHODCALLTYPE get_ToggleState(ToggleState *state) noexcept override {
         *state = values().selected.value_or(false) ? ToggleState_On : ToggleState_Off;
         return S_OK;
     }
-    HRESULT STDMETHODCALLTYPE Select() noexcept override { return Invoke(); }
-    HRESULT STDMETHODCALLTYPE AddToSelection() noexcept override { return Invoke(); }
-    HRESULT STDMETHODCALLTYPE RemoveFromSelection() noexcept override { return UIA_E_INVALIDOPERATION; }
+    HRESULT STDMETHODCALLTYPE Select() noexcept override {
+        return Invoke();
+    }
+    HRESULT STDMETHODCALLTYPE AddToSelection() noexcept override {
+        return Invoke();
+    }
+    HRESULT STDMETHODCALLTYPE RemoveFromSelection() noexcept override {
+        return UIA_E_INVALIDOPERATION;
+    }
     HRESULT STDMETHODCALLTYPE get_IsSelected(BOOL *selected) noexcept override {
         *selected = values().selected.value_or(false) ? TRUE : FALSE;
         return S_OK;
@@ -500,7 +575,9 @@ public:
         *provider = nullptr;
         return S_OK;
     }
-    HRESULT STDMETHODCALLTYPE Expand() noexcept override { return values().expanded.value_or(false) ? S_OK : Invoke(); }
+    HRESULT STDMETHODCALLTYPE Expand() noexcept override {
+        return values().expanded.value_or(false) ? S_OK : Invoke();
+    }
     HRESULT STDMETHODCALLTYPE Collapse() noexcept override {
         Visual const *visual = get();
         if (visual != nullptr && values().expanded.value_or(false)) {
@@ -546,19 +623,24 @@ private:
     std::weak_ptr<Visual *> visual_;
 };
 
-HRESULT WindowProvider::Navigate(NavigateDirection direction, IRawElementProviderFragment **result) noexcept {
+HRESULT WindowProvider::Navigate(NavigateDirection direction,
+                                 IRawElementProviderFragment **result) noexcept {
     *result = nullptr;
     if (window_ == nullptr) {
         return UIA_E_ELEMENTNOTAVAILABLE;
     }
     if (direction == NavigateDirection_FirstChild || direction == NavigateDirection_LastChild) {
         auto const children = window_children(*window_);
-        PartProvider::return_part(children.empty() ? nullptr : direction == NavigateDirection_FirstChild ? children.front() : children.back(), result);
+        PartProvider::return_part(children.empty() ? nullptr : direction == NavigateDirection_FirstChild ? children.front()
+                                                                                                         : children.back(),
+                                  result);
     }
     return S_OK;
 }
 
-HRESULT WindowProvider::ElementProviderFromPoint(double x, double y, IRawElementProviderFragment **result) noexcept {
+HRESULT WindowProvider::ElementProviderFromPoint(double x,
+                                                 double y,
+                                                 IRawElementProviderFragment **result) noexcept {
     *result = nullptr;
     if (window_ == nullptr) {
         return UIA_E_ELEMENTNOTAVAILABLE;
@@ -567,7 +649,12 @@ HRESULT WindowProvider::ElementProviderFromPoint(double x, double y, IRawElement
     Visual *found = nullptr;
     auto children = window_children(*window_);
     while (!children.empty()) {
-        auto const hit = std::ranges::find_if(children.rbegin(), children.rend(), [&](Visual const *child) { return contains(child->visible_rect(), at); });
+        auto const hit = std::ranges::find_if(
+           children.rbegin(),
+           children.rend(),
+           [&](Visual const *child) {
+               return contains(child->visible_rect(), at);
+           });
         if (hit == children.rend()) {
             break;
         }
@@ -594,17 +681,20 @@ HRESULT WindowProvider::GetFocus(IRawElementProviderFragment **result) noexcept 
 /// leads to it from a place on the screen.
 class PopupProvider : public winrt::implements<PopupProvider, IRawElementProviderSimple, IRawElementProviderFragment, IRawElementProviderFragmentRoot> {
 public:
-    explicit PopupProvider(HWND popup) : popup_(popup) {}
+    explicit PopupProvider(HWND popup)
+        : popup_(popup) {}
 
     HRESULT STDMETHODCALLTYPE get_ProviderOptions(ProviderOptions *options) noexcept override {
         *options = static_cast<ProviderOptions>(ProviderOptions_ServerSideProvider | ProviderOptions_UseComThreading);
         return S_OK;
     }
-    HRESULT STDMETHODCALLTYPE GetPatternProvider(PATTERNID, IUnknown **provider) noexcept override {
+    HRESULT STDMETHODCALLTYPE GetPatternProvider(PATTERNID,
+                                                 IUnknown **provider) noexcept override {
         *provider = nullptr;
         return S_OK;
     }
-    HRESULT STDMETHODCALLTYPE GetPropertyValue(PROPERTYID, VARIANT *value) noexcept override {
+    HRESULT STDMETHODCALLTYPE GetPropertyValue(PROPERTYID,
+                                               VARIANT *value) noexcept override {
         *value = {};
         return S_OK;
     }
@@ -612,7 +702,8 @@ public:
         *provider = nullptr;
         return PopupWindow::owner_of(popup_) != nullptr ? UiaHostProviderFromHwnd(popup_, provider) : UIA_E_ELEMENTNOTAVAILABLE;
     }
-    HRESULT STDMETHODCALLTYPE Navigate(NavigateDirection, IRawElementProviderFragment **result) noexcept override {
+    HRESULT STDMETHODCALLTYPE Navigate(NavigateDirection,
+                                       IRawElementProviderFragment **result) noexcept override {
         *result = nullptr;
         return S_OK;
     }
@@ -628,13 +719,17 @@ public:
         *roots = nullptr;
         return S_OK;
     }
-    HRESULT STDMETHODCALLTYPE SetFocus() noexcept override { return S_OK; }
+    HRESULT STDMETHODCALLTYPE SetFocus() noexcept override {
+        return S_OK;
+    }
     HRESULT STDMETHODCALLTYPE get_FragmentRoot(IRawElementProviderFragmentRoot **root) noexcept override {
         *root = this;
         AddRef();
         return S_OK;
     }
-    HRESULT STDMETHODCALLTYPE ElementProviderFromPoint(double x, double y, IRawElementProviderFragment **result) noexcept override {
+    HRESULT STDMETHODCALLTYPE ElementProviderFromPoint(double x,
+                                                       double y,
+                                                       IRawElementProviderFragment **result) noexcept override {
         *result = nullptr;
         WindowElement *owner = PopupWindow::owner_of(popup_);
         return owner != nullptr ? window_provider(*owner).as<IRawElementProviderFragmentRoot>()->ElementProviderFromPoint(x, y, result) : UIA_E_ELEMENTNOTAVAILABLE;
@@ -648,15 +743,23 @@ private:
     HWND popup_;
 };
 
-void raise_changed(Visual &visual, PROPERTYID property, VARIANT old, VARIANT now) {
-    UiaRaiseAutomationPropertyChangedEvent(element_provider(visual).get(), property, old, now);
+void raise_changed(Visual &visual,
+                   PROPERTYID property,
+                   VARIANT old,
+                   VARIANT now) {
+    UiaRaiseAutomationPropertyChangedEvent(
+       element_provider(visual).get(),
+       property,
+       old,
+       now);
     VariantClear(&old);
     VariantClear(&now);
 }
 
 } // namespace
 
-void RoleElement::set(Accessibility const &accessibility, bool is_enabled) {
+void RoleElement::set(Accessibility const &accessibility,
+                      bool is_enabled) {
     Accessibility const old = std::exchange(values, accessibility);
     hidden = accessibility.hidden;
     enabled = is_enabled;
@@ -664,20 +767,40 @@ void RoleElement::set(Accessibility const &accessibility, bool is_enabled) {
         return;
     }
     if (values.value != old.value) {
-        raise_changed(*this, UIA_ValueValuePropertyId, variant(old.value), variant(values.value));
+        raise_changed(
+           *this,
+           UIA_ValueValuePropertyId,
+           variant(old.value),
+           variant(values.value));
     }
     if (values.expanded != old.expanded && values.expanded) {
-        auto const state = [](bool expanded) { return static_cast<long>(expanded ? ExpandCollapseState_Expanded : ExpandCollapseState_Collapsed); };
-        raise_changed(*this, UIA_ExpandCollapseExpandCollapseStatePropertyId, variant(state(!*values.expanded)), variant(state(*values.expanded)));
+        auto const state = [](bool expanded) {
+            return static_cast<long>(expanded ? ExpandCollapseState_Expanded : ExpandCollapseState_Collapsed);
+        };
+        raise_changed(
+           *this,
+           UIA_ExpandCollapseExpandCollapseStatePropertyId,
+           variant(state(!*values.expanded)),
+           variant(state(*values.expanded)));
     }
     if (values.selected != old.selected && values.selected) {
         if (values.role == Role::Toggle) {
-            auto const state = [](bool on) { return static_cast<long>(on ? ToggleState_On : ToggleState_Off); };
-            raise_changed(*this, UIA_ToggleToggleStatePropertyId, variant(state(!*values.selected)), variant(state(*values.selected)));
+            auto const state = [](bool on) {
+                return static_cast<long>(on ? ToggleState_On : ToggleState_Off);
+            };
+            raise_changed(
+               *this,
+               UIA_ToggleToggleStatePropertyId,
+               variant(state(!*values.selected)),
+               variant(state(*values.selected)));
         } else if (is_highlighted(*this)) {
-            UiaRaiseAutomationEvent(element_provider(*this).get(), UIA_AutomationFocusChangedEventId);
+            UiaRaiseAutomationEvent(
+               element_provider(*this).get(),
+               UIA_AutomationFocusChangedEventId);
         } else if (*values.selected) {
-            UiaRaiseAutomationEvent(element_provider(*this).get(), UIA_SelectionItem_ElementSelectedEventId);
+            UiaRaiseAutomationEvent(
+               element_provider(*this).get(),
+               UIA_SelectionItem_ElementSelectedEventId);
         }
     }
 }
@@ -703,7 +826,9 @@ std::string accessibility_text(layout::Element const &element) {
     return text;
 }
 
-com_ptr<IRawElementProviderSimple> popup_provider(HWND popup) { return winrt::make<PopupProvider>(popup); }
+com_ptr<IRawElementProviderSimple> popup_provider(HWND popup) {
+    return winrt::make<PopupProvider>(popup);
+}
 
 com_ptr<IRawElementProviderSimple> window_provider(WindowElement &window) {
     if (window.accessibility() == nullptr) {
@@ -717,7 +842,9 @@ void disconnect_provider(IRawElementProviderSimple &provider) {
     UiaDisconnectProvider(&provider);
 }
 
-com_ptr<IRawElementProviderSimple> element_provider(Visual &visual) { return winrt::make<PartProvider>(visual); }
+com_ptr<IRawElementProviderSimple> element_provider(Visual &visual) {
+    return winrt::make<PartProvider>(visual);
+}
 
 void report_focus(Visual &visual) {
     if (visual.window() == nullptr || UiaClientsAreListening() == FALSE) {
@@ -732,15 +859,27 @@ namespace {
 
 struct HiddenNode : layout::WrapperNode {
     bool hidden;
-    HiddenNode(NodePtr node, bool h) : WrapperNode(std::move(node)), hidden(h) {}
-    std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<AccessibilityElement>(); }
-    void update(layout::Element &element) const override { static_cast<AccessibilityElement &>(element).hidden = hidden; }
+    HiddenNode(NodePtr node,
+               bool h)
+        : WrapperNode(std::move(node)),
+          hidden(h) {}
+    std::unique_ptr<layout::Element> make_element() const override {
+        return std::make_unique<AccessibilityElement>();
+    }
+    void update(layout::Element &element) const override {
+        static_cast<AccessibilityElement &>(element).hidden = hidden;
+    }
 };
 
 struct RoleNode : layout::WrapperNode {
     Accessibility values;
-    RoleNode(NodePtr node, Accessibility v) : WrapperNode(std::move(node)), values(std::move(v)) {}
-    std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<RoleElement>(); }
+    RoleNode(NodePtr node,
+             Accessibility v)
+        : WrapperNode(std::move(node)),
+          values(std::move(v)) {}
+    std::unique_ptr<layout::Element> make_element() const override {
+        return std::make_unique<RoleElement>();
+    }
     void update(layout::Element &element) const override {
         Accessibility merged = values;
         if (merged.label.empty()) {
@@ -757,11 +896,16 @@ struct RoleNode : layout::WrapperNode {
 
 } // namespace
 
-Chain operator|(Chain chain, Accessibility accessibility) {
+Chain operator|(Chain chain,
+                Accessibility accessibility) {
     if (accessibility.role) {
         // A label from outside is for this element, and not for each part of it.
-        Chain content = wrap_locals(std::move(chain), {accessibility_label.with(""), accessibility_hint.with("")});
-        return Chain{std::make_shared<RoleNode>(std::move(content).release(), std::move(accessibility))};
+        Chain content = wrap_locals(
+           std::move(chain),
+           {accessibility_label.with(""), accessibility_hint.with("")});
+        return Chain{std::make_shared<RoleNode>(
+           std::move(content).release(),
+           std::move(accessibility))};
     }
     std::vector<LocalValue> values;
     if (!accessibility.label.empty()) {

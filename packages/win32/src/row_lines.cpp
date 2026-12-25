@@ -15,7 +15,9 @@ namespace {
 /// Each line has a visual, so that it can move with its row.
 class VisualLinesElement : public RowLinesElement, public ContainerPart {
 public:
-    Hits hits() const override { return Hits::Nothing; }
+    Hits hits() const override {
+        return Hits::Nothing;
+    }
 
 protected:
     void placed(Motion motion) override {
@@ -23,8 +25,19 @@ protected:
         for (Line const &line : lines) {
             auto node = old.extract(line.row);
             LineVisual shown = node.empty() ? make_line() : std::move(node.mapped());
-            float3 const at{0, std::round(pixels(line.place)), 0};
-            shown.offset.write(shown.sprite, L"Offset", at, motion, [&](float3 value) { shown.sprite.Offset(value); });
+            float3 const at{
+                0,
+                std::round(pixels(line.place)),
+                0,
+            };
+            shown.offset.write(
+               shown.sprite,
+               L"Offset",
+               at,
+               motion,
+               [&](float3 value) {
+                   shown.sprite.Offset(value);
+               });
             shown.sprite.Size({pixels(rect().size.width), 1});
             lines_.emplace(line.row, std::move(shown));
         }
@@ -49,11 +62,15 @@ private:
 };
 
 struct RowLinesNode : layout::LayoutNode {
-    std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<VisualLinesElement>(); }
+    std::unique_ptr<layout::Element> make_element() const override {
+        return std::make_unique<VisualLinesElement>();
+    }
 };
 
 } // namespace
 
-NodePtr row_lines() { return std::make_shared<RowLinesNode>(); }
+NodePtr row_lines() {
+    return std::make_shared<RowLinesNode>();
+}
 
 } // namespace composi::ui

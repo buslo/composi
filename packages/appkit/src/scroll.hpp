@@ -22,11 +22,19 @@ public:
 
     Align start = Align::Start;
 
-    NSView *view() const override { return view_; }
+    NSView *view() const override {
+        return view_;
+    }
     NSView *content_view() const override;
-    CALayer *layer() const override { return view_.layer; }
-    NSView *scroll_view() const override { return view_; }
-    bool accepts_insets() const override { return axis_ == Axis::Vertical; }
+    CALayer *layer() const override {
+        return view_.layer;
+    }
+    NSView *scroll_view() const override {
+        return view_;
+    }
+    bool accepts_insets() const override {
+        return axis_ == Axis::Vertical;
+    }
     void placed() override;
 
     /// Asks each LazyColumn and each LazyRow for the items near its visible part. Call it after each layout and each scroll.
@@ -35,7 +43,8 @@ public:
 
 protected:
     Size pick_size(Proposal proposal) override;
-    void place_children(Proposal proposal, Size size) override;
+    void place_children(Proposal proposal,
+                        Size size) override;
 
 private:
     struct Lazy {
@@ -44,7 +53,8 @@ private:
     };
 
     bool is_at_end() const;
-    void find_lazy(layout::Element &element, double offset);
+    void find_lazy(layout::Element &element,
+                   double offset);
 
     /// Scrolls to the item that a lazy stack wants to show.
     void reveal_items();
@@ -53,8 +63,12 @@ private:
     std::optional<double> anchor() const;
 
     /// The part of a value along the axis.
-    double along(NSPoint point) const { return axis_ == Axis::Vertical ? point.y : point.x; }
-    double along(Size size) const { return axis_ == Axis::Vertical ? size.height : size.width; }
+    double along(NSPoint point) const {
+        return axis_ == Axis::Vertical ? point.y : point.x;
+    }
+    double along(Size size) const {
+        return axis_ == Axis::Vertical ? size.height : size.width;
+    }
 
     /// The offer to the content: the size across the axis, and the ideal size along it.
     Proposal space_for_content(Proposal proposal) const;

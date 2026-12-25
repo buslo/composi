@@ -11,7 +11,9 @@ namespace composi::ui {
 
 TEST(TextField, TheTextGoesToTheStateAndBack) {
     State<std::string> text{"a"};
-    Fixture f([=] { TextField(text); });
+    Fixture f([=] {
+        TextField(text);
+    });
     auto *field = f.all<TextBoxElement>().at(0);
     EXPECT_EQ(field->text(), L"a");
     f.click({100, 50});
@@ -26,7 +28,9 @@ TEST(TextField, TheTextGoesToTheStateAndBack) {
 
 TEST(TextField, TheKeysEditTheText) {
     State<std::string> text{""};
-    Fixture f([=] { TextField(text); });
+    Fixture f([=] {
+        TextField(text);
+    });
     f.click({100, 50});
     f.type(L"one two");
     f.key({.key = kBackspaceKey}, VK_BACK);
@@ -42,10 +46,12 @@ TEST(TextField, EnterSubmitsAndCanClearTheText) {
     State<std::string> text{""};
     std::string sent;
     Fixture f([&] {
-        TextField(text, {.on_submit = [&] {
-                             sent += text.peek() + ";";
-                             text = "";
-                         }});
+        TextField(
+           text,
+           {.on_submit = [&] {
+               sent += text.peek() + ";";
+               text = "";
+           }});
     });
     f.click({100, 50});
     f.type(L"hi");
@@ -58,7 +64,9 @@ TEST(TextField, EnterSubmitsAndCanClearTheText) {
 
 TEST(TextField, IsOneLineHigh) {
     State<std::string> text{"a"};
-    Fixture f([=] { TextField(text) | Font{.size = 13}; });
+    Fixture f([=] {
+        TextField(text) | Font{.size = 13};
+    });
     double const height = f.all<TextBoxElement>()[0]->rect().size.height;
     EXPECT_GT(height, 13);
     EXPECT_LT(height, 24);
@@ -66,7 +74,9 @@ TEST(TextField, IsOneLineHigh) {
 
 TEST(SecureField, WritesTheStateAndHidesTheText) {
     State<std::string> text{""};
-    Fixture f([=] { SecureField(text); });
+    Fixture f([=] {
+        SecureField(text);
+    });
     f.click({100, 50});
     f.type(L"secret");
     EXPECT_EQ(text.peek(), "secret");
@@ -80,7 +90,12 @@ TEST(TextEditor, EnterMakesALineOnlyWithoutASubmit) {
     Fixture f([&] {
         Column([&] {
             TextEditor(plain) | Frame{.height = 40};
-            TextEditor(chat, {.on_submit = [&] { ++sent; }}) | Frame{.height = 40};
+            TextEditor(
+               chat,
+               {.on_submit = [&] {
+                   ++sent;
+               }})
+               | Frame{.height = 40};
         });
     });
     auto const editors = f.all<TextBoxElement>();
@@ -98,8 +113,12 @@ TEST(TextEditor, EnterMakesALineOnlyWithoutASubmit) {
 
 TEST(TextEditor, FollowsItsTextUpToALimit) {
     State<std::string> text{"a"};
-    Fixture f([=] { TextEditor(text, {.max_lines = 3}); });
-    auto const height = [&] { return f.all<TextBoxElement>()[0]->rect().size.height; };
+    Fixture f([=] {
+        TextEditor(text, {.max_lines = 3});
+    });
+    auto const height = [&] {
+        return f.all<TextBoxElement>()[0]->rect().size.height;
+    };
     double const one = height();
     text = "a\nb";
     f.app.update();
@@ -115,14 +134,20 @@ TEST(TextEditor, UndoBelongsToOneState) {
     State<bool> second{false};
     State<std::string> a{"first"};
     State<std::string> b{"second"};
-    Fixture f([=] { TextEditor(*second ? b : a); });
+    Fixture f([=] {
+        TextEditor(*second ? b : a);
+    });
     auto *editor = f.all<TextBoxElement>()[0];
     f.window().set_focus(editor);
     f.type(L"x");
     second = true;
     f.app.update();
     EXPECT_EQ(f.all<TextBoxElement>()[0]->text(), L"second");
-    SendMessageW(f.window().handle(), WM_UNDO, 0, 0);
+    SendMessageW(
+       f.window().handle(),
+       WM_UNDO,
+       0,
+       0);
     f.app.update();
     EXPECT_EQ(b.peek(), "second");
 }
@@ -145,8 +170,7 @@ TEST(SelectableText, TheControlBreaksTheLinesThatWereMeasured) {
     Fixture f([=] {
         Column([=] {
             SelectableText("one");
-            SelectableText("The quick brown fox jumps over the lazy dog, and then it sleeps.\n\nA second paragraph (with some signs) - e.g. 1,000.50!") |
-                Frame{.width = *width};
+            SelectableText("The quick brown fox jumps over the lazy dog, and then it sleeps.\n\nA second paragraph (with some signs) - e.g. 1,000.50!") | Frame{.width = *width};
         });
     });
     double const line = f.all<TextBoxElement>()[0]->rect().size.height;
@@ -160,7 +184,9 @@ TEST(SelectableText, TheControlBreaksTheLinesThatWereMeasured) {
 }
 
 TEST(SelectableText, TakesNoTextAndNoTab) {
-    Fixture f([] { SelectableText("one"); });
+    Fixture f([] {
+        SelectableText("one");
+    });
     auto *text = f.all<TextBoxElement>()[0];
     f.key({.key = kTabKey});
     EXPECT_EQ(f.window().focused(), nullptr);

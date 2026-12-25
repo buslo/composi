@@ -14,10 +14,14 @@
 
 namespace composi {
 
-detail::CurrentScope::CurrentScope(Scope *scope) : previous_(std::exchange(runtime().current, scope)) {}
-detail::CurrentScope::~CurrentScope() { runtime().current = previous_; }
+detail::CurrentScope::CurrentScope(Scope *scope)
+    : previous_(std::exchange(runtime().current, scope)) {}
+detail::CurrentScope::~CurrentScope() {
+    runtime().current = previous_;
+}
 
-Scope::Scope(std::function<void()> body) : body_(std::move(body)) {}
+Scope::Scope(std::function<void()> body)
+    : body_(std::move(body)) {}
 
 Scope::~Scope() {
     run_cleanup();
@@ -30,7 +34,9 @@ Scope::~Scope() {
     }
 }
 
-Scope *Scope::current() { return detail::runtime().current; }
+Scope *Scope::current() {
+    return detail::runtime().current;
+}
 
 void Scope::run() {
     detail::check_thread();
@@ -76,12 +82,21 @@ std::vector<Scope *> Scope::producers() const {
     return producers;
 }
 
-void Scope::push_group(std::size_t id_hash) { group_path_.push_back(id_hash); }
+void Scope::push_group(std::size_t id_hash) {
+    group_path_.push_back(id_hash);
+}
 
-void Scope::pop_group() { group_path_.pop_back(); }
+void Scope::pop_group() {
+    group_path_.pop_back();
+}
 
 std::unique_ptr<SlotValue> &Scope::remember_slot(std::source_location const &site) {
-    CallSite call_site{group_path_, reinterpret_cast<std::uintptr_t>(site.file_name()), site.line(), site.column()};
+    CallSite call_site{
+        group_path_,
+        reinterpret_cast<std::uintptr_t>(site.file_name()),
+        site.line(),
+        site.column(),
+    };
     int const occurrence = occurrences_[call_site]++;
     SlotKey key{std::move(call_site), occurrence};
     visited_.insert(key);
@@ -89,7 +104,9 @@ std::unique_ptr<SlotValue> &Scope::remember_slot(std::source_location const &sit
 }
 
 void Scope::sweep_unvisited_slots() {
-    auto const unvisited = [this](auto const &entry) { return !visited_.contains(entry.first); };
+    auto const unvisited = [this](auto const &entry) {
+        return !visited_.contains(entry.first);
+    };
     for (auto &entry : slots_) {
         if (entry.second && unvisited(entry)) {
             entry.second->stop();

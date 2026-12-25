@@ -9,7 +9,14 @@
 - (instancetype)initWithOwner:(NSWindow *)owner content:(NSView<NSWindowDelegate> *)content {
     // A menu can open in an app that is not active, for example with a right click.
     NSWindowStyleMask const style = NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel;
-    self = [super initWithContentRect:NSMakeRect(0, 0, 1, 1) styleMask:style backing:NSBackingStoreBuffered defer:NO];
+    self = [super initWithContentRect:NSMakeRect(
+                                         0,
+                                         0,
+                                         1,
+                                         1)
+                            styleMask:style
+                              backing:NSBackingStoreBuffered
+                                defer:NO];
     _owner = owner;
     self.releasedWhenClosed = NO;
     self.hidesOnDeactivate = NO;

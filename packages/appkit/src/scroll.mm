@@ -90,7 +90,10 @@ std::vector<ScrollElement *> &elements() {
 
 } // namespace
 
-ScrollElement::ScrollElement(Axis axis) : axis_(axis), view_([[ComposiScrollView alloc] initWithFrame:NSZeroRect]), document_([[ComposiDocumentView alloc] initWithFrame:NSZeroRect]) {
+ScrollElement::ScrollElement(Axis axis)
+    : axis_(axis),
+      view_([[ComposiScrollView alloc] initWithFrame:NSZeroRect]),
+      document_([[ComposiDocumentView alloc] initWithFrame:NSZeroRect]) {
     view_.wantsLayer = YES;
     document_.wantsLayer = YES;
     document_.element = this;
@@ -115,7 +118,9 @@ ScrollElement::~ScrollElement() {
     detach(view_);
 }
 
-NSView *ScrollElement::content_view() const { return document_; }
+NSView *ScrollElement::content_view() const {
+    return document_;
+}
 
 bool ScrollElement::request_items() {
     bool requested = false;
@@ -132,10 +137,15 @@ bool ScrollElement::request_items() {
             layout::Element const *focused = nullptr;
             if (has_focus) {
                 auto const items = lazy.stack->children();
-                auto const it = std::ranges::find_if(items, [](layout::Element const *item) { return FocusElement::is_in(*item); });
+                auto const it = std::ranges::find_if(items, [](layout::Element const *item) {
+                    return FocusElement::is_in(*item);
+                });
                 focused = it != items.end() ? *it : nullptr;
             }
-            requested |= lazy.stack->show(start - lazy.offset, end - lazy.offset, focused);
+            requested |= lazy.stack->show(
+               start - lazy.offset,
+               end - lazy.offset,
+               focused);
         }
     }
     return requested;
@@ -166,7 +176,8 @@ void ScrollElement::reveal_items() {
     }
 }
 
-void ScrollElement::find_lazy(layout::Element &element, double offset) {
+void ScrollElement::find_lazy(layout::Element &element,
+                              double offset) {
     offset += axis_ == Axis::Vertical ? element.frame().origin.y : element.frame().origin.x;
     if (auto *stack = dynamic_cast<layout::LazyStackElement *>(&element)) {
         if (stack->axis() == axis_) {
@@ -201,22 +212,32 @@ Proposal ScrollElement::space_for_content(Proposal proposal) const {
 Size ScrollElement::pick_size(Proposal proposal) {
     if (axis_ == Axis::Horizontal) {
         Size const content = children()[0]->measure(space_for_content(proposal));
-        return {proposal.width.value_or(content.width), std::min(content.height, proposal.height.value_or(content.height))};
+        return {
+            proposal.width.value_or(content.width),
+            std::min(content.height, proposal.height.value_or(content.height)),
+        };
     }
     if (proposal.width && proposal.height) {
         return {*proposal.width, *proposal.height};
     }
     Size const content = children()[0]->measure(space_for_content(proposal));
-    return {proposal.width.value_or(content.width), proposal.height.value_or(content.height + insets.top + insets.bottom)};
+    return {
+        proposal.width.value_or(content.width),
+        proposal.height.value_or(content.height + insets.top + insets.bottom),
+    };
 }
 
-void ScrollElement::place_children(Proposal, Size size) {
+void ScrollElement::place_children(Proposal,
+                                   Size size) {
     follow_end_ = start == Align::End && is_at_end(); // before the new sizes, because they move the end
     Proposal const space = space_for_content(size);
     double const length = along(children()[0]->measure(space));
     // Content that is too short for a scroll goes to its start side.
     double const visible = along(size) - insets.top - insets.bottom;
-    double const offset = aligned(start, std::max(visible, length), length);
+    double const offset = aligned(
+       start,
+       std::max(visible, length),
+       length);
     children()[0]->place(axis_ == Axis::Vertical ? Point{0, offset} : Point{offset, 0}, space);
     lazy_.clear();
     find_lazy(*children()[0], 0);
@@ -239,8 +260,16 @@ void ScrollElement::placed() {
     viewport_ = viewport;
     content_ = content;
     placed_insets_ = insets;
-    view_.contentInsets = NSEdgeInsetsMake(insets.top, 0, insets.bottom, 0);
-    document_.frame = NSMakeRect(0, 0, content.width, content.height);
+    view_.contentInsets = NSEdgeInsetsMake(
+       insets.top,
+       0,
+       insets.bottom,
+       0);
+    document_.frame = NSMakeRect(
+       0,
+       0,
+       content.width,
+       content.height);
     target.size = clip.bounds.size;
     double const next = follow_end_ ? along(content) + insets.bottom : at_start ? -insets.top
                                                                                 : kept;

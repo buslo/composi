@@ -30,12 +30,19 @@ struct MatchCase {
     std::function<void()> empty;
     std::function<void(Failure const &)> failure;
 
-    MatchCase(when::Loading, std::function<void()> draw) : loading(std::move(draw)) {}
-    MatchCase(when::Value, std::function<void(T const &)> draw) : value(std::move(draw)) {}
-    MatchCase(when::Empty, std::function<void()> draw)
+    MatchCase(when::Loading,
+              std::function<void()> draw)
+        : loading(std::move(draw)) {}
+    MatchCase(when::Value,
+              std::function<void(T const &)> draw)
+        : value(std::move(draw)) {}
+    MatchCase(when::Empty,
+              std::function<void()> draw)
         requires requires(T const &all) { static_cast<bool>(all.empty()); }
         : empty(std::move(draw)) {}
-    MatchCase(when::Failed, std::function<void(Failure const &)> draw) : failure(std::move(draw)) {}
+    MatchCase(when::Failed,
+              std::function<void(Failure const &)> draw)
+        : failure(std::move(draw)) {}
 };
 
 } // namespace composi

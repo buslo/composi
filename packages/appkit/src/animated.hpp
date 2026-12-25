@@ -12,7 +12,9 @@
 namespace composi::ui {
 
 /// Sets the duration, the curve, and the delay of an animation for `layer`.
-void set_timing(CAAnimation *animation, CALayer *layer, AnimationOptions const &options);
+void set_timing(CAAnimation *animation,
+                CALayer *layer,
+                AnimationOptions const &options);
 
 /// The element of Animated. It has no layer: it tells the Placer that the next frames must move.
 class AnimatedElement : public layout::WrapperElement {
@@ -32,7 +34,8 @@ private:
 class OldLook {
 public:
     explicit OldLook(Visual const &visual);
-    void animate(Visual const &visual, AnimationOptions const &options) const;
+    void animate(Visual const &visual,
+                 AnimationOptions const &options) const;
 
 private:
     CALayer *layer_;
@@ -42,7 +45,7 @@ private:
     double corner_radius_;
     double border_width_;
     id path_;
-    NSDictionary<NSString *, id> *colors_; // as the user sees them now
+    NSDictionary<NSString *, id> *colors_;             // as the user sees them now
     std::vector<std::pair<CALayer *, CGPoint>> parts_; // with their old places
 };
 

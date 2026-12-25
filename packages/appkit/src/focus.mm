@@ -18,7 +18,8 @@ std::vector<FocusElement *> &elements() {
 }
 
 /// Returns the first view below `element` that accepts the focus and for which `test` is true, or nil.
-NSView *find_view(layout::Element const &element, bool (*test)(NSView *)) {
+NSView *find_view(layout::Element const &element,
+                  bool (*test)(NSView *)) {
     if (auto const *visual = dynamic_cast<Visual const *>(&element)) {
         if (NSView *view = visual->focus_view(); view != nil && test(view)) {
             return view;
@@ -33,7 +34,9 @@ NSView *find_view(layout::Element const &element, bool (*test)(NSView *)) {
 }
 
 /// The window of the app keeps its first responder while a popup has the keys.
-bool has_focus(NSView *view) { return view.window != nil && FocusElement::focused_view(view.window) == view && !OverlayElement::covers(view); }
+bool has_focus(NSView *view) {
+    return view.window != nil && FocusElement::focused_view(view.window) == view && !OverlayElement::covers(view);
+}
 
 } // namespace
 
@@ -46,7 +49,9 @@ NSResponder *FocusElement::focused_view(NSWindow *window) {
 }
 
 NSView *FocusElement::first_key_view(layout::Element const &element) {
-    return find_view(element, [](NSView *view) { return static_cast<bool>(view.canBecomeKeyView); });
+    return find_view(element, [](NSView *view) {
+        return static_cast<bool>(view.canBecomeKeyView);
+    });
 }
 
 bool FocusElement::is_in(NSView *view) {
@@ -54,12 +59,19 @@ bool FocusElement::is_in(NSView *view) {
     return [focused isKindOfClass:NSView.class] && [static_cast<NSView *>(focused) isDescendantOf:view];
 }
 
-bool FocusElement::is_in(layout::Element const &element) { return find_view(element, has_focus) != nil; }
+bool FocusElement::is_in(layout::Element const &element) {
+    return find_view(element, has_focus) != nil;
+}
 
-FocusElement::FocusElement() { elements().push_back(this); }
-FocusElement::~FocusElement() { std::erase(elements(), this); }
+FocusElement::FocusElement() {
+    elements().push_back(this);
+}
+FocusElement::~FocusElement() {
+    std::erase(elements(), this);
+}
 
-void FocusElement::set(bool focused, std::function<void(bool)> report) {
+void FocusElement::set(bool focused,
+                       std::function<void(bool)> report) {
     report_ = std::move(report);
     if (focused != state_) {
         state_ = focused;
@@ -77,7 +89,9 @@ void FocusElement::apply_all() {
             element->changed_ = false;
             NSView *current = find_view(*element, has_focus);
             if (give && current == nil) {
-                NSView *view = find_view(*element, [](NSView *found) { return found.window != nil; });
+                NSView *view = find_view(*element, [](NSView *found) {
+                    return found.window != nil;
+                });
                 [view.window makeFirstResponder:view];
             } else if (!give && current != nil) {
                 [current.window makeFirstResponder:nil];

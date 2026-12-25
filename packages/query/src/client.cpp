@@ -52,18 +52,27 @@ void QueryEntry::load(QueryCore &core) {
     stop_more();
     stop_ = std::stop_source{};
     // A worker holds only weak pointers, because a State must not die on another thread.
-    start(core, stop_.get_token(), [weak = self_, weak_core = core.weak_from_this(), run = ++run_](std::shared_ptr<void const> value, std::exception_ptr error) {
-        post([=] {
-            auto const entry = weak.lock();
-            auto const alive = weak_core.lock();
-            if (entry && alive && entry->running_ && entry->run_ == run) {
-                entry->finish(*alive, value, error);
-            }
-        });
-    });
+    start(
+       core,
+       stop_.get_token(),
+       [weak = self_, weak_core = core.weak_from_this(), run = ++run_](std::shared_ptr<void const> value,
+                                                                       std::exception_ptr error) {
+           post([=] {
+               auto const entry = weak.lock();
+               auto const alive = weak_core.lock();
+               if (entry && alive && entry->running_ && entry->run_ == run) {
+                   entry->finish(
+                      *alive,
+                      value,
+                      error);
+               }
+           });
+       });
 }
 
-void QueryEntry::finish(QueryCore &core, std::shared_ptr<void const> value, std::exception_ptr const &error) {
+void QueryEntry::finish(QueryCore &core,
+                        std::shared_ptr<void const> value,
+                        std::exception_ptr const &error) {
     running_ = false;
     preloading_ = false;
     loading = false;
@@ -73,7 +82,9 @@ void QueryEntry::finish(QueryCore &core, std::shared_ptr<void const> value, std:
         changed();
     } else {
         loaded_at_ = std::chrono::steady_clock::now();
-        std::erase_if(patches_, [this](Patch const &one) { return one.ended_in && run_ > *one.ended_in; });
+        std::erase_if(patches_, [this](Patch const &one) {
+            return one.ended_in && run_ > *one.ended_in;
+        });
         take(std::move(value));
     }
     if (invalid_ && observers_ > 0) {
@@ -98,20 +109,25 @@ void QueryEntry::stop() {
     }
 }
 
-void QueryEntry::patch(std::size_t mutation, std::function<void(void *)> change) {
+void QueryEntry::patch(std::size_t mutation,
+                       std::function<void(void *)> change) {
     CurrentScope const none(nullptr);
     patches_.push_back({mutation, std::move(change)});
     refresh();
 }
 
-void QueryEntry::end_patch(std::size_t mutation, bool succeeded) {
+void QueryEntry::end_patch(std::size_t mutation,
+                           bool succeeded) {
     if (succeeded) {
         for (Patch &one : patches_) {
             if (one.mutation == mutation) {
                 one.ended_in = run_; // a load that runs now can have the old value
             }
         }
-    } else if (std::erase_if(patches_, [=](Patch const &one) { return one.mutation == mutation; }) > 0) {
+    } else if (std::erase_if(patches_, [=](Patch const &one) {
+                   return one.mutation == mutation;
+               })
+               > 0) {
         refresh();
     }
 }
@@ -135,7 +151,9 @@ public:
         std::lock_guard const lock(mutex_);
         tasks_.push_back(std::move(task));
         if (tasks_.size() > idle_ && threads_.size() < kMaxThreads) {
-            threads_.emplace_back([this] { work(); });
+            threads_.emplace_back([this] {
+                work();
+            });
         } else {
             wake_.notify_one();
         }
@@ -146,7 +164,9 @@ private:
         std::unique_lock lock(mutex_);
         for (;;) {
             ++idle_;
-            wake_.wait(lock, [this] { return done_ || !tasks_.empty(); });
+            wake_.wait(lock, [this] {
+                return done_ || !tasks_.empty();
+            });
             --idle_;
             if (tasks_.empty()) {
                 return;
@@ -168,7 +188,11 @@ private:
     bool done_ = false;
 };
 
-QueryCore::QueryCore(std::shared_ptr<void> session, std::type_index type) : session_(std::move(session)), session_type_(type), workers_(std::make_unique<Workers>()) {}
+QueryCore::QueryCore(std::shared_ptr<void> session,
+                     std::type_index type)
+    : session_(std::move(session)),
+      session_type_(type),
+      workers_(std::make_unique<Workers>()) {}
 
 QueryCore::~QueryCore() {
     for (auto const &entry : entries_) {
@@ -177,14 +201,21 @@ QueryCore::~QueryCore() {
     workers_.reset();
 }
 
-void QueryCore::run(std::function<void()> task) { workers_->run(std::move(task)); }
+void QueryCore::run(std::function<void()> task) {
+    workers_->run(std::move(task));
+}
 
-void QueryCore::end_mutation(std::size_t id, std::shared_ptr<void const> const &value, std::exception_ptr const &error) {
+void QueryCore::end_mutation(std::size_t id,
+                             std::shared_ptr<void const> const &value,
+                             std::exception_ptr const &error) {
     for (auto const &entry : entries_) {
         entry->end_patch(id, error == nullptr);
     }
     auto const end = mutations_.extract(id);
-    end.mapped()(*this, value, error);
+    end.mapped()(
+       *this,
+       value,
+       error);
 }
 
 /// The tasks that wait for the one before.
@@ -194,7 +225,8 @@ struct QueryCore::Lane {
     bool runs = false;
 };
 
-void QueryCore::run_in_order(std::type_index method, std::function<void()> task) {
+void QueryCore::run_in_order(std::type_index method,
+                             std::function<void()> task) {
     auto &lane = lanes_[method];
     if (!lane) {
         lane = std::make_shared<Lane>();
@@ -225,7 +257,9 @@ void QueryCore::run_in_order(std::type_index method, std::function<void()> task)
 
 void QueryCore::add(std::shared_ptr<QueryEntry> entry) {
     if (entries_.size() >= kMaxEntries) {
-        auto const oldest = std::ranges::find_if(entries_, [](auto const &one) { return !one->is_used(); });
+        auto const oldest = std::ranges::find_if(entries_, [](auto const &one) {
+            return !one->is_used();
+        });
         if (oldest != entries_.end()) {
             entries_.erase(oldest);
         }
@@ -242,7 +276,9 @@ void QueryCore::check_session(std::type_index type) const {
 void QueryCore::invalidate(std::vector<QueryKey> const &keys) {
     auto const all = entries_; // a load can add one
     for (auto const &entry : all) {
-        if (std::ranges::any_of(keys, [&](QueryKey const &key) { return entry->key.starts_with(key); })) {
+        if (std::ranges::any_of(keys, [&](QueryKey const &key) {
+                return entry->key.starts_with(key);
+            })) {
             entry->invalidate(*this);
         }
     }
@@ -264,7 +300,10 @@ void check_new_case(bool is_new) {
 
 void log_failure(QueryEntry &entry) {
     if (!std::exchange(entry.failure_logged, true)) {
-        std::fprintf(stderr, "composi: a query failed, and its match() has no when::failure: %s\n", entry.failure->message().c_str());
+        std::fprintf(
+           stderr,
+           "composi: a query failed, and its match() has no when::failure: %s\n",
+           entry.failure->message().c_str());
     }
 }
 
@@ -273,14 +312,25 @@ std::shared_ptr<MutationState> make_mutation_state() {
     return std::make_shared<MutationState>();
 }
 
-void throw_no_client() { throw std::logic_error("composi: the QueryClient of the Mutation does not exist any more"); }
+void throw_no_client() {
+    throw std::logic_error("composi: the QueryClient of the Mutation does not exist any more");
+}
 
 void log_failure(Failure const &failure) {
-    std::fprintf(stderr, "composi: a mutation failed, and the call has no on_error: %s\n", failure.message().c_str());
+    std::fprintf(
+       stderr,
+       "composi: a mutation failed, and the call has no on_error: %s\n",
+       failure.message().c_str());
 }
 
 } // namespace detail
 
-void ProvideQueries(QueryClient client, NodeBuilder content) { ProvideLocal(detail::query_client, std::move(client), std::move(content)); }
+void ProvideQueries(QueryClient client,
+                    NodeBuilder content) {
+    ProvideLocal(
+       detail::query_client,
+       std::move(client),
+       std::move(content));
+}
 
 } // namespace composi

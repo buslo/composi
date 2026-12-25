@@ -16,15 +16,20 @@ public:
     Tree();
     ~Tree() override;
 
-    PlatformHandle create(Node const &node, PlatformHandle parent) override;
-    void update(PlatformHandle handle, Node const &node) override;
+    PlatformHandle create(Node const &node,
+                          PlatformHandle parent) override;
+    void update(PlatformHandle handle,
+                Node const &node) override;
     void destroy(PlatformHandle handle) override;
-    void arrange(PlatformHandle parent, std::span<PlatformHandle const> children) override;
+    void arrange(PlatformHandle parent,
+                 std::span<PlatformHandle const> children) override;
 
     /// Gives a frame to each element. The root is a Box of this size.
     void layout(Size size);
 
-    Element &root() { return *root_; }
+    Element &root() {
+        return *root_;
+    }
 
 private:
     std::unique_ptr<Element> root_;

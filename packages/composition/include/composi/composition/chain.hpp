@@ -12,7 +12,8 @@ namespace composi {
 class Chain {
 public:
     /// A modifier takes the key of the node that it wraps, because the reconciler reads the outermost key.
-    explicit Chain(NodePtr node) : node_(std::move(node)) {
+    explicit Chain(NodePtr node)
+        : node_(std::move(node)) {
         if (node_ && node_->inner && !node_->key.has_value()) {
             node_->key = node_->inner->key;
         }
@@ -30,14 +31,17 @@ public:
     Chain &operator=(Chain const &) = delete;
 
     /// Takes the node out, so that this Chain does not emit it.
-    NodePtr release() && { return std::move(node_); }
+    NodePtr release() && {
+        return std::move(node_);
+    }
 
 private:
     NodePtr node_;
 };
 
 /// Puts `modifier` around the node of `chain`. Use it to write an operator|.
-inline Chain wrap(Chain chain, NodePtr modifier) {
+inline Chain wrap(Chain chain,
+                  NodePtr modifier) {
     modifier->inner = std::move(chain).release();
     return Chain{std::move(modifier)};
 }

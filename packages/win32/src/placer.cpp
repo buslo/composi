@@ -18,7 +18,8 @@ namespace composi::ui {
 namespace {
 
 /// Takes everything inside a hidden element out of the window. `focus` becomes the one that had the focus.
-void leave_window(layout::Element const &element, std::weak_ptr<Visual *> &focus) {
+void leave_window(layout::Element const &element,
+                  std::weak_ptr<Visual *> &focus) {
     for (layout::Element *child : element.all_children()) {
         if (auto *overlay = dynamic_cast<OverlayElement *>(child)) {
             std::weak_ptr<Visual *> own; // an overlay finds its first input again
@@ -48,22 +49,43 @@ void redraw(layout::Element const &element) {
 
 } // namespace
 
-Placer::Placer(WindowElement &window) : window_(window), scale_(window.scale()) {}
+Placer::Placer(WindowElement &window)
+    : window_(window),
+      scale_(window.scale()) {}
 
-Rect Placer::on_pixels(Point origin, Size size) const {
-    auto const snap = [this](double value) { return std::round(value * scale_) / scale_; };
+Rect Placer::on_pixels(Point origin,
+                       Size size) const {
+    auto const snap = [this](double value) {
+        return std::round(value * scale_) / scale_;
+    };
     Point const start{snap(origin.x), snap(origin.y)};
     return {start, {snap(origin.x + size.width) - start.x, snap(origin.y + size.height) - start.y}};
 }
 
-void Placer::place_all(layout::Element const &element, Point origin, Visual *parent, std::vector<wuc::Visual> front, Motion motion) {
+void Placer::place_all(layout::Element const &element,
+                       Point origin,
+                       Visual *parent,
+                       std::vector<wuc::Visual> front,
+                       Motion motion) {
     std::vector<wuc::Visual> shown;
-    place(element, origin, parent, shown, motion);
-    shown.insert(shown.end(), std::make_move_iterator(front.begin()), std::make_move_iterator(front.end()));
+    place(
+       element,
+       origin,
+       parent,
+       shown,
+       motion);
+    shown.insert(
+       shown.end(),
+       std::make_move_iterator(front.begin()),
+       std::make_move_iterator(front.end()));
     (parent != nullptr ? parent->shown_children() : window_.shown_children()).set(std::move(shown));
 }
 
-void Placer::place(layout::Element const &element, Point origin, Visual *parent, std::vector<wuc::Visual> &shown, Motion motion) {
+void Placer::place(layout::Element const &element,
+                   Point origin,
+                   Visual *parent,
+                   std::vector<wuc::Visual> &shown,
+                   Motion motion) {
     for (layout::Element *child : element.children()) {
         if (dynamic_cast<OverlayElement const *>(child) != nullptr) {
             continue; // the window places it in front of everything
@@ -87,15 +109,30 @@ void Placer::place(layout::Element const &element, Point origin, Visual *parent,
             }
             auto *animated = dynamic_cast<AnimatedElement *>(child);
             std::optional<AnimationOptions> const own = animated != nullptr ? animated->take() : std::nullopt;
-            place(*child, at, parent, shown, own ? &*own : motion);
+            place(
+               *child,
+               at,
+               parent,
+               shown,
+               own ? &*own : motion);
             continue;
         }
         bool const was_leaving = changed && (parent != nullptr ? parent->shown_children() : window_.shown_children()).stop_leaving(visual->visual());
         Rect const rect = on_pixels(at, child->frame().size);
-        visual->place(window_, parent, rect, scale_, motion);
+        visual->place(
+           window_,
+           parent,
+           rect,
+           scale_,
+           motion);
         shown.push_back(visual->visual());
         if (!child->children().empty()) {
-            place_all(*child, at - rect.origin, visual, {}, motion);
+            place_all(
+               *child,
+               at - rect.origin,
+               visual,
+               {},
+               motion);
         }
         if (changed) {
             redraw(*child);

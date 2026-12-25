@@ -31,7 +31,10 @@ struct TextLines {
     double last_top = 0;
     Size size;
 };
-TextLines break_lines(std::wstring const &text, TextStyle const &style, int max_lines, double width);
+TextLines break_lines(std::wstring const &text,
+                      TextStyle const &style,
+                      int max_lines,
+                      double width);
 
 /// An element that has a text or a name for a screen reader, but no event.
 class Described {
@@ -40,27 +43,41 @@ public:
     std::string label; // replaces the text
 
     /// Without a description, a screen reader ignores the element.
-    std::string description() const { return label.empty() ? own_text() : label; }
+    std::string description() const {
+        return label.empty() ? own_text() : label;
+    }
 
 protected:
-    virtual std::string own_text() const { return ""; }
+    virtual std::string own_text() const {
+        return "";
+    }
 };
 
 /// Measures and draws with the same DirectWrite layout, so the frame always fits the text.
 class TextElement : public layout::Element, public Visual, public Described {
 public:
-    void set(std::string const &text, TextStyle const &style, int max_lines);
+    void set(std::string const &text,
+             TextStyle const &style,
+             int max_lines);
 
-    wuc::ContainerVisual visual() const override { return surface_.sprite(); }
+    wuc::ContainerVisual visual() const override {
+        return surface_.sprite();
+    }
     void redraw() override;
 
 protected:
     /// Empty for a text that only takes space.
-    std::string own_text() const override { return !style_ || !style_->color || style_->color->alpha > 0 ? text_ : ""; }
+    std::string own_text() const override {
+        return !style_ || !style_->color || style_->color->alpha > 0 ? text_ : "";
+    }
 
     Size pick_size(Proposal proposal) override;
-    bool keeps_alignment() const override { return true; }
-    double bleed() const override { return 2; } // some letters go a little past their frame
+    bool keeps_alignment() const override {
+        return true;
+    }
+    double bleed() const override {
+        return 2;
+    } // some letters go a little past their frame
     void placed(Motion motion) override;
 
 private:
@@ -74,7 +91,14 @@ private:
     std::optional<Measured> smallest_;
     std::optional<Measured> last_;
 
-    Size size_at(double width) const { return break_lines(wide_, *style_, max_lines_, width).size; }
+    Size size_at(double width) const {
+        return break_lines(
+                  wide_,
+                  *style_,
+                  max_lines_,
+                  width)
+           .size;
+    }
 
     std::string text_;
     std::wstring wide_;

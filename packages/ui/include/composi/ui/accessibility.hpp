@@ -9,22 +9,24 @@
 /// What VoiceOver says about an element, and what it can do with it.
 namespace composi::ui {
 
-enum class Role { Group, // names its content, and keeps each element in it
-                  Text,
-                  Heading,
-                  Image,
-                  Button,
-                  Link,
-                  Toggle,
-                  RadioButton,
-                  Slider,
-                  Stepper,
-                  Splitter, // the line between two panes
-                  Progress,
-                  Spinner,
-                  MenuButton, // opens a menu. With a value, it is a choice from a list
-                  MenuItem,
-                  ListItem }; // a row of a list that the user can select
+enum class Role {
+    Group, // names its content, and keeps each element in it
+    Text,
+    Heading,
+    Image,
+    Button,
+    Link,
+    Toggle,
+    RadioButton,
+    Slider,
+    Stepper,
+    Splitter, // the line between two panes
+    Progress,
+    Spinner,
+    MenuButton, // opens a menu. With a value, it is a choice from a list
+    MenuItem,
+    ListItem
+}; // a row of a list that the user can select
 
 /// Names an element: `Button([] { Image("x.svg"); }, close) | Accessibility{.label = "Close"}`.
 /// The controls and the texts have a role already. Set a role only for your own control:
@@ -52,6 +54,7 @@ struct Accessibility {
     /// VoiceOver ignores the element and everything inside it. Use it for a decoration.
     bool hidden = false;
 };
-Chain operator|(Chain chain, Accessibility accessibility);
+Chain operator|(Chain chain,
+                Accessibility accessibility);
 
 } // namespace composi::ui

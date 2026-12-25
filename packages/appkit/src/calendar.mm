@@ -29,7 +29,8 @@ NSDateFormatter *make_formatter() {
     return formatter;
 }
 
-std::string format(NSDateFormatter *formatter, local_seconds local) {
+std::string format(NSDateFormatter *formatter,
+                   local_seconds local) {
     NSDate *date = [NSDate dateWithTimeIntervalSince1970:static_cast<NSTimeInterval>(local.time_since_epoch().count())];
     return [formatter stringFromDate:date].UTF8String;
 }
@@ -56,7 +57,8 @@ sys_seconds from_local(local_seconds local) {
     return sys_seconds(seconds(std::llround(native.timeIntervalSince1970)));
 }
 
-std::string date_label(local_seconds local, DateParts parts) {
+std::string date_label(local_seconds local,
+                       DateParts parts) {
     static NSDateFormatter *const formatter = make_formatter();
     formatter.dateStyle = parts != DateParts::Time ? NSDateFormatterShortStyle : NSDateFormatterNoStyle;
     formatter.timeStyle = parts != DateParts::Date ? NSDateFormatterShortStyle : NSDateFormatterNoStyle;

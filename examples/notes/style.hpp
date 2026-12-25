@@ -7,8 +7,14 @@ namespace notes {
 using namespace composi;
 using namespace composi::ui;
 
-constexpr Color rgb(unsigned hex, double alpha = 1) {
-    return {((hex >> 16) & 255) / 255.0, ((hex >> 8) & 255) / 255.0, (hex & 255) / 255.0, alpha};
+constexpr Color rgb(unsigned hex,
+                    double alpha = 1) {
+    return {
+        ((hex >> 16) & 255) / 255.0,
+        ((hex >> 8) & 255) / 255.0,
+        (hex & 255) / 255.0,
+        alpha,
+    };
 }
 
 // The defaults are the light theme.
@@ -39,7 +45,10 @@ extern Theme const kLight;
 extern Theme const kDark;
 
 /// Fills the width, with the content on the left.
-inline constexpr Frame kLeft{.width = kInfinity, .align = {Align::Start, Align::Center}};
+inline constexpr Frame kLeft{
+    .width = kInfinity,
+    .align = {Align::Start, Align::Center},
+};
 
 /// A page with its bar. The first page has a large title, and the others have a back button with the name of the page before.
 /// Each page has a line at its top. The sidebar has no line and no bar. The library adds the click, the keys, and the label for VoiceOver.

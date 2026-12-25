@@ -22,7 +22,10 @@ constexpr Pixel kBluePixel{0, 0, 255};
 ColorKey const text_key{kRed};
 PaintKey const back_key{kRed};
 
-Theme const kBlueTheme{{text_key, kBlue}, {back_key, kBlue}};
+Theme const kBlueTheme{
+    {text_key, kBlue},
+    {back_key, kBlue},
+};
 
 // A text cannot have a material.
 static_assert(std::constructible_from<ColorStyle, ColorKey const &>);
@@ -36,12 +39,16 @@ NSVisualEffectView *effect(NSView *parent) {
 } // namespace
 
 TEST(Style, AKeyHasItsDefaultWithoutATheme) {
-    Fixture f([] { Spacer() | Background{back_key}; });
+    Fixture f([] {
+        Spacer() | Background{back_key};
+    });
     EXPECT_EQ(Bitmap(f.root()).at(100, 50), kRedPixel);
 }
 
 TEST(Style, AColorIsABackground) {
-    Fixture f([] { Spacer() | Background{kBlue}; });
+    Fixture f([] {
+        Spacer() | Background{kBlue};
+    });
     EXPECT_EQ(Bitmap(f.root()).at(100, 50), kBluePixel);
 }
 
@@ -52,7 +59,13 @@ TEST(Style, AChangeOfTheThemeReachesANestedComponent) {
         ++runs;
         Fill(Rectangle{}, back_key);
     });
-    Fixture f([=, &leaf] { ProvideTheme(*blue ? kBlueTheme : Theme{}, [&leaf] { Box([&leaf] { leaf(); }); }); });
+    Fixture f([=, &leaf] {
+        ProvideTheme(*blue ? kBlueTheme : Theme{}, [&leaf] {
+            Box([&leaf] {
+                leaf();
+            });
+        });
+    });
     EXPECT_EQ(Bitmap(f.root()).at(100, 50), kRedPixel);
     blue = true;
     f.app.update();
@@ -63,12 +76,16 @@ TEST(Style, AChangeOfTheThemeReachesANestedComponent) {
 TEST(Style, TheNearestThemeWinsForEachKey) {
     Fixture f([] {
         ProvideTheme(kBlueTheme, [] {
-            ProvideTheme({{text_key, Color{0, 1, 0}}}, [] {
-                Row([] {
-                    Fill(Rectangle{}, back_key);
-                    Fill(Rectangle{}, text_key);
-                });
-            });
+            ProvideTheme(
+               {
+                   {text_key, Color{0, 1, 0}},
+               },
+               [] {
+                   Row([] {
+                       Fill(Rectangle{}, back_key);
+                       Fill(Rectangle{}, text_key);
+                   });
+               });
         });
     });
     Bitmap const bitmap(f.root());
@@ -78,7 +95,11 @@ TEST(Style, TheNearestThemeWinsForEachKey) {
 
 TEST(Style, AForegroundReadsItsKeyAtTheText) {
     Fixture f([] {
-        Box([] { ProvideTheme(kBlueTheme, [] { Text("████████") | Font{.size = 60}; }); }) | Foreground{text_key};
+        Box([] {
+            ProvideTheme(kBlueTheme, [] {
+                Text("████████") | Font{.size = 60};
+            });
+        }) | Foreground{text_key};
     });
     Pixel const pixel = Bitmap(f.root()).at(100, 50);
     EXPECT_GT(pixel[2], 200);
@@ -86,14 +107,27 @@ TEST(Style, AForegroundReadsItsKeyAtTheText) {
 }
 
 TEST(Style, ABorderTakesAKey) {
-    Fixture f([] { ProvideTheme(kBlueTheme, [] { Fill(Rectangle{}, kRed, Border{text_key, 10}); }); });
+    Fixture f([] {
+        ProvideTheme(kBlueTheme, [] {
+            Fill(
+               Rectangle{},
+               kRed,
+               Border{text_key, 10});
+        });
+    });
     Bitmap const bitmap(f.root());
     EXPECT_EQ(bitmap.at(3, 50), kBluePixel);
     EXPECT_EQ(bitmap.at(100, 50), kRedPixel);
 }
 
 TEST(Material, SetsTheNativeView) {
-    Fixture f([] { Spacer() | Background{Material{MaterialKind::Sidebar, Blend::WithinWindow, Appearance::Dark}}; });
+    Fixture f([] {
+        Spacer() | Background{Material{
+            MaterialKind::Sidebar,
+            Blend::WithinWindow,
+            Appearance::Dark,
+        }};
+    });
     NSVisualEffectView *view = effect(f.root());
     ASSERT_NE(view, nil);
     EXPECT_EQ(view.material, NSVisualEffectMaterialSidebar);
@@ -104,7 +138,12 @@ TEST(Material, SetsTheNativeView) {
 }
 
 TEST(Material, TheMaskFollowsTheShapeAndTheSize) {
-    Fixture f([] { Fill(RoundedRectangle{20}, Material{}, Border{kRed, 2}); });
+    Fixture f([] {
+        Fill(
+           RoundedRectangle{20},
+           Material{},
+           Border{kRed, 2});
+    });
     EXPECT_TRUE(NSEqualSizes(effect(f.root()).maskImage.size, NSMakeSize(200, 100)));
     [f.window() setContentSize:NSMakeSize(100, 50)];
     NSImage *mask = effect(f.root()).maskImage;
@@ -116,8 +155,14 @@ TEST(Material, TheMaskFollowsTheShapeAndTheSize) {
 
 TEST(Material, AThemeChangesAColorToAMaterialAndBack) {
     State glass{false};
-    Theme const theme{{back_key, Material{}}};
-    Fixture f([=] { ProvideTheme(*glass ? theme : Theme{}, [] { Spacer() | Background{back_key}; }); });
+    Theme const theme{
+        {back_key, Material{}},
+    };
+    Fixture f([=] {
+        ProvideTheme(*glass ? theme : Theme{}, [] {
+            Spacer() | Background{back_key};
+        });
+    });
     for (int round = 0; round < 2; ++round) {
         glass = true;
         f.app.update();
@@ -134,7 +179,12 @@ TEST(Material, AThemeChangesAColorToAMaterialAndBack) {
 TEST(Material, LetsAClickThrough) {
     std::string log;
     Fixture f([&log] {
-        Text("a") | Frame{200, 100} | Background{Material{}} | OnClick{[&log] { log += "click"; }};
+        Text("a")
+           | Frame{200, 100}
+           | Background{Material{}}
+           | OnClick{[&log] {
+                 log += "click";
+             }};
     });
     click(f.root(), {10, 10});
     EXPECT_EQ(log, "click");

@@ -29,6 +29,7 @@ struct ToolbarItem {
 struct Toolbar {
     std::vector<ToolbarItem> items;
 };
-Chain operator|(Chain chain, Toolbar toolbar);
+Chain operator|(Chain chain,
+                Toolbar toolbar);
 
 } // namespace composi::ui

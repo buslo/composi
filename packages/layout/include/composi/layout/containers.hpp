@@ -15,15 +15,18 @@ struct Stack {
 
 /// Puts the children side by side: `Row({.spacing = 8}, [=] { ... })`.
 Chain Row(NodeBuilder content);
-Chain Row(Stack options, NodeBuilder content);
+Chain Row(Stack options,
+          NodeBuilder content);
 
 /// Puts the children below each other.
 Chain Column(NodeBuilder content);
-Chain Column(Stack options, NodeBuilder content);
+Chain Column(Stack options,
+             NodeBuilder content);
 
 /// Puts the children on top of each other. The last child is in front. The size is that of the largest child.
 Chain Box(NodeBuilder content);
-Chain Box(Alignment align, NodeBuilder content);
+Chain Box(Alignment align,
+          NodeBuilder content);
 
 /// Takes the space that the other children of a Row or a Column leave.
 Chain Spacer();

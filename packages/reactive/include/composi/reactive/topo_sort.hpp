@@ -12,6 +12,7 @@ struct TopoResult {
 };
 
 /// Orders the nodes [0, n). An edge {from, to} means that `from` runs before `to`.
-TopoResult topo_sort(int n, std::vector<std::pair<int, int>> const &edges);
+TopoResult topo_sort(int n,
+                     std::vector<std::pair<int, int>> const &edges);
 
 } // namespace composi

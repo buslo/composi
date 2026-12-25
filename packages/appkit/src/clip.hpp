@@ -20,7 +20,9 @@ public:
 
     NSView *view() const override;
     CALayer *layer() const override;
-    bool can_resize() const override { return true; }
+    bool can_resize() const override {
+        return true;
+    }
     void placed() override;
 
 private:

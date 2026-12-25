@@ -18,11 +18,15 @@ public:
         changed_ = true;
     }
 
-    bool cuts_content() const override { return true; }
+    bool cuts_content() const override {
+        return true;
+    }
     bool has_point(Point at) const override;
 
 protected:
-    bool can_resize() const override { return true; }
+    bool can_resize() const override {
+        return true;
+    }
     void placed(Motion motion) override;
 
 private:

@@ -23,7 +23,9 @@ public:
     void come_back(bool was_leaving);
 
 private:
-    float2 size() const { return {pixels(rect().size.width), pixels(rect().size.height)}; }
+    float2 size() const {
+        return {pixels(rect().size.width), pixels(rect().size.height)};
+    }
 };
 
 } // namespace composi::ui

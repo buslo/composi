@@ -22,31 +22,58 @@ public:
 
     Align start = Align::Start;
 
-    wuc::ContainerVisual visual() const override { return visual_; }
-    wuc::ContainerVisual content() const override { return document_; }
-    Point content_offset() const override { return axis_ == Axis::Vertical ? Point{0, -offset_} : Point{-offset_, 0}; }
-    Visual const &scroll() const override { return *this; }
-    bool accepts_insets() const override { return axis_ == Axis::Vertical; }
+    wuc::ContainerVisual visual() const override {
+        return visual_;
+    }
+    wuc::ContainerVisual content() const override {
+        return document_;
+    }
+    Point content_offset() const override {
+        return axis_ == Axis::Vertical ? Point{0, -offset_} : Point{-offset_, 0};
+    }
+    Visual const &scroll() const override {
+        return *this;
+    }
+    bool accepts_insets() const override {
+        return axis_ == Axis::Vertical;
+    }
 
-    Hits hits() const override { return Hits::All; }
-    bool cuts_content() const override { return true; }
-    bool takes_press() const override { return true; }
+    Hits hits() const override {
+        return Hits::All;
+    }
+    bool cuts_content() const override {
+        return true;
+    }
+    bool takes_press() const override {
+        return true;
+    }
     bool covers_content(Point at) const override;
     bool press(Pointer const &pointer) override;
     void drag(Pointer const &pointer) override;
-    void release(Pointer const &) override { grab_.reset(); }
-    void cancel_press() override { grab_.reset(); }
-    bool wheel(Point distance, bool smooth) override;
-    bool lets_drag_out() const override { return !grab_; }
+    void release(Pointer const &) override {
+        grab_.reset();
+    }
+    void cancel_press() override {
+        grab_.reset();
+    }
+    bool wheel(Point distance,
+               bool smooth) override;
+    bool lets_drag_out() const override {
+        return !grab_;
+    }
 
-    double offset() const { return offset_; }
-    void scroll_to(double offset, bool smooth);
+    double offset() const {
+        return offset_;
+    }
+    void scroll_to(double offset,
+                   bool smooth);
 
     /// Scrolls until a part of the content is visible.
     void reveal(Rect const &rect_in_window);
 
     /// Shows the scroll bar of the scrolls below the pointer, and hides the others.
-    static void update_bars(WindowElement const &window, std::optional<Point> pointer);
+    static void update_bars(WindowElement const &window,
+                            std::optional<Point> pointer);
 
     /// Asks each LazyColumn and each LazyRow for the items near its visible part. Call it after each layout and each scroll.
     /// Returns true if a drain() and a layout must follow.
@@ -54,7 +81,8 @@ public:
 
 protected:
     Size pick_size(Proposal proposal) override;
-    void place_children(Proposal proposal, Size size) override;
+    void place_children(Proposal proposal,
+                        Size size) override;
     void placed(Motion motion) override;
 
 private:
@@ -68,10 +96,15 @@ private:
         double per_point; // the distance of the thumb for one point of the content
     };
 
-    bool is_at_end() const { return offset_ + along(viewport_) >= along(content_) + placed_insets_.bottom - 1; }
-    double min_offset() const { return -placed_insets_.top; }
+    bool is_at_end() const {
+        return offset_ + along(viewport_) >= along(content_) + placed_insets_.bottom - 1;
+    }
+    double min_offset() const {
+        return -placed_insets_.top;
+    }
     double max_offset() const;
-    void find_lazy(layout::Element &element, double offset);
+    void find_lazy(layout::Element &element,
+                   double offset);
 
     /// Scrolls to the item that a lazy stack wants to show.
     void reveal_items();
@@ -84,10 +117,18 @@ private:
     std::optional<Thumb> thumb() const; // nothing if all the content is visible
     void place_bar();
 
-    double along(Size size) const { return axis_ == Axis::Vertical ? size.height : size.width; }
-    double along(Point point) const { return axis_ == Axis::Vertical ? point.y : point.x; }
-    double across(Size size) const { return axis_ == Axis::Vertical ? size.width : size.height; }
-    double across(Point point) const { return axis_ == Axis::Vertical ? point.x : point.y; }
+    double along(Size size) const {
+        return axis_ == Axis::Vertical ? size.height : size.width;
+    }
+    double along(Point point) const {
+        return axis_ == Axis::Vertical ? point.y : point.x;
+    }
+    double across(Size size) const {
+        return axis_ == Axis::Vertical ? size.width : size.height;
+    }
+    double across(Point point) const {
+        return axis_ == Axis::Vertical ? point.x : point.y;
+    }
 
     /// The offer to the content: the size across the axis, and the ideal size along it.
     Proposal space_for_content(Proposal proposal) const;
@@ -107,11 +148,11 @@ private:
     double offset_ = 0;
     std::optional<double> grab_; // the place of the press in the thumb
     double last_scale_ = 0;
-    Size viewport_;              // the size of the visible part
-    Size content_;               // the size of the document
-    Insets placed_insets_;       // of the last layout
-    std::vector<Lazy> lazy_;     // from the last layout
-    bool follow_end_ = true;     // the user sees the end, and it must stay visible
+    Size viewport_;          // the size of the visible part
+    Size content_;           // the size of the document
+    Insets placed_insets_;   // of the last layout
+    std::vector<Lazy> lazy_; // from the last layout
+    bool follow_end_ = true; // the user sees the end, and it must stay visible
 };
 
 } // namespace composi::ui

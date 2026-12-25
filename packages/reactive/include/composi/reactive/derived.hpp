@@ -16,10 +16,13 @@ namespace composi {
 /// Readers run again only when the computed value changes.
 template <class T>
 class Derived {
-    static_assert(std::equality_comparable<T>, "Derived<T> requires T == T for the recompute equality gate");
+    static_assert(
+       std::equality_comparable<T>,
+       "Derived<T> requires T == T for the recompute equality gate");
 
 public:
-    explicit Derived(std::function<T()> compute) : impl_(std::make_shared<Impl>(std::move(compute))) {}
+    explicit Derived(std::function<T()> compute)
+        : impl_(std::make_shared<Impl>(std::move(compute))) {}
 
     /// Returns the cached value, and subscribes the active scope.
     T const &operator*() const {
@@ -28,7 +31,9 @@ public:
     }
 
     /// Returns the cached value, and does not subscribe.
-    T const &peek() const { return *impl_->value; }
+    T const &peek() const {
+        return *impl_->value;
+    }
 
 private:
     struct Impl {
@@ -37,7 +42,11 @@ private:
         std::optional<T> value;
         Scope scope;
 
-        explicit Impl(std::function<T()> fn) : compute(std::move(fn)), scope([this] { recompute(); }) {
+        explicit Impl(std::function<T()> fn)
+            : compute(std::move(fn)),
+              scope([this] {
+                  recompute();
+              }) {
             cell.set_producer(&scope);
             scope.run();
         }

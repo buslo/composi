@@ -148,18 +148,25 @@ NSHashTable<NSWindow *> *lost_keys() {
 }
 
 /// The screen with the start of the anchor, without the menu bar and the Dock.
-NSRect free_space(NSWindow *owner, NSRect anchor) {
+NSRect free_space(NSWindow *owner,
+                  NSRect anchor) {
     NSPoint const start = NSMakePoint(NSMinX(anchor), NSMaxY(anchor));
     NSScreen *found = owner.screen != nil ? owner.screen : NSScreen.mainScreen;
     for (NSScreen *screen in NSScreen.screens) {
-        if (NSMouseInRect(start, screen.frame, NO)) {
+        if (NSMouseInRect(
+               start,
+               screen.frame,
+               NO)) {
             found = screen;
         }
     }
     return found.visibleFrame;
 }
 
-void fade(NSWindow *window, double from, double to, double duration) {
+void fade(NSWindow *window,
+          double from,
+          double to,
+          double duration) {
     window.alphaValue = from;
     [NSAnimationContext runAnimationGroup:^(NSAnimationContext *context) {
         context.duration = duration;
@@ -173,7 +180,8 @@ void close(ComposiPopup *popup) {
     [popup close];
 }
 
-void collect(layout::Element const &element, std::vector<std::pair<OverlayElement *, NSView *>> &found) {
+void collect(layout::Element const &element,
+             std::vector<std::pair<OverlayElement *, NSView *>> &found) {
     for (layout::Element *child : element.children()) {
         if (auto *overlay = dynamic_cast<OverlayElement *>(child)) {
             found.emplace_back(overlay, static_cast<AnchorElement const &>(element).view());
@@ -184,7 +192,10 @@ void collect(layout::Element const &element, std::vector<std::pair<OverlayElemen
 
 } // namespace
 
-OverlayElement::OverlayElement(OverlayKind kind) : kind_(kind), view_([[ComposiOverlayView alloc] initWithFrame:NSZeroRect]), cover_(view_) {
+OverlayElement::OverlayElement(OverlayKind kind)
+    : kind_(kind),
+      view_([[ComposiOverlayView alloc] initWithFrame:NSZeroRect]),
+      cover_(view_) {
     static std::size_t count = 0;
     number_ = ++count;
     view_.wantsLayer = YES;
@@ -233,14 +244,27 @@ void OverlayElement::animate_in_once() {
     if (!std::exchange(is_inserted, false) || is_menu() || !animated || !can_animate(view_)) {
         return;
     }
-    AnimationOptions const options{.duration = 0.15, .curve = Curve::EaseOut};
+    AnimationOptions const options{
+        .duration = 0.15,
+        .curve = Curve::EaseOut,
+    };
     if (popup_ != nil) {
-        fade(popup_, 0, 1, options.duration); // a material shows the screen, so the window must fade and not a layer
+        fade(
+           popup_,
+           0,
+           1,
+           options.duration); // a material shows the screen, so the window must fade and not a layer
     } else {
         animate_in(view_, {.animation = options});
     }
     if (NSView *panel = view_.subviews.firstObject) {
-        animate_in(panel, {.opacity = 1, .scale = 0.95, .animation = options});
+        animate_in(
+           panel,
+           {
+               .opacity = 1,
+               .scale = 0.95,
+               .animation = options,
+           });
     }
 }
 
@@ -251,19 +275,35 @@ double OverlayElement::start_exit() {
     is_leaving_ = true;
     constexpr double kDuration = 0.12;
     if (ComposiPopup *popup = take_popup()) {
-        fade(popup, popup.alphaValue, 0, kDuration);
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, static_cast<std::int64_t>(kDuration * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-            close(popup);
-        });
+        fade(
+           popup,
+           popup.alphaValue,
+           0,
+           kDuration);
+        dispatch_after(
+           dispatch_time(DISPATCH_TIME_NOW, static_cast<std::int64_t>(kDuration * NSEC_PER_SEC)),
+           dispatch_get_main_queue(),
+           ^{
+               close(popup);
+           });
         return kDuration;
     }
     view_.layer.zPosition = 1e6; // the content behind it can get more layers during the way out
-    animate_out(view_, {.animation = {.duration = kDuration, .curve = Curve::EaseOut}});
+    animate_out(
+       view_,
+       {.animation = {
+            .duration = kDuration,
+            .curve = Curve::EaseOut,
+        }});
     return kDuration;
 }
 
-NSView *OverlayElement::view() const { return view_; }
-NSView *OverlayElement::cover() const { return cover_; }
+NSView *OverlayElement::view() const {
+    return view_;
+}
+NSView *OverlayElement::cover() const {
+    return cover_;
+}
 
 std::vector<OverlayElement *> OverlayElement::find_all(layout::Element const &element) {
     std::vector<std::pair<OverlayElement *, NSView *>> found;
@@ -273,11 +313,15 @@ std::vector<OverlayElement *> OverlayElement::find_all(layout::Element const &el
         overlay->anchor_ = anchor;
         overlays.push_back(overlay);
     }
-    std::ranges::sort(overlays, {}, &OverlayElement::number_);
+    std::ranges::sort(
+       overlays,
+       {},
+       &OverlayElement::number_);
     return overlays;
 }
 
-void OverlayElement::hide_others(NSWindow *window, std::vector<OverlayElement *> const &shown) {
+void OverlayElement::hide_others(NSWindow *window,
+                                 std::vector<OverlayElement *> const &shown) {
     for (OverlayElement *element : elements()) {
         if (element->owner_ != window || std::ranges::contains(shown, element)) {
             continue;
@@ -314,12 +358,19 @@ bool OverlayElement::accepts_focus(NSResponder *responder) {
         return true;
     }
     auto *view = static_cast<NSView *>(responder);
-    auto const cover = std::ranges::find_if(elements().rbegin(), elements().rend(), [=](OverlayElement const *element) { return view.window != nil && element->view_.window == view.window; });
+    auto const cover = std::ranges::find_if(
+       elements().rbegin(),
+       elements().rend(),
+       [=](OverlayElement const *element) {
+           return view.window != nil && element->view_.window == view.window;
+       });
     return cover == elements().rend() || [view isDescendantOf:(*cover)->view_];
 }
 
 bool OverlayElement::is_in_menu(NSView *view) {
-    return std::ranges::any_of(elements(), [=](OverlayElement const *element) { return element->is_menu() && [view isDescendantOf:element->view_]; });
+    return std::ranges::any_of(elements(), [=](OverlayElement const *element) {
+        return element->is_menu() && [view isDescendantOf:element->view_];
+    });
 }
 
 NSAccessibilityRole OverlayElement::native_role() const {
@@ -332,7 +383,9 @@ bool OverlayElement::covers(NSView *view) {
     return overlay != nullptr && ![view isDescendantOf:overlay->view_];
 }
 
-void OverlayElement::give_back_focus(NSView *view) { lost_focus().push_back({view}); }
+void OverlayElement::give_back_focus(NSView *view) {
+    lost_focus().push_back({view});
+}
 
 void OverlayElement::move_focus() {
     auto const all_lost = std::exchange(lost_focus(), {});
@@ -392,7 +445,11 @@ void OverlayElement::close_menus(NSWindow *window) {
 /// The y of the screen goes up.
 NSRect OverlayElement::panel_on_screen() const {
     layout::Rect const &panel = children()[0]->frame();
-    return NSMakeRect(NSMinX(space_) + panel.origin.x, NSMaxY(space_) - panel.origin.y - panel.size.height, panel.size.width, panel.size.height);
+    return NSMakeRect(
+       NSMinX(space_) + panel.origin.x,
+       NSMaxY(space_) - panel.origin.y - panel.size.height,
+       panel.size.width,
+       panel.size.height);
 }
 
 /// A click outside of a menu also closes the menus behind it, up to the one that has the click.
@@ -426,7 +483,10 @@ void OverlayElement::update_layout(NSWindow *window) {
     NSRect const anchor = [anchor_.window convertRectToScreen:[anchor_ convertRect:part toView:nil]];
     NSView *content = window.contentView;
     space_ = has_popup() ? free_space(window, anchor) : [window convertRectToScreen:[content convertRect:content.bounds toView:nil]];
-    anchor_frame_ = {{NSMinX(anchor) - NSMinX(space_), NSMaxY(space_) - NSMaxY(anchor)}, {anchor.size.width, anchor.size.height}};
+    anchor_frame_ = {
+        {NSMinX(anchor) - NSMinX(space_), NSMaxY(space_) - NSMaxY(anchor)},
+        {anchor.size.width, anchor.size.height},
+    };
     place({}, {space_.size.width, space_.size.height});
     if (!has_popup()) {
         return;
@@ -434,7 +494,10 @@ void OverlayElement::update_layout(NSWindow *window) {
     if (popup_ == nil) {
         popup_ = [[ComposiPopup alloc] initWithOwner:window content:view_];
     }
-    NSRect const frame = NSIntegralRect(NSInsetRect(panel_on_screen(), -kShadowSpace, -kShadowSpace));
+    NSRect const frame = NSIntegralRect(NSInsetRect(
+       panel_on_screen(),
+       -kShadowSpace,
+       -kShadowSpace));
     origin_ = {NSMinX(space_) - NSMinX(frame), NSMaxY(frame) - NSMaxY(space_)};
     if (!NSEqualRects(popup_.frame, frame)) {
         [popup_ setFrame:frame display:NO];
@@ -448,7 +511,12 @@ void OverlayElement::show_popups(NSWindow *window) {
         if (overlay.owner_ != window || overlay.popup_ == nil) {
             continue;
         }
-        bool const behind_dialog = std::any_of(it, elements().end(), [=](OverlayElement const *later) { return later->owner_ == window && !later->has_popup(); });
+        bool const behind_dialog = std::any_of(
+           it,
+           elements().end(),
+           [=](OverlayElement const *later) {
+               return later->owner_ == window && !later->has_popup();
+           });
         bool const shown = window.visible && !behind_dialog;
         if (shown == (overlay.popup_.parentWindow != nil)) {
             continue;
@@ -472,7 +540,14 @@ void OverlayElement::report_hover(NSWindow *window) {
     }
 }
 
-void OverlayElement::place_children(layout::Proposal, layout::Size size) { place_panel(kind_, *children()[0], anchor_frame_, size); }
+void OverlayElement::place_children(layout::Proposal,
+                                    layout::Size size) {
+    place_panel(
+       kind_,
+       *children()[0],
+       anchor_frame_,
+       size);
+}
 
 namespace {
 
@@ -483,14 +558,31 @@ struct OverlayNode : layout::LayoutNode {
     NodeBuilder content;
     bool animated;
 
-    OverlayNode(OverlayKind k, std::function<void(bool)> w, std::optional<layout::Point> p, NodeBuilder c, bool a) : kind(k), write(std::move(w)), at(p), content(std::move(c)), animated(a) {}
+    OverlayNode(OverlayKind k,
+                std::function<void(bool)> w,
+                std::optional<layout::Point> p,
+                NodeBuilder c,
+                bool a)
+        : kind(k),
+          write(std::move(w)),
+          at(p),
+          content(std::move(c)),
+          animated(a) {}
 
-    NodeList build_content() const override { return overlay_panel(kind, content); }
-    std::size_t identity_salt() const override { return content.identity() ^ static_cast<std::size_t>(kind); }
-    std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<OverlayElement>(kind); }
+    NodeList build_content() const override {
+        return overlay_panel(kind, content);
+    }
+    std::size_t identity_salt() const override {
+        return content.identity() ^ static_cast<std::size_t>(kind);
+    }
+    std::unique_ptr<layout::Element> make_element() const override {
+        return std::make_unique<OverlayElement>(kind);
+    }
     void update(layout::Element &element) const override {
         auto &overlay = static_cast<OverlayElement &>(element);
-        overlay.dismiss = [write = write] { write(false); };
+        overlay.dismiss = [write = write] {
+            write(false);
+        };
         overlay.anchor_point = at;
         overlay.animated = animated;
     }
@@ -498,14 +590,26 @@ struct OverlayNode : layout::LayoutNode {
 
 struct AnchorNode : layout::WrapperNode {
     NodePtr overlay; // null while it is closed
-    AnchorNode(NodePtr node, NodePtr o) : WrapperNode(std::move(node)), overlay(std::move(o)) {}
-    NodeList build_content() const override { return overlay ? NodeList{wrapped, overlay} : NodeList{wrapped}; }
-    std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<AnchorElement>(); }
+    AnchorNode(NodePtr node,
+               NodePtr o)
+        : WrapperNode(std::move(node)),
+          overlay(std::move(o)) {}
+    NodeList build_content() const override {
+        return overlay ? NodeList{wrapped, overlay} : NodeList{wrapped};
+    }
+    std::unique_ptr<layout::Element> make_element() const override {
+        return std::make_unique<AnchorElement>();
+    }
 };
 
 } // namespace
 
-Chain present(Chain chain, OverlayKind kind, StateFlag open, NodeBuilder content, std::function<std::optional<layout::Point>()> at, bool animated) {
+Chain present(Chain chain,
+              OverlayKind kind,
+              StateFlag open,
+              NodeBuilder content,
+              std::function<std::optional<layout::Point>()> at,
+              bool animated) {
     return component_around(std::move(chain), [=](NodePtr const &wrapped) {
         NodePtr overlay = open.read() ? std::make_shared<OverlayNode>(kind, open.write, at ? at() : std::nullopt, content, animated) : nullptr;
         BuildContext::emit(std::make_shared<AnchorNode>(wrapped, std::move(overlay)));

@@ -9,10 +9,16 @@
 
 namespace composi::ui {
 
-SystemValues::SystemValues() : appearance_(read_system_appearance()) {}
+SystemValues::SystemValues()
+    : appearance_(read_system_appearance()) {}
 
 NodeBuilder SystemValues::around(NodeBuilder content) const {
-    return [appearance = appearance_, content = std::move(content)] { ProvideLocal(system_appearance, *appearance, content); };
+    return [appearance = appearance_, content = std::move(content)] {
+        ProvideLocal(
+           system_appearance,
+           *appearance,
+           content);
+    };
 }
 
 void SystemValues::refresh() const {

@@ -50,7 +50,8 @@ void schedule_update() {
     });
 }
 
-PlatformHandle App::WindowTree::create(Node const &node, PlatformHandle parent) {
+PlatformHandle App::WindowTree::create(Node const &node,
+                                       PlatformHandle parent) {
     PlatformHandle const handle = Tree::create(node, parent);
     auto *element = static_cast<layout::Element *>(handle);
     bool const is_window = dynamic_cast<WindowElement *>(element) != nullptr;
@@ -68,14 +69,17 @@ PlatformHandle App::WindowTree::create(Node const &node, PlatformHandle parent) 
                                                                                                     : "composi: the content of run() can declare only a Window or a MenuBar at the top");
 }
 
-void App::WindowTree::will_remove(PlatformHandle handle) { begin_exit(*static_cast<layout::Element *>(handle)); }
+void App::WindowTree::will_remove(PlatformHandle handle) {
+    begin_exit(*static_cast<layout::Element *>(handle));
+}
 
 void App::WindowTree::destroy(PlatformHandle handle) {
     new_.erase(handle); // another element can get the same address
     Tree::destroy(handle);
 }
 
-App::App(NodeBuilder content) : composition_(system_.around(std::move(content)), tree_) {
+App::App(NodeBuilder content)
+    : composition_(system_.around(std::move(content)), tree_) {
     start_loop_messages();
     g_ui_thread = GetCurrentThreadId();
     Graphics::get().lost = [] {
@@ -97,7 +101,9 @@ App::~App() {
     g_current = nullptr;
 }
 
-App *App::current() { return g_current; }
+App *App::current() {
+    return g_current;
+}
 
 std::vector<WindowElement *> App::windows() {
     std::vector<WindowElement *> found;

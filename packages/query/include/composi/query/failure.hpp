@@ -10,7 +10,8 @@ namespace composi {
 /// The exception that a method threw.
 class Failure {
 public:
-    explicit Failure(std::exception_ptr error) : error_(std::move(error)) {}
+    explicit Failure(std::exception_ptr error)
+        : error_(std::move(error)) {}
 
     /// The text of a std::exception, or "Unknown error" for another type.
     std::string message() const {
@@ -35,7 +36,9 @@ public:
         }
     }
 
-    std::exception_ptr const &error() const { return error_; }
+    std::exception_ptr const &error() const {
+        return error_;
+    }
 
     /// True for the same exception object.
     bool operator==(Failure const &) const = default;

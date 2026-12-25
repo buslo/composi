@@ -32,20 +32,31 @@ struct Proposal {
     std::optional<double> height;
 
     Proposal() = default;
-    Proposal(std::optional<double> w, std::optional<double> h) : width(w), height(h) {}
-    Proposal(Size size) : width(size.width), height(size.height) {}
+    Proposal(std::optional<double> w,
+             std::optional<double> h)
+        : width(w),
+          height(h) {}
+    Proposal(Size size)
+        : width(size.width),
+          height(size.height) {}
     bool operator==(Proposal const &) const = default;
 };
 
-enum class Axis { Horizontal,
-                  Vertical };
+enum class Axis {
+    Horizontal,
+    Vertical
+};
 
-enum class Align { Start,
-                   Center,
-                   End };
+enum class Align {
+    Start,
+    Center,
+    End
+};
 
 /// Returns the offset that puts `length` into `space`.
-constexpr double aligned(Align align, double space, double length) {
+constexpr double aligned(Align align,
+                         double space,
+                         double length) {
     switch (align) {
     case Align::Start:
         return 0;
@@ -62,7 +73,17 @@ struct Alignment {
     Align x = Align::Center;
     Align y = Align::Center;
 
-    Point place(Size space, Size content) const { return {aligned(x, space.width, content.width), aligned(y, space.height, content.height)}; }
+    Point place(Size space,
+                Size content) const {
+        return {aligned(
+                   x,
+                   space.width,
+                   content.width),
+                aligned(
+                   y,
+                   space.height,
+                   content.height)};
+    }
 };
 
 } // namespace composi::layout

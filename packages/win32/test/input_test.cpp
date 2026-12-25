@@ -14,7 +14,17 @@ namespace composi::ui {
 
 TEST(OnClick, TheInnerOneWinsAndTheRestGoesToTheOuterOne) {
     std::string log;
-    Fixture f([&] { Fill(Rectangle{}, {1, 0, 0}) | Frame{40, 40} | OnClick{[&] { log += "in "; }} | kWindow | OnClick{[&] { log += "out "; }}; });
+    Fixture f([&] {
+        Fill(Rectangle{}, {1, 0, 0})
+           | Frame{40, 40}
+           | OnClick{[&] {
+                 log += "in ";
+             }}
+           | kWindow
+           | OnClick{[&] {
+                 log += "out ";
+             }};
+    });
     f.click({10, 10});
     f.click({100, 50});
     EXPECT_EQ(log, "in out ");
@@ -22,10 +32,21 @@ TEST(OnClick, TheInnerOneWinsAndTheRestGoesToTheOuterOne) {
 
 TEST(OnClick, AReleaseOutsideIsNoClick) {
     int clicks = 0;
-    Fixture f([&] { Fill(Rectangle{}, {1, 0, 0}) | Frame{40, 40} | OnClick{[&] { ++clicks; }} | kWindow; });
+    Fixture f([&] {
+        Fill(Rectangle{}, {1, 0, 0})
+           | Frame{40, 40}
+           | OnClick{[&] {
+                 ++clicks;
+             }}
+           | kWindow;
+    });
     f.press_drag_release({{10, 10}, {100, 50}});
     EXPECT_EQ(clicks, 0);
-    f.press_drag_release({{10, 10}, {100, 50}, {20, 20}});
+    f.press_drag_release({
+        {10, 10},
+        {100, 50},
+        {20, 20},
+    });
     EXPECT_EQ(clicks, 1);
 }
 
@@ -34,9 +55,13 @@ TEST(OnClick, AFrontElementGetsTheClickAfterItAppears) {
     std::string log;
     Fixture f([&] {
         Box([&] {
-            Fill(Rectangle{}, {}) | OnClick{[&] { log += "a"; }};
+            Fill(Rectangle{}, {}) | OnClick{[&] {
+                log += "a";
+            }};
             if (*front) {
-                Fill(Rectangle{}, {}) | OnClick{[&] { log += "b"; }};
+                Fill(Rectangle{}, {}) | OnClick{[&] {
+                    log += "b";
+                }};
             }
         });
     });
@@ -51,7 +76,11 @@ TEST(OnClick, TheActionCanRemoveTheElement) {
     State<bool> open{true};
     Fixture f([=] {
         if (*open) {
-            Text("close") | OnClick{[=] { open = false; }} | kWindow;
+            Text("close")
+               | OnClick{[=] {
+                     open = false;
+                 }}
+               | kWindow;
         }
     });
     f.click({10, 8});
@@ -60,7 +89,15 @@ TEST(OnClick, TheActionCanRemoveTheElement) {
 
 TEST(Clip, CutsTheClicks) {
     int clicks = 0;
-    Fixture f([&] { Fill(Rectangle{}, {}) | OnClick{[&] { ++clicks; }} | Frame{100, 100} | Clip{Circle{}} | kWindow; });
+    Fixture f([&] {
+        Fill(Rectangle{}, {})
+           | OnClick{[&] {
+                 ++clicks;
+             }}
+           | Frame{100, 100}
+           | Clip{Circle{}}
+           | kWindow;
+    });
     f.click({3, 3});
     EXPECT_EQ(clicks, 0);
     f.click({50, 50});
@@ -69,29 +106,51 @@ TEST(Clip, CutsTheClicks) {
 
 TEST(OnDrag, ReportsThePointsFromThePressToTheRelease) {
     std::vector<Drag> drags;
-    Fixture f([&] { Fill(Rectangle{}, {}) | Frame{50, 20} | OnDrag{[&](Drag const &drag) { drags.push_back(drag); }} | Padding{10} | kWindow; });
+    Fixture f([&] {
+        Fill(Rectangle{}, {})
+           | Frame{50, 20}
+           | OnDrag{[&](Drag const &drag) {
+                 drags.push_back(drag);
+             }}
+           | Padding{10}
+           | kWindow;
+    });
     f.window().pointer_pressed({15, 15});
     f.window().pointer_moved(Point{190, 90});
     f.window().pointer_released({190, 90});
     ASSERT_EQ(drags.size(), 3U);
     EXPECT_EQ(drags[0].phase, DragPhase::Begin);
-    EXPECT_NEAR(drags[0].at.x, 5, 0.5);
-    EXPECT_NEAR(drags[1].at.x, 180, 0.5);
-    EXPECT_NEAR(drags[1].start.x, 5, 0.5);
-    EXPECT_NEAR(drags[1].size.width, 50, 0.5);
+    EXPECT_NEAR(
+       drags[0].at.x,
+       5,
+       0.5);
+    EXPECT_NEAR(
+       drags[1].at.x,
+       180,
+       0.5);
+    EXPECT_NEAR(
+       drags[1].start.x,
+       5,
+       0.5);
+    EXPECT_NEAR(
+       drags[1].size.width,
+       50,
+       0.5);
     EXPECT_EQ(drags[2].phase, DragPhase::End);
 }
 
 TEST(OnKey, TheNearestOneThatUsesTheKeyGetsIt) {
     std::string log;
     Fixture f([&] {
-        Fill(Rectangle{}, {}) | OnKey{[&](KeyPress const &press) {
-            log += "in:" + press.key + " ";
-            return press.key == "a";
-        }} | OnKey{[&](KeyPress const &press) {
-            log += "out:" + press.key + " ";
-            return true;
-        }};
+        Fill(Rectangle{}, {})
+           | OnKey{[&](KeyPress const &press) {
+                 log += "in:" + press.key + " ";
+                 return press.key == "a";
+             }}
+           | OnKey{[&](KeyPress const &press) {
+                 log += "out:" + press.key + " ";
+                 return true;
+             }};
     });
     f.click({50, 50});
     EXPECT_TRUE(f.key({.key = "a"}));
@@ -108,7 +167,12 @@ TEST(OnKey, KnowsTheNamesOfTheKeys) {
 
 TEST(Hovered, FollowsThePointer) {
     State<bool> hovered{false};
-    Fixture f([=] { Fill(Rectangle{}, {}) | Frame{40, 40} | Hovered{hovered} | kWindow; });
+    Fixture f([=] {
+        Fill(Rectangle{}, {})
+           | Frame{40, 40}
+           | Hovered{hovered}
+           | kWindow;
+    });
     f.move({10, 10});
     EXPECT_TRUE(hovered.peek());
     f.move({100, 10});
@@ -131,7 +195,10 @@ TEST(Focused, AStateMovesTheFocusAndTheUserWritesIt) {
     focus = 2;
     f.app.update();
     ASSERT_NE(f.window().focused(), nullptr);
-    f.key({.key = kTabKey, .shift = true});
+    f.key({
+        .key = kTabKey,
+        .shift = true,
+    });
     EXPECT_EQ(focus.peek(), 1);
     f.key({.key = kTabKey});
     EXPECT_EQ(focus.peek(), 2);
@@ -143,9 +210,15 @@ TEST(Focused, AStateMovesTheFocusAndTheUserWritesIt) {
 TEST(Focus, TabReachesTheButtonsAndSpaceClicks) {
     std::string log;
     Fixture f([&] {
-        Button("a", [&] { log += "a"; });
-        Button("b", [&] { log += "b"; }) | Disabled{};
-        Button("c", [&] { log += "c"; });
+        Button("a", [&] {
+            log += "a";
+        });
+        Button("b", [&] {
+            log += "b";
+        }) | Disabled{};
+        Button("c", [&] {
+            log += "c";
+        });
     });
     f.key({.key = kTabKey});
     f.key({.key = kSpaceKey});
@@ -162,17 +235,30 @@ TEST(Shortcut, ClicksTheElementAndLeavesTheKeysOfAnInput) {
     int closed = 0;
     Fixture f([&] {
         TextField(text);
-        Button("Save", [&] { ++saved; }) | Shortcut{"s"};
-        Button("Close", [&] { ++closed; }) | Shortcut{.key = "x", .command = false};
+        Button("Save", [&] {
+            ++saved;
+        }) | Shortcut{"s"};
+        Button("Close", [&] {
+            ++closed;
+        }) | Shortcut{
+            .key = "x",
+            .command = false,
+        };
     });
-    EXPECT_TRUE(f.key({.key = "s", .command = true}));
+    EXPECT_TRUE(f.key({
+        .key = "s",
+        .command = true,
+    }));
     EXPECT_EQ(saved, 1);
     f.key({.key = "x"});
     EXPECT_EQ(closed, 1);
     f.window().move_focus(true);
     f.key({.key = "x"}, 'X');
     EXPECT_EQ(closed, 1);
-    f.key({.key = "s", .command = true});
+    f.key({
+        .key = "s",
+        .command = true,
+    });
     EXPECT_EQ(saved, 2);
 }
 
@@ -181,7 +267,9 @@ TEST(Disabled, TurnsOffEverythingInside) {
     State<bool> on{false};
     Fixture f([&] {
         Column([&] {
-            Button("a", [&] { ++clicks; });
+            Button("a", [&] {
+                ++clicks;
+            });
             Toggle(on);
         }) | Disabled{};
     });

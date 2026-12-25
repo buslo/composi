@@ -27,13 +27,17 @@ template <class PagedQuery>
     requires requires(PagedQuery const &query) { query.load_more(); query.more_failure()->message(); }
 Chain LoadMoreRow(PagedQuery const &query) {
     return detail::load_more_row({
-        .has_more = [=] { return query.has_more(); },
+        .has_more = [=] {
+            return query.has_more();
+        },
         .is_loading = [=] {
             bool const all = query.is_loading();
-            return query.is_loading_more() || all; },
+            return query.is_loading_more() || all;
+        },
         .error = [=] {
             auto const failure = query.more_failure();
-            return failure ? std::optional(failure->message()) : std::nullopt; },
+            return failure ? std::optional(failure->message()) : std::nullopt;
+        },
         .load = query.load_more,
     });
 }

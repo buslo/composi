@@ -96,11 +96,16 @@ using ItemOf = std::remove_cvref_t<decltype(*detail::items_of(std::declval<Outpu
 namespace detail {
 
 template <class M>
-OutputOf<M> run_method(typename Traits<M>::Session &session, InputOf<M> const &input, std::stop_token stop) {
+OutputOf<M> run_method(typename Traits<M>::Session &session,
+                       InputOf<M> const &input,
+                       std::stop_token stop) {
     if constexpr (std::same_as<InputOf<M>, NoInput>) {
         return M::run(session, std::move(stop));
     } else {
-        return M::run(session, input, std::move(stop));
+        return M::run(
+           session,
+           input,
+           std::move(stop));
     }
 }
 

@@ -16,7 +16,8 @@ std::vector<FocusElement *> &elements() {
 }
 
 /// Returns the first Visual below `element` that accepts the focus and for which `test` is true, or null.
-Visual *find(layout::Element const &element, bool (*test)(Visual const &)) {
+Visual *find(layout::Element const &element,
+             bool (*test)(Visual const &)) {
     if (auto const *visual = dynamic_cast<Visual const *>(&element); visual != nullptr && visual->accepts_focus() && test(*visual)) {
         return const_cast<Visual *>(visual);
     }
@@ -28,16 +29,25 @@ Visual *find(layout::Element const &element, bool (*test)(Visual const &)) {
     return nullptr;
 }
 
-bool has_focus(Visual const &visual) { return visual.window() != nullptr && visual.window()->focused() == &visual; }
+bool has_focus(Visual const &visual) {
+    return visual.window() != nullptr && visual.window()->focused() == &visual;
+}
 
 } // namespace
 
-bool FocusElement::is_in(layout::Element const &element) { return find(element, has_focus) != nullptr; }
+bool FocusElement::is_in(layout::Element const &element) {
+    return find(element, has_focus) != nullptr;
+}
 
-FocusElement::FocusElement() { elements().push_back(this); }
-FocusElement::~FocusElement() { std::erase(elements(), this); }
+FocusElement::FocusElement() {
+    elements().push_back(this);
+}
+FocusElement::~FocusElement() {
+    std::erase(elements(), this);
+}
 
-void FocusElement::set(bool focused, std::function<void(bool)> report) {
+void FocusElement::set(bool focused,
+                       std::function<void(bool)> report) {
     report_ = std::move(report);
     if (focused != state_) {
         state_ = focused;
@@ -55,7 +65,9 @@ void FocusElement::apply_all() {
             element->changed_ = false;
             Visual *current = find(*element, has_focus);
             if (give && current == nullptr) {
-                if (Visual *visual = find(*element, [](Visual const &found) { return found.window() != nullptr; })) {
+                if (Visual *visual = find(*element, [](Visual const &found) {
+                        return found.window() != nullptr;
+                    })) {
                     visual->window()->set_focus(visual);
                 }
             } else if (!give && current != nullptr) {

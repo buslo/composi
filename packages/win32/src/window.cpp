@@ -16,8 +16,8 @@
 #include "scroll.hpp"
 #include "text_input.hpp"
 
-#include "composi/composition/component.hpp"
 #include "composi/composition/build_context.hpp"
+#include "composi/composition/component.hpp"
 #include "composi/ui/platform/component.hpp"
 #include "composi/ui/platform/platform.hpp"
 #include "composi/ui/platform/undo_element.hpp"
@@ -51,15 +51,28 @@ constexpr Size kNativeButtons{3 * 46, 32};            // the size in a normal ti
 /// The nodes of a Window: the menus of the MenuBar, if the window shows them, and the content.
 struct WindowMenuNode : layout::WrapperNode {
     using WrapperNode::WrapperNode;
-    std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<WindowMenuElement>(); }
+    std::unique_ptr<layout::Element> make_element() const override {
+        return std::make_unique<WindowMenuElement>();
+    }
 };
 
 struct WindowNode : layout::LayoutNode {
     WindowOptions options;
     NodeBuilder content;
-    WindowNode(WindowOptions o, NodeBuilder c) : options(std::move(o)), content(std::move(c)) {}
+    WindowNode(WindowOptions o,
+               NodeBuilder c)
+        : options(std::move(o)),
+          content(std::move(c)) {}
     NodeList build_content() const override {
-        NodeList nodes = window_content(content, options, {.visible = !options.title_bar, .edge = Align::End, .width = kNativeButtons.width, .height = kNativeButtons.height});
+        NodeList nodes = window_content(
+           content,
+           options,
+           {
+               .visible = !options.title_bar,
+               .edge = Align::End,
+               .width = kNativeButtons.width,
+               .height = kNativeButtons.height,
+           });
         if (options.title_bar) {
             nodes.push_back(component([] {
                                 if (NodePtr menu = window_menu()) {
@@ -69,15 +82,24 @@ struct WindowNode : layout::LayoutNode {
         }
         return nodes;
     }
-    std::size_t identity_salt() const override { return content.identity(); }
-    std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<WindowElement>(); }
-    void update(layout::Element &element) const override { static_cast<WindowElement &>(element).set(options); }
+    std::size_t identity_salt() const override {
+        return content.identity();
+    }
+    std::unique_ptr<layout::Element> make_element() const override {
+        return std::make_unique<WindowElement>();
+    }
+    void update(layout::Element &element) const override {
+        static_cast<WindowElement &>(element).set(options);
+    }
 };
 
-bool is_menu(layout::Element const &element) { return dynamic_cast<WindowMenuElement const *>(&element) != nullptr; }
+bool is_menu(layout::Element const &element) {
+    return dynamic_cast<WindowMenuElement const *>(&element) != nullptr;
+}
 
 template <class Function>
-void for_each_visual(layout::Element const &element, Function const &function) {
+void for_each_visual(layout::Element const &element,
+                     Function const &function) {
     for (layout::Element *child : element.children()) {
         if (auto *visual = dynamic_cast<Visual *>(child)) {
             function(*visual);
@@ -87,7 +109,8 @@ void for_each_visual(layout::Element const &element, Function const &function) {
 }
 
 /// Finds the front-most Visual at a place, which counts from the content of the Visual around `element`.
-Visual *find_hit(layout::Element const &element, Point at) {
+Visual *find_hit(layout::Element const &element,
+                 Point at) {
     auto const children = element.children();
     for (auto it = children.rbegin(); it != children.rend(); ++it) {
         if (dynamic_cast<OverlayElement *>(*it) != nullptr) {
@@ -122,7 +145,8 @@ Visual *find_hit(layout::Element const &element, Point at) {
 }
 
 /// The stops of Tab, in the reading order.
-void collect_stops(layout::Element const &element, std::vector<Visual *> &found) {
+void collect_stops(layout::Element const &element,
+                   std::vector<Visual *> &found) {
     for (layout::Element *child : element.children()) {
         if (dynamic_cast<OverlayElement *>(child) != nullptr) {
             continue;
@@ -134,7 +158,10 @@ void collect_stops(layout::Element const &element, std::vector<Visual *> &found)
     }
 }
 
-Point local_point(Visual const &visual, Point at) { return at - visual.rect_in_window().origin; }
+Point local_point(Visual const &visual,
+                  Point at) {
+    return at - visual.rect_in_window().origin;
+}
 
 HCURSOR load_cursor(CursorShape shape) {
     switch (shape) {
@@ -161,7 +188,10 @@ HCURSOR load_cursor(CursorShape shape) {
 
 } // namespace
 
-Chain Window(WindowOptions options, NodeBuilder content) { return Chain{std::make_shared<WindowNode>(std::move(options), std::move(content))}; }
+Chain Window(WindowOptions options,
+             NodeBuilder content) {
+    return Chain{std::make_shared<WindowNode>(std::move(options), std::move(content))};
+}
 
 /// A line around the element that has the focus from the keyboard. It is inside the visual of the element, so it moves with it.
 struct FocusRing {
@@ -188,7 +218,8 @@ public:
     Tooltip &operator=(Tooltip const &) = delete;
 
     /// Shows `text` after the pointer rests. An empty text hides it.
-    void set(HWND window, std::string const &text) {
+    void set(HWND window,
+             std::string const &text) {
         if (text == text_) {
             return;
         }
@@ -220,19 +251,40 @@ private:
         TTTOOLINFOW tool = info();
         tool.hwnd = window;
         tool.lpszText = text.data();
-        SendMessageW(handle_, TTM_UPDATETIPTEXTW, 0, reinterpret_cast<LPARAM>(&tool));
-        SetWindowTheme(handle_, system_is_dark() ? L"DarkMode_Explorer" : nullptr, nullptr);
+        SendMessageW(
+           handle_,
+           TTM_UPDATETIPTEXTW,
+           0,
+           reinterpret_cast<LPARAM>(&tool));
+        SetWindowTheme(
+           handle_,
+           system_is_dark() ? L"DarkMode_Explorer" : nullptr,
+           nullptr);
         POINT at{};
         GetCursorPos(&at);
-        SendMessageW(handle_, TTM_TRACKPOSITION, 0, MAKELPARAM(at.x, at.y + GetSystemMetricsForDpi(SM_CYCURSOR, GetDpiForWindow(window)) * 2 / 3));
-        SendMessageW(handle_, TTM_TRACKACTIVATE, TRUE, reinterpret_cast<LPARAM>(&tool));
+        SendMessageW(
+           handle_,
+           TTM_TRACKPOSITION,
+           0,
+           MAKELPARAM(
+              at.x,
+              at.y + GetSystemMetricsForDpi(SM_CYCURSOR, GetDpiForWindow(window)) * 2 / 3));
+        SendMessageW(
+           handle_,
+           TTM_TRACKACTIVATE,
+           TRUE,
+           reinterpret_cast<LPARAM>(&tool));
         window_ = window;
     }
     void hide() {
         if (window_ != nullptr) {
             TTTOOLINFOW tool = info();
             tool.hwnd = window_;
-            SendMessageW(handle_, TTM_TRACKACTIVATE, FALSE, reinterpret_cast<LPARAM>(&tool));
+            SendMessageW(
+               handle_,
+               TTM_TRACKACTIVATE,
+               FALSE,
+               reinterpret_cast<LPARAM>(&tool));
             window_ = nullptr;
         }
     }
@@ -251,14 +303,33 @@ private:
         bool const active = theme != INVALID_HANDLE_VALUE && ActivateActCtx(theme, &cookie) != FALSE;
         INITCOMMONCONTROLSEX const controls{sizeof controls, ICC_BAR_CLASSES};
         InitCommonControlsEx(&controls);
-        handle_ = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TRANSPARENT, TOOLTIPS_CLASSW, nullptr, WS_POPUP | TTS_NOPREFIX | TTS_ALWAYSTIP, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT,
-                                  window, nullptr, nullptr, nullptr);
+        handle_ = CreateWindowExW(
+           WS_EX_TOPMOST | WS_EX_TRANSPARENT,
+           TOOLTIPS_CLASSW,
+           nullptr,
+           WS_POPUP | TTS_NOPREFIX | TTS_ALWAYSTIP,
+           CW_USEDEFAULT,
+           CW_USEDEFAULT,
+           CW_USEDEFAULT,
+           CW_USEDEFAULT,
+           window,
+           nullptr,
+           nullptr,
+           nullptr);
         TTTOOLINFOW tool = info();
         tool.hwnd = window;
         std::wstring empty;
         tool.lpszText = empty.data();
-        SendMessageW(handle_, TTM_ADDTOOLW, 0, reinterpret_cast<LPARAM>(&tool));
-        SendMessageW(handle_, TTM_SETMAXTIPWIDTH, 0, 400); // or a long text has only one line
+        SendMessageW(
+           handle_,
+           TTM_ADDTOOLW,
+           0,
+           reinterpret_cast<LPARAM>(&tool));
+        SendMessageW(
+           handle_,
+           TTM_SETMAXTIPWIDTH,
+           0,
+           400); // or a long text has only one line
         if (active) {
             DeactivateActCtx(0, cookie);
         }
@@ -271,7 +342,8 @@ private:
     std::shared_ptr<int> alive_ = std::make_shared<int>();
 };
 
-WindowElement::WindowElement() : tooltip_(std::make_unique<Tooltip>()) {
+WindowElement::WindowElement()
+    : tooltip_(std::make_unique<Tooltip>()) {
     static wchar_t const *const name = [] {
         WNDCLASSEXW type{};
         type.cbSize = sizeof type;
@@ -284,15 +356,33 @@ WindowElement::WindowElement() : tooltip_(std::make_unique<Tooltip>()) {
     }();
     // Without this, the first layout has the size for the scale of the main monitor.
     SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-    handle_ = CreateWindowExW(kExStyle, name, L"", kStyle, CW_USEDEFAULT, CW_USEDEFAULT, 100, 100, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+    handle_ = CreateWindowExW(
+       kExStyle,
+       name,
+       L"",
+       kStyle,
+       CW_USEDEFAULT,
+       CW_USEDEFAULT,
+       100,
+       100,
+       nullptr,
+       nullptr,
+       GetModuleHandleW(nullptr),
+       nullptr);
     winrt::check_pointer(handle_);
     scale_ = GetDpiForWindow(handle_) / 96.0;
-    SetWindowLongPtrW(handle_, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
+    SetWindowLongPtrW(
+       handle_,
+       GWLP_USERDATA,
+       reinterpret_cast<LONG_PTR>(this));
     resize({options_.width, options_.height});
 
     wuc::Compositor const &compositor = Graphics::get().compositor();
     auto const interop = compositor.as<ABI::Windows::UI::Composition::Desktop::ICompositorDesktopInterop>();
-    winrt::check_hresult(interop->CreateDesktopWindowTarget(handle_, FALSE, reinterpret_cast<ABI::Windows::UI::Composition::Desktop::IDesktopWindowTarget **>(winrt::put_abi(target_))));
+    winrt::check_hresult(interop->CreateDesktopWindowTarget(
+       handle_,
+       FALSE,
+       reinterpret_cast<ABI::Windows::UI::Composition::Desktop::IDesktopWindowTarget **>(winrt::put_abi(target_))));
     root_.RelativeSizeAdjustment({1, 1});
     root_.Children().InsertAtTop(content_);
     root_.Children().InsertAtTop(buttons_.visual());
@@ -310,7 +400,10 @@ WindowElement::~WindowElement() {
     if (accessibility_ != nullptr) {
         disconnect_provider(*accessibility_);
     }
-    SetWindowLongPtrW(handle_, GWLP_USERDATA, 0);
+    SetWindowLongPtrW(
+       handle_,
+       GWLP_USERDATA,
+       0);
     target_.Root(nullptr);
     tooltip_.reset();
     DestroyWindow(handle_);
@@ -323,8 +416,18 @@ Size WindowElement::size() const {
 }
 
 SIZE WindowElement::window_size(Size content) const {
-    RECT rect{0, 0, static_cast<LONG>(std::lround(content.width * scale_)), static_cast<LONG>(std::lround(content.height * scale_))};
-    AdjustWindowRectExForDpi(&rect, kStyle, FALSE, kExStyle, static_cast<UINT>(std::lround(scale_ * 96)));
+    RECT rect{
+        0,
+        0,
+        static_cast<LONG>(std::lround(content.width * scale_)),
+        static_cast<LONG>(std::lround(content.height * scale_)),
+    };
+    AdjustWindowRectExForDpi(
+       &rect,
+       kStyle,
+       FALSE,
+       kExStyle,
+       static_cast<UINT>(std::lround(scale_ * 96)));
     if (!options_.title_bar) {
         rect.top = 0; // the content starts at the top edge
     }
@@ -333,18 +436,37 @@ SIZE WindowElement::window_size(Size content) const {
 
 void WindowElement::resize(Size content) {
     SIZE const size = window_size(content);
-    SetWindowPos(handle_, nullptr, 0, 0, size.cx, size.cy, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+    SetWindowPos(
+       handle_,
+       nullptr,
+       0,
+       0,
+       size.cx,
+       size.cy,
+       SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
 }
 
 void WindowElement::set(WindowOptions const &options) {
     WindowOptions const old = std::exchange(options_, options);
     Size const min{options.min_width.value_or(0), options.min_height.value_or(0)};
-    Size const max{std::max(min.width, options.max_width.value_or(kInfinity)), std::max(min.height, options.max_height.value_or(kInfinity))};
+    Size const max{
+        std::max(min.width, options.max_width.value_or(kInfinity)),
+        std::max(min.height, options.max_height.value_or(kInfinity)),
+    };
     bool const new_size = options.width != old.width || options.height != old.height;
     bool const new_limits = options.min_width != old.min_width || options.min_height != old.min_height || options.max_width != old.max_width || options.max_height != old.max_height;
     if (new_size || new_limits || options.title_bar != old.title_bar) {
         Size const size = new_size ? Size{options.width, options.height} : this->size();
-        resize({std::clamp(size.width, min.width, max.width), std::clamp(size.height, min.height, max.height)});
+        resize({
+            std::clamp(
+               size.width,
+               min.width,
+               max.width),
+            std::clamp(
+               size.height,
+               min.height,
+               max.height),
+        });
     }
     if (options.title != old.title) {
         SetWindowTextW(handle_, wide(options.title).c_str());
@@ -369,12 +491,24 @@ void WindowElement::update_layout() {
         }
     }
     Placer placer(*this);
-    placer.place_all(*this, {}, nullptr, std::move(front));
+    placer.place_all(
+       *this,
+       {},
+       nullptr,
+       std::move(front));
     // One after the other, because the anchor of a popover can be in the overlay before it.
     for (OverlayElement *overlay : overlays) {
         overlay->update_layout(*this);
-        placer.place_all(*overlay, {}, overlay);
-        bool const is_hidden = std::ranges::any_of(std::ranges::find(overlays, overlay), overlays.end(), [](OverlayElement const *later) { return !later->has_popup(); });
+        placer.place_all(
+           *overlay,
+           {},
+           overlay);
+        bool const is_hidden = std::ranges::any_of(
+           std::ranges::find(overlays, overlay),
+           overlays.end(),
+           [](OverlayElement const *later) {
+               return !later->has_popup();
+           });
         overlay->place_popup(is_hidden);
         overlay->animate_in_once();
     }
@@ -382,13 +516,19 @@ void WindowElement::update_layout() {
 
     buttons_.visual().IsVisible(!options_.title_bar);
     if (!options_.title_bar) {
-        buttons_.place(buttons, scale_, IsZoomed(handle_) != FALSE);
+        buttons_.place(
+           buttons,
+           scale_,
+           IsZoomed(handle_) != FALSE);
     }
 }
 
-Size WindowElement::pick_size(layout::Proposal proposal) { return {proposal.width.value_or(0), proposal.height.value_or(0)}; }
+Size WindowElement::pick_size(layout::Proposal proposal) {
+    return {proposal.width.value_or(0), proposal.height.value_or(0)};
+}
 
-void WindowElement::place_children(layout::Proposal, Size size) {
+void WindowElement::place_children(layout::Proposal,
+                                   Size size) {
     double top = 0;
     // The menus come last, so that a press on Tab goes to the content first.
     for (layout::Element *child : children()) {
@@ -444,18 +584,27 @@ void WindowElement::update_app() {
 
 void WindowElement::apply_theme() {
     BOOL const dark = system_is_dark() ? TRUE : FALSE;
-    DwmSetWindowAttribute(handle_, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark, sizeof dark);
+    DwmSetWindowAttribute(
+       handle_,
+       DWMWA_USE_IMMERSIVE_DARK_MODE,
+       &dark,
+       sizeof dark);
     root_.Brush(Graphics::get().compositor().CreateColorBrush(native(window_color())));
 }
 
 void WindowElement::redraw() {
     apply_theme();
     buttons_.redraw();
-    for_each_visual(*this, [](Visual &visual) { visual.redraw(); });
+    for_each_visual(*this, [](Visual &visual) {
+        visual.redraw();
+    });
 }
 
 Point WindowElement::to_screen(Point at) const {
-    POINT point{static_cast<LONG>(std::lround(at.x * scale_)), static_cast<LONG>(std::lround(at.y * scale_))};
+    POINT point{
+        static_cast<LONG>(std::lround(at.x * scale_)),
+        static_cast<LONG>(std::lround(at.y * scale_)),
+    };
     ClientToScreen(handle_, &point);
     return {static_cast<double>(point.x), static_cast<double>(point.y)};
 }
@@ -465,7 +614,9 @@ Point WindowElement::from_screen(POINT at) const {
     return {at.x / scale_, at.y / scale_};
 }
 
-Point WindowElement::point(LPARAM lparam) const { return {GET_X_LPARAM(lparam) / scale_, GET_Y_LPARAM(lparam) / scale_}; }
+Point WindowElement::point(LPARAM lparam) const {
+    return {GET_X_LPARAM(lparam) / scale_, GET_Y_LPARAM(lparam) / scale_};
+}
 
 // The pointer.
 
@@ -485,7 +636,8 @@ std::vector<Visual *> WindowElement::path(Point at) {
     return result;
 }
 
-void WindowElement::pointer_moved(std::optional<Point> at, WPARAM) {
+void WindowElement::pointer_moved(std::optional<Point> at,
+                                  WPARAM) {
     pointer_ = at;
     if (at && is_pressed_) {
         if (draggable_ != nullptr && std::hypot(at->x - press_start_.x, at->y - press_start_.y) >= kDragDistance) {
@@ -515,7 +667,9 @@ void WindowElement::report_hover() {
     tooltip_->set(handle_, text);
 }
 
-void WindowElement::pointer_pressed(Point at, int clicks, WPARAM keys) {
+void WindowElement::pointer_pressed(Point at,
+                                    int clicks,
+                                    WPARAM keys) {
     cancel_press();
     tooltip_->set(handle_, "");
     pointer_ = at;
@@ -523,7 +677,10 @@ void WindowElement::pointer_pressed(Point at, int clicks, WPARAM keys) {
     is_pressed_ = true;
     SetCapture(handle_);
     auto const visuals = path(at);
-    if (auto const taker = std::ranges::find_if(visuals, &Visual::takes_focus_from_click); taker != visuals.end()) {
+    if (auto const taker = std::ranges::find_if(
+           visuals,
+           &Visual::takes_focus_from_click);
+        taker != visuals.end()) {
         set_focus(*taker);
     } else {
         ring_is_on_ = false;
@@ -540,7 +697,11 @@ void WindowElement::pointer_pressed(Point at, int clicks, WPARAM keys) {
     }
     for (Visual *visual : visuals) {
         pressed_ = visual; // before the call, because the press can end at once
-        if (visual->press({.at = local_point(*visual, at), .keys = keys, .clicks = clicks})) {
+        if (visual->press({
+                .at = local_point(*visual, at),
+                .keys = keys,
+                .clicks = clicks,
+            })) {
             if (!visual->lets_drag_out() && draggable_ != nullptr && !static_cast<Visual *>(draggable_)->is_inside(*visual)) {
                 draggable_ = nullptr; // the scroll bar knows this only after the press. A Draggable inside an OnDrag works
             }
@@ -550,7 +711,8 @@ void WindowElement::pointer_pressed(Point at, int clicks, WPARAM keys) {
     }
 }
 
-void WindowElement::pointer_released(Point at, WPARAM keys) {
+void WindowElement::pointer_released(Point at,
+                                     WPARAM keys) {
     if (!is_pressed_) {
         return;
     }
@@ -560,7 +722,10 @@ void WindowElement::pointer_released(Point at, WPARAM keys) {
     Visual *visual = std::exchange(pressed_, nullptr);
     ReleaseCapture();
     if (visual != nullptr) {
-        visual->release({.at = local_point(*visual, at), .keys = keys});
+        visual->release({
+            .at = local_point(*visual, at),
+            .keys = keys,
+        });
     }
     report_hover();
 }
@@ -592,7 +757,9 @@ void WindowElement::secondary_pressed(Point at) {
     }
 }
 
-void WindowElement::wheel_turned(Point at, Point distance, bool smooth) {
+void WindowElement::wheel_turned(Point at,
+                                 Point distance,
+                                 bool smooth) {
     for (Visual *visual : path(at)) {
         if (visual->wheel(distance, smooth)) {
             return;
@@ -626,7 +793,8 @@ void WindowElement::show_cursor() {
 
 // The keyboard.
 
-bool WindowElement::key_pressed(KeyPress const &press, MSG const &message) {
+bool WindowElement::key_pressed(KeyPress const &press,
+                                MSG const &message) {
     if (press.key.empty()) {
         return false;
     }
@@ -668,7 +836,8 @@ bool WindowElement::change_history(KeyPress const &press) const {
     return true;
 }
 
-void WindowElement::set_focus(Visual *visual, bool from_keyboard) {
+void WindowElement::set_focus(Visual *visual,
+                              bool from_keyboard) {
     if (visual != nullptr && (!visual->accepts_focus() || OverlayElement::covers(*visual))) {
         return;
     }
@@ -701,13 +870,16 @@ void WindowElement::set_focus(Visual *visual, bool from_keyboard) {
 void WindowElement::move_focus(bool forward) {
     OverlayElement const *overlay = OverlayElement::front(*this);
     std::vector<Visual *> stops;
-    collect_stops(overlay != nullptr ? static_cast<layout::Element const &>(*overlay) : *this, stops);
+    collect_stops(
+       overlay != nullptr ? static_cast<layout::Element const &>(*overlay) : *this,
+       stops);
     if (stops.empty()) {
         return;
     }
     auto const count = static_cast<std::ptrdiff_t>(stops.size());
     auto const found = std::ranges::find(stops, focused_);
-    std::ptrdiff_t const at = found != stops.end() ? found - stops.begin() + (forward ? 1 : count - 1) : forward ? 0 : count - 1;
+    std::ptrdiff_t const at = found != stops.end() ? found - stops.begin() + (forward ? 1 : count - 1) : forward ? 0
+                                                                                                                 : count - 1;
     set_focus(stops[static_cast<std::size_t>(at % count)], true);
 }
 
@@ -737,12 +909,23 @@ void WindowElement::update_focus_ring() {
     }
     // The visual cuts its shapes to its size, so it needs space for the line around the element.
     auto const line = static_cast<float>(std::round(2 * scale_));
-    float2 const size{static_cast<float>(focused_->rect().size.width * scale_) + 2 * line, static_cast<float>(focused_->rect().size.height * scale_) + 2 * line};
-    ring_->visual.Offset({-line, -line, 0});
+    float2 const size{
+        static_cast<float>(focused_->rect().size.width * scale_) + 2 * line,
+        static_cast<float>(focused_->rect().size.height * scale_) + 2 * line,
+    };
+    ring_->visual.Offset({
+        -line,
+        -line,
+        0,
+    });
     ring_->visual.Size(size);
     ring_->visual.Shapes().GetAt(0).as<wuc::CompositionSpriteShape>().StrokeThickness(line);
     ring_->brush.set(accent_color(), nullptr);
-    ring_->rect.set({line / 2, line / 2}, {size.x - line, size.y - line}, static_cast<float>(7 * scale_), nullptr);
+    ring_->rect.set(
+       {line / 2, line / 2},
+       {size.x - line, size.y - line},
+       static_cast<float>(7 * scale_),
+       nullptr);
 }
 
 void WindowElement::release(Visual &visual) {
@@ -775,27 +958,40 @@ void WindowElement::forget(Visual &visual) {
 
 // The messages of Windows.
 
-LRESULT CALLBACK WindowElement::handle_message(HWND window, UINT message, WPARAM wparam, LPARAM lparam) noexcept {
+LRESULT CALLBACK WindowElement::handle_message(HWND window,
+                                               UINT message,
+                                               WPARAM wparam,
+                                               LPARAM lparam) noexcept {
     auto *element = reinterpret_cast<WindowElement *>(GetWindowLongPtrW(window, GWLP_USERDATA));
     return element != nullptr ? element->message(message, wparam, lparam) : DefWindowProcW(window, message, wparam, lparam);
 }
 
 void WindowElement::track_leave(DWORD flags) {
     if (!std::exchange(tracks_leave_, true)) {
-        TRACKMOUSEEVENT track{sizeof track, TME_LEAVE | flags, handle_, 0};
+        TRACKMOUSEEVENT track{
+            sizeof track,
+            TME_LEAVE | flags,
+            handle_,
+            0,
+        };
         TrackMouseEvent(&track);
     }
 }
 
 LRESULT WindowElement::hit_frame(LPARAM lparam) {
-    LRESULT const native = DefWindowProcW(handle_, WM_NCHITTEST, 0, lparam);
+    LRESULT const native = DefWindowProcW(
+       handle_,
+       WM_NCHITTEST,
+       0,
+       lparam);
     if (options_.title_bar || native != HTCLIENT) {
         return native;
     }
     Point const at = from_screen({GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)});
     if (IsZoomed(handle_) == FALSE && at.y < 4) { // Windows does not know the top edge anymore
         double const corner = 12;
-        return at.x < corner ? HTTOPLEFT : at.x > size().width - corner ? HTTOPRIGHT : HTTOP;
+        return at.x < corner ? HTTOPLEFT : at.x > size().width - corner ? HTTOPRIGHT
+                                                                        : HTTOP;
     }
     if (auto const button = buttons_.hit(at)) {
         return *button;
@@ -804,7 +1000,9 @@ LRESULT WindowElement::hit_frame(LPARAM lparam) {
 }
 
 /// The buttons of a window without a title bar. Returns true if Windows must not handle the message.
-bool WindowElement::caption_message(UINT message, WPARAM wparam, LPARAM lparam) {
+bool WindowElement::caption_message(UINT message,
+                                    WPARAM wparam,
+                                    LPARAM lparam) {
     auto const hit = static_cast<LRESULT>(wparam);
     bool const on_button = !options_.title_bar && (hit == HTMINBUTTON || hit == HTMAXBUTTON || hit == HTCLOSE);
     switch (message) {
@@ -825,8 +1023,14 @@ bool WindowElement::caption_message(UINT message, WPARAM wparam, LPARAM lparam) 
         return on_button; // or Windows draws its own old buttons
     case WM_NCLBUTTONUP:
         if (on_button && std::exchange(buttons_.pressed, std::nullopt) == hit) {
-            WPARAM const command = hit == HTCLOSE ? SC_CLOSE : hit == HTMINBUTTON ? SC_MINIMIZE : IsZoomed(handle_) != FALSE ? SC_RESTORE : SC_MAXIMIZE;
-            PostMessageW(handle_, WM_SYSCOMMAND, command, 0);
+            WPARAM const command = hit == HTCLOSE ? SC_CLOSE : hit == HTMINBUTTON        ? SC_MINIMIZE
+                                                            : IsZoomed(handle_) != FALSE ? SC_RESTORE
+                                                                                         : SC_MAXIMIZE;
+            PostMessageW(
+               handle_,
+               WM_SYSCOMMAND,
+               command,
+               0);
         }
         return on_button;
     default:
@@ -841,10 +1045,19 @@ void WindowElement::give_focus_back(bool active) {
     }
 }
 
-LRESULT WindowElement::text_message(UINT message, WPARAM wparam, LPARAM lparam) {
+LRESULT WindowElement::text_message(UINT message,
+                                    WPARAM wparam,
+                                    LPARAM lparam) {
     std::optional<LRESULT> result;
     if (focused_ != nullptr) {
-        result = focused_->text_message({handle_, message, wparam, lparam, 0, {}});
+        result = focused_->text_message({
+            handle_,
+            message,
+            wparam,
+            lparam,
+            0,
+            {},
+        });
     }
     return result ? *result : DefWindowProcW(handle_, message, wparam, lparam);
 }
@@ -866,12 +1079,22 @@ bool WindowElement::open_menu() {
     return true;
 }
 
-IDropTarget *WindowElement::drop_target() const { return drop_target_.get(); }
+IDropTarget *WindowElement::drop_target() const {
+    return drop_target_.get();
+}
 
-std::optional<LRESULT> WindowElement::popup_message(HWND popup, UINT message, WPARAM wparam, LPARAM lparam) {
+std::optional<LRESULT> WindowElement::popup_message(HWND popup,
+                                                    UINT message,
+                                                    WPARAM wparam,
+                                                    LPARAM lparam) {
     switch (message) {
     case WM_MOUSEMOVE: {
-        TRACKMOUSEEVENT track{sizeof track, TME_LEAVE, popup, 0};
+        TRACKMOUSEEVENT track{
+            sizeof track,
+            TME_LEAVE,
+            popup,
+            0,
+        };
         TrackMouseEvent(&track);
         break;
     }
@@ -895,33 +1118,53 @@ std::optional<LRESULT> WindowElement::popup_message(HWND popup, UINT message, WP
     case WM_SETCURSOR:
     case WM_MOUSEWHEEL: // its place is on the screen
     case WM_MOUSEHWHEEL:
-        return this->message(message, wparam, lparam);
+        return this->message(
+           message,
+           wparam,
+           lparam);
     case WM_GETOBJECT:
         if (static_cast<long>(lparam) == static_cast<long>(UiaRootObjectId)) {
-            return UiaReturnRawElementProvider(popup, wparam, lparam, popup_provider(popup).get());
+            return UiaReturnRawElementProvider(
+               popup,
+               wparam,
+               lparam,
+               popup_provider(popup).get());
         }
         return std::nullopt;
     default:
         return std::nullopt;
     }
     POINT at{GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)};
-    MapWindowPoints(popup, handle_, &at, 1);
+    MapWindowPoints(
+       popup,
+       handle_,
+       &at,
+       1);
     if (message == WM_MOUSEMOVE) {
         if (active_) {
             pointer_moved(Point{at.x / scale_, at.y / scale_}, wparam);
         }
         return 0;
     }
-    return this->message(message, wparam, MAKELPARAM(at.x, at.y));
+    return this->message(
+       message,
+       wparam,
+       MAKELPARAM(at.x, at.y));
 }
 
-LRESULT WindowElement::message(UINT message, WPARAM wparam, LPARAM lparam) {
+LRESULT WindowElement::message(UINT message,
+                               WPARAM wparam,
+                               LPARAM lparam) {
     switch (message) {
     case WM_NCCALCSIZE:
         if (wparam != FALSE && !options_.title_bar) {
             RECT &rect = reinterpret_cast<NCCALCSIZE_PARAMS *>(lparam)->rgrc[0];
             LONG const top = rect.top;
-            DefWindowProcW(handle_, message, wparam, lparam);
+            DefWindowProcW(
+               handle_,
+               message,
+               wparam,
+               lparam);
             rect.top = top;
             if (IsZoomed(handle_) != FALSE) { // Windows puts the frame outside of the screen
                 auto const dpi = static_cast<UINT>(std::lround(scale_ * 96));
@@ -949,7 +1192,10 @@ LRESULT WindowElement::message(UINT message, WPARAM wparam, LPARAM lparam) {
         if (message == WM_NCLBUTTONDOWN) {
             OverlayElement::close_menus(*this);
         }
-        if (caption_message(message, wparam, lparam)) {
+        if (caption_message(
+               message,
+               wparam,
+               lparam)) {
             return 0;
         }
         break;
@@ -966,15 +1212,31 @@ LRESULT WindowElement::message(UINT message, WPARAM wparam, LPARAM lparam) {
     case WM_DPICHANGED: {
         scale_ = LOWORD(wparam) / 96.0;
         RECT const &rect = *reinterpret_cast<RECT const *>(lparam);
-        SetWindowPos(handle_, nullptr, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top, SWP_NOZORDER | SWP_NOACTIVATE);
+        SetWindowPos(
+           handle_,
+           nullptr,
+           rect.left,
+           rect.top,
+           rect.right - rect.left,
+           rect.bottom - rect.top,
+           SWP_NOZORDER | SWP_NOACTIVATE);
         update_app();
         return 0;
     }
     case WM_GETMINMAXINFO: {
         auto &info = *reinterpret_cast<MINMAXINFO *>(lparam);
-        SIZE const min = window_size({options_.min_width.value_or(0), options_.min_height.value_or(0)});
-        info.ptMinTrackSize = {options_.min_width ? min.cx : info.ptMinTrackSize.x, options_.min_height ? min.cy : info.ptMinTrackSize.y};
-        SIZE const max = window_size({options_.max_width.value_or(0), options_.max_height.value_or(0)});
+        SIZE const min = window_size({
+            options_.min_width.value_or(0),
+            options_.min_height.value_or(0),
+        });
+        info.ptMinTrackSize = {
+            options_.min_width ? min.cx : info.ptMinTrackSize.x,
+            options_.min_height ? min.cy : info.ptMinTrackSize.y,
+        };
+        SIZE const max = window_size({
+            options_.max_width.value_or(0),
+            options_.max_height.value_or(0),
+        });
         info.ptMaxTrackSize = {options_.max_width ? std::max(max.cx, info.ptMinTrackSize.x) : info.ptMaxTrackSize.x,
                                options_.max_height ? std::max(max.cy, info.ptMinTrackSize.y) : info.ptMaxTrackSize.y};
         return 0;
@@ -1038,7 +1300,10 @@ LRESULT WindowElement::message(UINT message, WPARAM wparam, LPARAM lparam) {
         bool const again = time - last_click_ <= GetDoubleClickTime() && std::abs(at.x - press_start_.x) <= 2 && std::abs(at.y - press_start_.y) <= 2;
         clicks_ = again ? clicks_ + 1 : 1;
         last_click_ = time;
-        pointer_pressed(at, clicks_, wparam);
+        pointer_pressed(
+           at,
+           clicks_,
+           wparam);
         return 0;
     }
     case WM_LBUTTONUP:
@@ -1052,29 +1317,54 @@ LRESULT WindowElement::message(UINT message, WPARAM wparam, LPARAM lparam) {
         int const delta = GET_WHEEL_DELTA_WPARAM(wparam);
         double const distance = kWheelStep * delta / WHEEL_DELTA;
         bool const across = message == WM_MOUSEHWHEEL || (GET_KEYSTATE_WPARAM(wparam) & MK_SHIFT) != 0;
-        Point const way = message == WM_MOUSEHWHEEL ? Point{distance, 0} : across ? Point{-distance, 0} : Point{0, -distance};
-        wheel_turned(from_screen({GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)}), way, delta % WHEEL_DELTA == 0);
+        Point const way = message == WM_MOUSEHWHEEL ? Point{distance, 0} : across ? Point{-distance, 0}
+                                                                                  : Point{
+                                                                                        0,
+                                                                                        -distance,
+                                                                                    };
+        wheel_turned(
+           from_screen({GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)}),
+           way,
+           delta % WHEEL_DELTA == 0);
         return 0;
     }
     case WM_CONTEXTMENU:
         if (lparam == -1 && focused_ != nullptr) { // the menu key
             Rect const rect = focused_->visible_rect();
-            secondary_pressed({rect.origin.x + rect.size.width / 2, rect.origin.y + rect.size.height / 2});
+            secondary_pressed({
+                rect.origin.x + rect.size.width / 2,
+                rect.origin.y + rect.size.height / 2,
+            });
         }
         return 0;
     case WM_KEYDOWN:
     case WM_SYSKEYDOWN: {
         if (wparam == VK_PROCESSKEY) { // an input method uses the key
-            return text_message(message, wparam, lparam);
+            return text_message(
+               message,
+               wparam,
+               lparam);
         }
-        MSG const event{handle_, message, wparam, lparam, 0, {}};
+        MSG const event{
+            handle_,
+            message,
+            wparam,
+            lparam,
+            0,
+            {},
+        };
         HWND const window = handle_;
         KeyPress const press = key_press(wparam);
         bool const is_text = focused_ != nullptr && focused_->takes_key(press);
         if (key_pressed(press, event)) {
             if (!is_text) { // the character of this key is in the queue already
                 MSG character;
-                PeekMessageW(&character, window, message == WM_KEYDOWN ? WM_CHAR : WM_SYSCHAR, message == WM_KEYDOWN ? WM_DEADCHAR : WM_SYSDEADCHAR, PM_REMOVE);
+                PeekMessageW(
+                   &character,
+                   window,
+                   message == WM_KEYDOWN ? WM_CHAR : WM_SYSCHAR,
+                   message == WM_KEYDOWN ? WM_DEADCHAR : WM_SYSDEADCHAR,
+                   PM_REMOVE);
             }
             return 0;
         }
@@ -1098,16 +1388,27 @@ LRESULT WindowElement::message(UINT message, WPARAM wparam, LPARAM lparam) {
     case WM_IME_CHAR:
     case WM_IME_SETCONTEXT:
     case WM_INPUTLANGCHANGE:
-        return text_message(message, wparam, lparam);
+        return text_message(
+           message,
+           wparam,
+           lparam);
     case WM_GETOBJECT:
         if (static_cast<long>(lparam) == static_cast<long>(UiaRootObjectId)) {
-            return UiaReturnRawElementProvider(handle_, wparam, lparam, window_provider(*this).get());
+            return UiaReturnRawElementProvider(
+               handle_,
+               wparam,
+               lparam,
+               window_provider(*this).get());
         }
         break;
     default:
         break;
     }
-    return DefWindowProcW(handle_, message, wparam, lparam);
+    return DefWindowProcW(
+       handle_,
+       message,
+       wparam,
+       lparam);
 }
 
 } // namespace composi::ui

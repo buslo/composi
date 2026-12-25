@@ -2,6 +2,9 @@
 
 namespace mail {
 
-Chain icon(char const *file, double size) { return Image(file, Fit::Contain) | Frame{size, size}; }
+Chain icon(char const *file,
+           double size) {
+    return Image(file, Fit::Contain) | Frame{size, size};
+}
 
 } // namespace mail

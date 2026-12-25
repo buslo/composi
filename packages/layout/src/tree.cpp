@@ -12,10 +12,12 @@
 
 namespace composi::layout {
 
-Tree::Tree() : root_(std::make_unique<BoxElement>()) {}
+Tree::Tree()
+    : root_(std::make_unique<BoxElement>()) {}
 Tree::~Tree() = default;
 
-PlatformHandle Tree::create(Node const &node, PlatformHandle) {
+PlatformHandle Tree::create(Node const &node,
+                            PlatformHandle) {
     for (Node const *link = &node; link != nullptr; link = link->inner.get()) {
         if (auto const *layout_node = dynamic_cast<LayoutNode const *>(link)) {
             Element *element = layout_node->make_element().release(); // destroy() deletes it
@@ -26,11 +28,17 @@ PlatformHandle Tree::create(Node const &node, PlatformHandle) {
     throw std::logic_error("composi: this node is not a LayoutNode, so a layout::Tree cannot show it");
 }
 
-void Tree::update(PlatformHandle handle, Node const &node) { node.apply(handle); }
+void Tree::update(PlatformHandle handle,
+                  Node const &node) {
+    node.apply(handle);
+}
 
-void Tree::destroy(PlatformHandle handle) { delete static_cast<Element *>(handle); }
+void Tree::destroy(PlatformHandle handle) {
+    delete static_cast<Element *>(handle);
+}
 
-void Tree::arrange(PlatformHandle parent, std::span<PlatformHandle const> children) {
+void Tree::arrange(PlatformHandle parent,
+                   std::span<PlatformHandle const> children) {
     std::vector<Element *> elements;
     elements.reserve(children.size());
     for (PlatformHandle child : children) {

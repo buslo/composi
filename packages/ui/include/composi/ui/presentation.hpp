@@ -29,9 +29,11 @@ struct Sheet {
     NodeBuilder content;
 };
 
-enum class AlertRole { Normal,
-                       Cancel, // Escape clicks it
-                       Destructive };
+enum class AlertRole {
+    Normal,
+    Cancel, // Escape clicks it
+    Destructive
+};
 
 struct AlertButton {
     std::string label;
@@ -49,8 +51,11 @@ struct Alert {
     std::vector<AlertButton> buttons = {};
 };
 
-Chain operator|(Chain chain, Popover popover);
-Chain operator|(Chain chain, Sheet sheet);
-Chain operator|(Chain chain, Alert alert);
+Chain operator|(Chain chain,
+                Popover popover);
+Chain operator|(Chain chain,
+                Sheet sheet);
+Chain operator|(Chain chain,
+                Alert alert);
 
 } // namespace composi::ui

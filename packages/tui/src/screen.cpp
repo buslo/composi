@@ -18,9 +18,12 @@ struct Line {
 };
 using Lines = std::vector<Line>;
 
-bool starts_character(char byte) { return (static_cast<unsigned char>(byte) & 0xC0U) != 0x80U; } // UTF-8
+bool starts_character(char byte) {
+    return (static_cast<unsigned char>(byte) & 0xC0U) != 0x80U;
+} // UTF-8
 
-Line styled(std::string const &text, std::string const &codes) {
+Line styled(std::string const &text,
+            std::string const &codes) {
     auto const width = static_cast<std::size_t>(std::ranges::count_if(text, starts_character));
     if (codes.empty()) {
         return {text, width};
@@ -28,9 +31,11 @@ Line styled(std::string const &text, std::string const &codes) {
     return {codes + text + "\x1b[0m", width};
 }
 
-Lines layout(Element const &element, Element const *focus);
+Lines layout(Element const &element,
+             Element const *focus);
 
-Lines layout_column(Element const &column, Element const *focus) {
+Lines layout_column(Element const &column,
+                    Element const *focus) {
     Lines lines;
     for (Element const *child : column.children) {
         std::ranges::move(layout(*child, focus), std::back_inserter(lines));
@@ -39,7 +44,8 @@ Lines layout_column(Element const &column, Element const *focus) {
 }
 
 /// Puts the children side by side, with one space between them.
-Lines layout_row(Element const &row, Element const *focus) {
+Lines layout_row(Element const &row,
+                 Element const *focus) {
     Lines lines;
     std::size_t left = 0;
     for (Element const *child : row.children) {
@@ -56,7 +62,8 @@ Lines layout_row(Element const &row, Element const *focus) {
     return lines;
 }
 
-Lines layout(Element const &element, Element const *focus) {
+Lines layout(Element const &element,
+             Element const *focus) {
     std::string codes;
     if (element.bold) {
         codes += "\x1b[1m";
@@ -85,7 +92,8 @@ Lines layout(Element const &element, Element const *focus) {
     return {};
 }
 
-void collect_focusable(Element const &element, std::vector<Element *> &found) {
+void collect_focusable(Element const &element,
+                       std::vector<Element *> &found) {
     for (Element *child : element.children) {
         if (child->focusable()) {
             found.push_back(child);
@@ -96,13 +104,15 @@ void collect_focusable(Element const &element, std::vector<Element *> &found) {
 
 } // namespace
 
-PlatformHandle Screen::create(Node const &node, PlatformHandle) {
+PlatformHandle Screen::create(Node const &node,
+                              PlatformHandle) {
     auto *element = new Element; // destroy() deletes it, and arrange() puts it in its parent
     node.apply(element);
     return element;
 }
 
-void Screen::update(PlatformHandle handle, Node const &node) {
+void Screen::update(PlatformHandle handle,
+                    Node const &node) {
     // Only a container has children, and its apply() keeps them.
     node.apply(handle);
 }
@@ -115,7 +125,8 @@ void Screen::destroy(PlatformHandle handle) {
     delete element;
 }
 
-void Screen::arrange(PlatformHandle parent, std::span<PlatformHandle const> children) {
+void Screen::arrange(PlatformHandle parent,
+                     std::span<PlatformHandle const> children) {
     Element &target = parent != nullptr ? *static_cast<Element *>(parent) : root_;
     target.children.clear();
     for (PlatformHandle child : children) {

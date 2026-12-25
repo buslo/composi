@@ -23,7 +23,10 @@ std::unordered_map<UINT_PTR, Task> &timers() {
 }
 
 /// An error of the app ends the process here, because Windows cannot carry an exception through a window procedure.
-LRESULT CALLBACK handle(HWND window, UINT message, WPARAM wparam, LPARAM lparam) noexcept {
+LRESULT CALLBACK handle(HWND window,
+                        UINT message,
+                        WPARAM wparam,
+                        LPARAM lparam) noexcept {
     if (message == kRun) {
         std::unique_ptr<Task> const task(reinterpret_cast<Task *>(lparam));
         (*task)();
@@ -36,7 +39,11 @@ LRESULT CALLBACK handle(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
         }
         return 0;
     }
-    return DefWindowProcW(window, message, wparam, lparam);
+    return DefWindowProcW(
+       window,
+       message,
+       wparam,
+       lparam);
 }
 
 } // namespace
@@ -50,7 +57,19 @@ void start_loop_messages() {
     type.hInstance = GetModuleHandleW(nullptr);
     type.lpszClassName = L"ComposiLoop";
     RegisterClassW(&type);
-    g_window = CreateWindowExW(0, type.lpszClassName, L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, type.hInstance, nullptr);
+    g_window = CreateWindowExW(
+       0,
+       type.lpszClassName,
+       L"",
+       0,
+       0,
+       0,
+       0,
+       0,
+       HWND_MESSAGE,
+       nullptr,
+       type.hInstance,
+       nullptr);
     winrt::check_pointer(g_window);
 }
 
@@ -61,10 +80,15 @@ void run_later(Task task) {
     }
 }
 
-void run_after(double seconds, Task task) {
+void run_after(double seconds,
+               Task task) {
     static UINT_PTR count = 0;
     timers().emplace(++count, std::move(task));
-    SetTimer(g_window, count, static_cast<UINT>(std::max(0.0, seconds) * 1000), nullptr);
+    SetTimer(
+       g_window,
+       count,
+       static_cast<UINT>(std::max(0.0, seconds) * 1000),
+       nullptr);
 }
 
 } // namespace composi::ui

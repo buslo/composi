@@ -16,7 +16,8 @@ struct SlotValue {
 template <class T>
 struct Holder : SlotValue {
     T value;
-    explicit Holder(T v) : value(std::move(v)) {}
+    explicit Holder(T v)
+        : value(std::move(v)) {}
 };
 
 } // namespace composi

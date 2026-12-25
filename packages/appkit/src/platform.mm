@@ -12,7 +12,11 @@ namespace composi::ui {
 
 Color accent_color() {
     NSColor *color = [NSColor.controlAccentColor colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
-    return {color.redComponent, color.greenComponent, color.blueComponent};
+    return {
+        color.redComponent,
+        color.greenComponent,
+        color.blueComponent,
+    };
 }
 
 Appearance read_system_appearance() {
@@ -41,6 +45,8 @@ std::string shortcut_label(Shortcut const &shortcut) {
     return std::string(shortcut.control ? "⌃" : "") + (shortcut.option ? "⌥" : "") + (shortcut.shift ? "⇧" : "") + (shortcut.command ? "⌘" : "") + key;
 }
 
-Shortcut back_shortcut() { return {.key = "["}; }
+Shortcut back_shortcut() {
+    return {.key = "["};
+}
 
 } // namespace composi::ui

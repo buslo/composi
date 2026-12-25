@@ -16,7 +16,8 @@ namespace {
 
 using InstancePtr = std::unique_ptr<Instance>;
 
-std::size_t hash_combine(std::size_t seed, std::size_t value) {
+std::size_t hash_combine(std::size_t seed,
+                         std::size_t value) {
     return seed ^ (value + 0x9e3779b9 + (seed << 6) + (seed >> 2));
 }
 
@@ -33,10 +34,12 @@ std::size_t type_of(Node const &node) {
 /// The children from the last run. Each match takes one child out.
 class OldChildren {
 public:
-    explicit OldChildren(std::vector<InstancePtr> children) : children_(std::move(children)) {}
+    explicit OldChildren(std::vector<InstancePtr> children)
+        : children_(std::move(children)) {}
 
     /// Takes the first child with this type and key. Returns null if there is none.
-    InstancePtr take(std::size_t type, std::optional<std::size_t> const &key) {
+    InstancePtr take(std::size_t type,
+                     std::optional<std::size_t> const &key) {
         while (first_ < children_.size() && !children_[first_]) {
             ++first_; // keeps the common case, where the order did not change, linear
         }
@@ -48,7 +51,9 @@ public:
         return nullptr;
     }
 
-    std::vector<InstancePtr> const &rest() const { return children_; }
+    std::vector<InstancePtr> const &rest() const {
+        return children_;
+    }
 
 private:
     std::vector<InstancePtr> children_;
@@ -56,14 +61,21 @@ private:
 };
 
 /// Runs the body of a component, and reconciles the nodes that it declares.
-void recompose(Instance &instance, Applier &applier) {
+void recompose(Instance &instance,
+               Applier &applier) {
     BuildHandleScope handle(instance.child_handle);
     detail::LocalsScope locals(instance.locals);
-    reconcile(collect_nodes(instance.component_body), instance, applier, instance.child_handle);
+    reconcile(
+       collect_nodes(instance.component_body),
+       instance,
+       applier,
+       instance.child_handle);
 }
 
 /// Stores what the children of this instance inherit.
-void set_inherited(Instance &instance, Node const &node, PlatformHandle parent_handle) {
+void set_inherited(Instance &instance,
+                   Node const &node,
+                   PlatformHandle parent_handle) {
     instance.child_handle = parent_handle;
     if (instance.handle != nullptr) {
         instance.child_handle = instance.handle;
@@ -71,25 +83,35 @@ void set_inherited(Instance &instance, Node const &node, PlatformHandle parent_h
     instance.locals = detail::extend_locals(detail::current_locals(), node.provided_locals());
 }
 
-void run_component(Instance &instance, Node const &node, Applier &applier) {
+void run_component(Instance &instance,
+                   Node const &node,
+                   Applier &applier) {
     auto const *body = node.recompose_body();
     if (body == nullptr) {
         return;
     }
     instance.component_body = *body;
     if (!instance.scope) {
-        instance.scope = std::make_unique<Scope>([&instance, &applier] { recompose(instance, applier); });
+        instance.scope = std::make_unique<Scope>([&instance, &applier] {
+            recompose(instance, applier);
+        });
     }
     instance.scope->run();
 }
 
-void reconcile_content(Instance &instance, Node const &node, Applier &applier) {
+void reconcile_content(Instance &instance,
+                       Node const &node,
+                       Applier &applier) {
     if (node.recompose_body() != nullptr) {
         return; // run_component() reconciled the children
     }
     NodeList const content = node.build_content();
     if (!content.empty() || !instance.children.empty()) {
-        reconcile(content, instance, applier, instance.child_handle);
+        reconcile(
+           content,
+           instance,
+           applier,
+           instance.child_handle);
     }
 }
 
@@ -99,17 +121,23 @@ std::unique_ptr<Scope> run_sink(std::function<void()> body) {
     return scope;
 }
 
-void create_sinks(Instance &instance, Node const &node) {
+void create_sinks(Instance &instance,
+                  Node const &node) {
     std::size_t position = 0;
     for (Node const *link = &node; link != nullptr; link = link->inner.get(), ++position) {
         if (auto body = link->make_sink(instance.handle)) {
-            instance.sinks.push_back({position, link->sink_deps(), run_sink(std::move(body))});
+            instance.sinks.push_back({
+                position,
+                link->sink_deps(),
+                run_sink(std::move(body)),
+            });
         }
     }
 }
 
 /// Makes a sink again if its deps changed. The other sinks stay, so that they do not write each value again.
-void update_sinks(Instance &instance, Node const &node) {
+void update_sinks(Instance &instance,
+                  Node const &node) {
     auto sink = instance.sinks.begin();
     std::size_t position = 0;
     for (Node const *link = &node; link != nullptr && sink != instance.sinks.end(); link = link->inner.get(), ++position) {
@@ -125,31 +153,57 @@ void update_sinks(Instance &instance, Node const &node) {
     }
 }
 
-InstancePtr create_instance(Node const &node, std::size_t type, Instance &host, Applier &applier, PlatformHandle parent_handle) {
+InstancePtr create_instance(Node const &node,
+                            std::size_t type,
+                            Instance &host,
+                            Applier &applier,
+                            PlatformHandle parent_handle) {
     auto instance = std::make_unique<Instance>(type);
     instance->host = &host;
     instance->key = node.key;
     if (!node.is_grouping()) {
         instance->handle = applier.create(node, parent_handle);
     }
-    set_inherited(*instance, node, parent_handle);
-    run_component(*instance, node, applier);
+    set_inherited(
+       *instance,
+       node,
+       parent_handle);
+    run_component(
+       *instance,
+       node,
+       applier);
     create_sinks(*instance, node);
-    reconcile_content(*instance, node, applier);
+    reconcile_content(
+       *instance,
+       node,
+       applier);
     return instance;
 }
 
-void update_instance(Instance &instance, Node const &node, Applier &applier, PlatformHandle parent_handle) {
+void update_instance(Instance &instance,
+                     Node const &node,
+                     Applier &applier,
+                     PlatformHandle parent_handle) {
     if (instance.handle != nullptr) {
         applier.update(instance.handle, node);
     }
-    set_inherited(instance, node, parent_handle);
-    run_component(instance, node, applier);
+    set_inherited(
+       instance,
+       node,
+       parent_handle);
+    run_component(
+       instance,
+       node,
+       applier);
     update_sinks(instance, node);
-    reconcile_content(instance, node, applier);
+    reconcile_content(
+       instance,
+       node,
+       applier);
 }
 
-void destroy_instance(Instance &instance, Applier &applier) {
+void destroy_instance(Instance &instance,
+                      Applier &applier) {
     for (InstancePtr const &child : instance.children) {
         destroy_instance(*child, applier);
     }
@@ -161,7 +215,8 @@ void destroy_instance(Instance &instance, Applier &applier) {
 }
 
 /// The same for an instance that goes away while its parent stays. It announces each outermost platform object first.
-void remove_instance(Instance &instance, Applier &applier) {
+void remove_instance(Instance &instance,
+                     Applier &applier) {
     if (instance.handle != nullptr) {
         applier.will_remove(instance.handle);
         destroy_instance(instance, applier);
@@ -175,7 +230,8 @@ void remove_instance(Instance &instance, Applier &applier) {
 }
 
 /// Adds the platform objects directly below `instance`, in declaration order. A grouping node has none, so its children count.
-void collect_handles(Instance const &instance, std::vector<PlatformHandle> &handles) {
+void collect_handles(Instance const &instance,
+                     std::vector<PlatformHandle> &handles) {
     for (InstancePtr const &child : instance.children) {
         if (child->handle != nullptr) {
             handles.push_back(child->handle);
@@ -185,7 +241,9 @@ void collect_handles(Instance const &instance, std::vector<PlatformHandle> &hand
     }
 }
 
-void arrange_children(Instance &host, Applier &applier, PlatformHandle handle) {
+void arrange_children(Instance &host,
+                      Applier &applier,
+                      PlatformHandle handle) {
     std::vector<PlatformHandle> handles;
     collect_handles(host, handles);
     if (handles != host.arranged) {
@@ -198,7 +256,9 @@ void arrange_children(Instance &host, Applier &applier, PlatformHandle handle) {
 /// because the tree is not complete before that one ends.
 class HostGuard {
 public:
-    explicit HostGuard(Instance &host) : host_(host), outermost_(!std::exchange(host.reconciling, true)) {}
+    explicit HostGuard(Instance &host)
+        : host_(host),
+          outermost_(!std::exchange(host.reconciling, true)) {}
     ~HostGuard() {
         if (outermost_) {
             host_.reconciling = false;
@@ -207,7 +267,9 @@ public:
     HostGuard(HostGuard const &) = delete;
     HostGuard &operator=(HostGuard const &) = delete;
 
-    bool outermost() const { return outermost_; }
+    bool outermost() const {
+        return outermost_;
+    }
 
 private:
     Instance &host_;
@@ -224,7 +286,10 @@ Instance &host_of(Instance &parent) {
 
 } // namespace
 
-void reconcile(NodeList const &next, Instance &parent, Applier &applier, PlatformHandle parent_handle) {
+void reconcile(NodeList const &next,
+               Instance &parent,
+               Applier &applier,
+               PlatformHandle parent_handle) {
     Instance &host = host_of(parent);
     HostGuard const guard(host);
     OldChildren old(std::exchange(parent.children, {}));
@@ -246,14 +311,26 @@ void reconcile(NodeList const &next, Instance &parent, Applier &applier, Platfor
 
     for (std::size_t i = 0; i < next.size(); ++i) {
         if (children[i]) {
-            update_instance(*children[i], *next[i], applier, parent_handle);
+            update_instance(
+               *children[i],
+               *next[i],
+               applier,
+               parent_handle);
         } else {
-            children[i] = create_instance(*next[i], types[i], host, applier, parent_handle);
+            children[i] = create_instance(
+               *next[i],
+               types[i],
+               host,
+               applier,
+               parent_handle);
         }
     }
     parent.children = std::move(children);
     if (guard.outermost()) {
-        arrange_children(host, applier, parent_handle);
+        arrange_children(
+           host,
+           applier,
+           parent_handle);
     }
 }
 

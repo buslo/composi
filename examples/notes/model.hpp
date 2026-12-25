@@ -18,11 +18,13 @@ namespace notes {
 using namespace composi;
 using namespace composi::ui;
 
-enum class Folder { All,     // each note
-                    Starred, // each note with a star
-                    Ideas,
-                    Recipes,
-                    Trips };
+enum class Folder {
+    All,     // each note
+    Starred, // each note with a star
+    Ideas,
+    Recipes,
+    Trips
+};
 
 struct FolderInfo {
     Folder folder;
@@ -32,11 +34,36 @@ struct FolderInfo {
 };
 
 inline constexpr std::array<FolderInfo, 5> kFolders{{
-    {Folder::All, "All notes", assets::icons::inbox, &foreground::ink},
-    {Folder::Starred, "Starred", assets::icons::star, &foreground::star},
-    {Folder::Ideas, "Ideas", assets::icons::lightbulb, &folders::ideas},
-    {Folder::Recipes, "Recipes", assets::icons::cooking_pot, &folders::recipes},
-    {Folder::Trips, "Trips", assets::icons::map, &folders::trips},
+    {
+        Folder::All,
+        "All notes",
+        assets::icons::inbox,
+        &foreground::ink,
+    },
+    {
+        Folder::Starred,
+        "Starred",
+        assets::icons::star,
+        &foreground::star,
+    },
+    {
+        Folder::Ideas,
+        "Ideas",
+        assets::icons::lightbulb,
+        &folders::ideas,
+    },
+    {
+        Folder::Recipes,
+        "Recipes",
+        assets::icons::cooking_pot,
+        &folders::recipes,
+    },
+    {
+        Folder::Trips,
+        "Trips",
+        assets::icons::map,
+        &folders::trips,
+    },
 }};
 
 FolderInfo const &folder_info(Folder folder);
@@ -48,7 +75,9 @@ struct Note {
     State<std::string> title;
     State<std::string> body;
     State<bool> starred;
-    bool operator==(Note const &other) const { return id == other.id; }
+    bool operator==(Note const &other) const {
+        return id == other.id;
+    }
 };
 
 // The routes. Each one is a screen, and holds only what the screen needs to find its content.
@@ -88,7 +117,9 @@ struct Notebook {
     std::optional<Note> find(int id) const;
 
     /// The mode that the window shows. Only for a component in a Window.
-    bool is_dark() const { return (*theme).value_or(system_appearance.current()) == Appearance::Dark; }
+    bool is_dark() const {
+        return (*theme).value_or(system_appearance.current()) == Appearance::Dark;
+    }
 
     /// The folder next to the sidebar, or nothing while no folder is open.
     std::optional<Folder> open_folder() const;
@@ -100,7 +131,9 @@ struct Notebook {
     void start_note() const;
 
     /// Opens the new note in its folder.
-    void add(Folder folder, std::string const &title, std::string const &body) const;
+    void add(Folder folder,
+             std::string const &title,
+             std::string const &body) const;
     void remove(int id) const;
 
     /// Goes to a note from each place in the app, with its folder below it.

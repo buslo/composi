@@ -26,7 +26,10 @@ namespace {
 Component const mail_app([](std::shared_ptr<Server> server) {
     Mutation<ChangeMail> const change;
     Mailbox const box = remember([=] {
-        Mailbox const all{.server = server, .change = change};
+        Mailbox const all{
+            .server = server,
+            .change = change,
+        };
         all.path.select(MailList{Folder::Inbox});
         return all;
     });
@@ -40,7 +43,15 @@ Component const mail_app([](std::shared_ptr<Server> server) {
 
     MenuBar([=] {
         SubMenu("View", [=] {
-            MenuItem(*box.sidebar_hidden ? "Show the sidebar" : "Hide the sidebar", [=] { box.sidebar_hidden = !*box.sidebar_hidden; }, {.shortcut = Shortcut{.key = "s", .control = true}});
+            MenuItem(
+               *box.sidebar_hidden ? "Show the sidebar" : "Hide the sidebar",
+               [=] {
+                   box.sidebar_hidden = !*box.sidebar_hidden;
+               },
+               {.shortcut = Shortcut{
+                    .key = "s",
+                    .control = true,
+                }});
         });
         SubMenu("Message", [=] {
             auto const move = [=](int step) {
@@ -48,28 +59,57 @@ Component const mail_app([](std::shared_ptr<Server> server) {
                     box.move(box.visible(*mails), step);
                 }
             };
-            MenuItem("New message", [=] { box.write(); }, {.shortcut = Shortcut{"n"}});
-            MenuItem("Reply", [=] { box.reply(*mail); }, {.shortcut = Shortcut{"r"}, .disabled = !mail || mail->folder == Folder::Drafts});
+            MenuItem(
+               "New message",
+               [=] {
+                   box.write();
+               },
+               {.shortcut = Shortcut{"n"}});
+            MenuItem(
+               "Reply",
+               [=] {
+                   box.reply(*mail);
+               },
+               {
+                   .shortcut = Shortcut{"r"},
+                   .disabled = !mail || mail->folder == Folder::Drafts,
+               });
             MenuDivider();
-            MenuItem("Next message", [=] { move(1); }, {.shortcut = Shortcut{"j"}});
-            MenuItem("Previous message", [=] { move(-1); }, {.shortcut = Shortcut{"k"}});
+            MenuItem(
+               "Next message",
+               [=] {
+                   move(1);
+               },
+               {.shortcut = Shortcut{"j"}});
+            MenuItem(
+               "Previous message",
+               [=] {
+                   move(-1);
+               },
+               {.shortcut = Shortcut{"k"}});
         });
         SubMenu("Server", [=] {
-            MenuItem("Offline", [=] { box.set_offline(!*box.offline); }, {.checked = *box.offline}); // shows what the app does with an error
+            MenuItem(
+               "Offline",
+               [=] {
+                   box.set_offline(!*box.offline);
+               },
+               {.checked = *box.offline}); // shows what the app does with an error
         });
     });
 
-    Window({
-               .title = "Heron",
-               .width = 1140,
-               .height = 720,
-               .min_width = 320,
-               .min_height = 480,
-               .title_bar = false,
-           },
-           [=] {
-               mail_screen(box);
-           });
+    Window(
+       {
+           .title = "Heron",
+           .width = 1140,
+           .height = 720,
+           .min_width = 320,
+           .min_height = 480,
+           .title_bar = false,
+       },
+       [=] {
+           mail_screen(box);
+       });
 });
 
 } // namespace
@@ -78,6 +118,8 @@ int main() {
     auto const server = std::make_shared<Server>();
     QueryClient const client{server};
     return run([=] {
-        ProvideQueries(client, [=] { mail_app(server); });
+        ProvideQueries(client, [=] {
+            mail_app(server);
+        });
     });
 }

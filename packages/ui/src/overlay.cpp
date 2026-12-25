@@ -32,21 +32,54 @@ std::optional<Appearance> panel_appearance() {
 
 } // namespace
 
-NodeList overlay_panel(OverlayKind kind, NodeBuilder const &content) {
-    double const radius = kind == OverlayKind::Dialog ? 14 : kind == OverlayKind::Popover ? 10 : 8;
-    MaterialKind const look = kind == OverlayKind::Dialog ? MaterialKind::Sheet : kind == OverlayKind::Popover ? MaterialKind::Popover : MaterialKind::Menu;
+NodeList overlay_panel(OverlayKind kind,
+                       NodeBuilder const &content) {
+    double const radius = kind == OverlayKind::Dialog ? 14 : kind == OverlayKind::Popover ? 10
+                                                                                          : 8;
+    MaterialKind const look = kind == OverlayKind::Dialog ? MaterialKind::Sheet : kind == OverlayKind::Popover ? MaterialKind::Popover
+                                                                                                               : MaterialKind::Menu;
     Chain panel = Box([content] {
-        // The content is not a part of the row or of the control around the anchor.
-        auto inside = std::make_shared<ComponentNode>(content.body(), content.identity());
-        inside->locals = {control_label.with(""), align_right.with(false), in_section.with(false), is_disabled.with(false), accessibility_label.with(""), accessibility_hint.with("")};
-        BuildContext::emit(std::move(inside));
-    }) | Background{[=] { Fill(RoundedRectangle{radius}, Material{look, Blend::WithinWindow, panel_appearance()}, Border{{0.5, 0.5, 0.5, 0.3}}); }} | Shadow{.color = {0, 0, 0, 0.35}, .radius = 16, .offset = {0, 6}};
+                      // The content is not a part of the row or of the control around the anchor.
+                      auto inside = std::make_shared<ComponentNode>(
+                         content.body(),
+                         content.identity());
+                      inside->locals = {
+                          control_label.with(""),
+                          align_right.with(false),
+                          in_section.with(false),
+                          is_disabled.with(false),
+                          accessibility_label.with(""),
+                          accessibility_hint.with(""),
+                      };
+                      BuildContext::emit(std::move(inside));
+                  })
+                  | Background{[=] {
+                        Fill(
+                           RoundedRectangle{radius},
+                           Material{
+                               look,
+                               Blend::WithinWindow,
+                               panel_appearance(),
+                           },
+                           Border{{0.5, 0.5, 0.5, 0.3}});
+                    }}
+                  | Shadow{
+                      .color = {0, 0, 0, 0.35},
+                      .radius = 16,
+                      .offset = {0, 6},
+                  };
     return {std::move(panel).release()};
 }
 
-void place_panel(OverlayKind kind, Element &panel, Rect const &anchor, Size size) {
+void place_panel(OverlayKind kind,
+                 Element &panel,
+                 Rect const &anchor,
+                 Size size) {
     bool const is_menu = kind == OverlayKind::Menu || kind == OverlayKind::SubMenu;
-    Size const space{std::max(0.0, size.width - 2 * kMargin), std::max(0.0, size.height - 2 * kMargin)};
+    Size const space{
+        std::max(0.0, size.width - 2 * kMargin),
+        std::max(0.0, size.height - 2 * kMargin),
+    };
     Proposal offer;
     double const ideal = panel.measure(offer).width;
     if (is_menu) {

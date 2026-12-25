@@ -12,15 +12,19 @@
 namespace composi::ui {
 namespace {
 
-enum class Page { One,
-                  Two };
+enum class Page {
+    One,
+    Two
+};
 
 /// The bar is 20 high, and the pages are below it.
 TabViewStyle const plain{[](TabViewStyleConfiguration const &configuration) {
     Column([=] {
         Row([=] {
             for (std::size_t i = 0; i < configuration.tabs.size(); ++i) {
-                configuration.tab(i, [] { Fill(Rectangle{}, {}) | Frame{100, 20}; });
+                configuration.tab(i, [] {
+                    Fill(Rectangle{}, {}) | Frame{100, 20};
+                });
             }
         });
         configuration.pages();
@@ -36,8 +40,14 @@ TEST(KeptAlive, AHiddenElementGetsNoClickAndLosesTheFocus) {
     State text{""};
     Fixture f([=] {
         Column([=] {
-            Fill(Rectangle{}, {}) | Frame{200, 50} | OnClick{[=] { clicks = *clicks + 1; }};
-            TextField(text) | Focused{focused} | Frame{200, 50};
+            Fill(Rectangle{}, {})
+               | Frame{200, 50}
+               | OnClick{[=] {
+                     clicks = *clicks + 1;
+                 }};
+            TextField(text)
+               | Focused{focused}
+               | Frame{200, 50};
         }) | KeptAlive{.hidden = *hidden};
     });
     f.click({100, 25});
@@ -65,8 +75,15 @@ TEST(KeptAlive, AnOverlayHidesAndComesBack) {
         State open{true};
         Fixture f([=] {
             Chain base = Text("a");
-            NodeBuilder const content = [] { Text("b"); };
-            (dialog ? std::move(base) | Sheet{open, content} : std::move(base) | Popover{open, content}) | KeptAlive{.hidden = *hidden};
+            NodeBuilder const content = [] {
+                Text("b");
+            };
+            (dialog ? std::move(base) | Sheet{
+                          open,
+                          content,
+                      }
+                    : std::move(base) | Popover{open, content})
+               | KeptAlive{.hidden = *hidden};
         });
         ASSERT_NE(OverlayElement::front(f.window()), nullptr);
         hidden = true;
@@ -84,14 +101,33 @@ TEST(TabView, AClickShowsThePageAndEachPageKeepsItsState) {
     State first{0};
     State second{0};
     Fixture f([=] {
-        TabView(page, {
-                          {Page::One, "One", "", [=] {
-                               State own{0};
-                               Fill(Rectangle{}, {}) | OnClick{[=] { own = *own + 1; first = *own; }};
-                           }},
-                          {Page::Two, "Two", "", [=] { Fill(Rectangle{}, {}) | OnClick{[=] { second = *second + 1; }}; }},
-                      })
-            | plain;
+        TabView(
+           page,
+           {
+               {
+                   Page::One,
+                   "One",
+                   "",
+                   [=] {
+                       State own{0};
+                       Fill(Rectangle{}, {}) | OnClick{[=] {
+                           own = *own + 1;
+                           first = *own;
+                       }};
+                   },
+               },
+               {
+                   Page::Two,
+                   "Two",
+                   "",
+                   [=] {
+                       Fill(Rectangle{}, {}) | OnClick{[=] {
+                           second = *second + 1;
+                       }};
+                   },
+               },
+           })
+           | plain;
     });
     f.click({100, 60});
     EXPECT_EQ(first.peek(), 1);

@@ -23,7 +23,8 @@ public:
 /// The element of Accessibility with a role.
 class RoleElement : public AccessibilityElement, public ContainerPart {
 public:
-    void set(Accessibility const &accessibility, bool is_enabled);
+    void set(Accessibility const &accessibility,
+             bool is_enabled);
 
     /// The values from the modifier, with the label and the hint from outside.
     Accessibility values;

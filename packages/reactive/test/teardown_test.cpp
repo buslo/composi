@@ -19,14 +19,29 @@ namespace {
 int g_live = 0; // live DtorObserver instances
 struct DtorObserver {
     int tag = 0;
-    DtorObserver() { ++g_live; }
-    explicit DtorObserver(int t) : tag(t) { ++g_live; }
-    DtorObserver(DtorObserver const &o) : tag(o.tag) { ++g_live; }
-    DtorObserver(DtorObserver &&o) noexcept : tag(o.tag) { ++g_live; }
+    DtorObserver() {
+        ++g_live;
+    }
+    explicit DtorObserver(int t)
+        : tag(t) {
+        ++g_live;
+    }
+    DtorObserver(DtorObserver const &o)
+        : tag(o.tag) {
+        ++g_live;
+    }
+    DtorObserver(DtorObserver &&o) noexcept
+        : tag(o.tag) {
+        ++g_live;
+    }
     DtorObserver &operator=(DtorObserver const &) = default;
     DtorObserver &operator=(DtorObserver &&) = default;
-    ~DtorObserver() { --g_live; }
-    bool operator==(DtorObserver const &o) const { return tag == o.tag; }
+    ~DtorObserver() {
+        --g_live;
+    }
+    bool operator==(DtorObserver const &o) const {
+        return tag == o.tag;
+    }
 };
 
 } // namespace
@@ -35,7 +50,9 @@ struct DtorObserver {
 TEST(Teardown, NonStagedCellFreedWithScope) {
     g_live = 0;
     {
-        Scope scope([] { State{DtorObserver{1}}; });
+        Scope scope([] {
+            State{DtorObserver{1}};
+        });
         scope.run();          // creates the cell in the scope's slot
         EXPECT_EQ(g_live, 1); // one live cell value
     } // ~Scope: not staged -> freed immediately
@@ -61,7 +78,9 @@ TEST(Teardown, StagedCellFreedWithScope) {
 TEST(Teardown, StateOutlivesItsScope) {
     std::optional<State<int>> kept;
     {
-        Scope scope([&] { kept.emplace(State{1}); });
+        Scope scope([&] {
+            kept.emplace(State{1});
+        });
         scope.run();
     }
     *kept = 2;

@@ -17,22 +17,37 @@ namespace composi::ui {
 namespace {
 
 constexpr Color kRed{1, 0, 0};
-constexpr Frame kFill{.width = kInfinity, .height = kInfinity};
+constexpr Frame kFill{
+    .width = kInfinity,
+    .height = kInfinity,
+};
 
-OverlayElement *front(Fixture &f) { return OverlayElement::front(f.window()); }
+OverlayElement *front(Fixture &f) {
+    return OverlayElement::front(f.window());
+}
 
 /// The frame of the panel from the top left corner of the window. It can be outside of the window.
 Rect panel(Fixture &f) {
     NSRect const frame = [f.window() convertRectFromScreen:front(f)->panel_on_screen()];
-    return {{NSMinX(frame), f.root().bounds.size.height - NSMaxY(frame)}, {frame.size.width, frame.size.height}};
+    return {
+        {NSMinX(frame), f.root().bounds.size.height - NSMaxY(frame)},
+        {frame.size.width, frame.size.height},
+    };
 }
 
-NSResponder *focused(Fixture &f) { return FocusElement::focused_view(f.front_window()); }
+NSResponder *focused(Fixture &f) {
+    return FocusElement::focused_view(f.front_window());
+}
 
 /// Runs the main queue, for the tasks that wait for a later turn.
-void wait(double seconds) { [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:seconds]]; }
+void wait(double seconds) {
+    [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:seconds]];
+}
 
-bool press(Fixture &f, NSString *text) { return ShortcutElement::perform(key(text), f.window()); }
+bool press(Fixture &f,
+           NSString *text) {
+    return ShortcutElement::perform(key(text), f.window());
+}
 
 } // namespace
 
@@ -40,7 +55,12 @@ TEST(Popover, GoesOverTheEdgeOfItsWindowButNotOfTheScreen) {
     State open{true};
     State size{Size{40, 20}};
     Fixture f([=] {
-        Fill(Rectangle{}, kRed) | Frame{20, 10} | Popover{open, [=] { Fill(Rectangle{}, kRed) | Frame{(*size).width, (*size).height}; }} | kWindow;
+        Fill(Rectangle{}, kRed)
+           | Frame{20, 10}
+           | Popover{open, [=] {
+                         Fill(Rectangle{}, kRed) | Frame{(*size).width, (*size).height};
+                     }}
+           | kWindow;
     });
     EXPECT_EQ(panel(f), (Rect{{-10, 16}, {40, 20}})); // in the center below its anchor
     size = Size{300, 200};
@@ -70,7 +90,13 @@ TEST(Popover, WrapsATextThatIsWiderThanTheScreen) {
     for (int i = 0; i < 1000; ++i) {
         text += "word ";
     }
-    Fixture f([=] { Text("a") | Popover{open, [=] { Text(text); }} | kWindow; });
+    Fixture f([=] {
+        Text("a")
+           | Popover{open, [=] {
+                         Text(text);
+                     }}
+           | kWindow;
+    });
     EXPECT_LE(panel(f).size.width, f.window().screen.visibleFrame.size.width - 16);
     EXPECT_GT(panel(f).size.height, 30);
 }
@@ -82,7 +108,16 @@ TEST(Popover, HasTheKeysAndGivesThemBack) {
     State outside{false};
     State inside{false};
     Fixture f([=] {
-        TextField(text) | Focused{outside} | Popover{open, [=] { TextField(text) | Focused{inside} | Frame{100, 20}; }} | Sheet{ask, [] { Text("b"); }};
+        TextField(text)
+           | Focused{outside}
+           | Popover{open, [=] {
+                         TextField(text)
+                            | Focused{inside}
+                            | Frame{100, 20};
+                     }}
+           | Sheet{ask, [] {
+                       Text("b");
+                   }};
     });
     NSTextField *behind = find<NSTextField>(f.root());
     [f.window() makeFirstResponder:behind];
@@ -136,12 +171,21 @@ TEST(Popover, AClickOutsideOrEscapeClosesIt) {
     int clicks = 0;
     Fixture f([=, &clicks] {
         Column([=, &clicks] {
-            Button("a", [&clicks] { ++clicks; }) | Popover{open, [&clicks] { Button("in", [&clicks] { clicks += 10; }) | Padding{10}; }};
+            Button("a", [&clicks] {
+                ++clicks;
+            }) | Popover{open, [&clicks] {
+                             Button("in", [&clicks] {
+                                 clicks += 10;
+                             }) | Padding{10};
+                         }};
             Spacer();
         });
     });
     NSRect const area = [f.front_window() convertRectFromScreen:front(f)->panel_on_screen()];
-    NSPoint const corner = [f.front_root() convertPoint:NSMakePoint(NSMinX(area) + 2, NSMaxY(area) - 2) fromView:nil];
+    NSPoint const corner = [f.front_root() convertPoint:NSMakePoint(
+                                                           NSMinX(area) + 2,
+                                                           NSMaxY(area) - 2)
+                                               fromView:nil];
     click(f.front_root(), corner); // the empty part of the panel
     EXPECT_TRUE(*open);
     click(f.front_root(), button(f.front_root()));
@@ -165,8 +209,12 @@ TEST(Popover, TheLastOneThatOpensIsInFront) {
     State second{true};
     Fixture f([=] {
         Column([=] {
-            Text("a") | Popover{first, [] { Text("first"); }};
-            Text("b") | Popover{second, [] { Text("second"); }};
+            Text("a") | Popover{first, [] {
+                                    Text("first");
+                                }};
+            Text("b") | Popover{second, [] {
+                                    Text("second");
+                                }};
         });
     });
     OverlayElement const *old = front(f);
@@ -181,7 +229,15 @@ TEST(Popover, OpensFromAnotherOne) {
     State open{true};
     State inner{true};
     Fixture f([=] {
-        Text("a") | Popover{open, [=] { Fill(Rectangle{}, kRed) | Frame{20, 10} | Popover{inner, [] { Fill(Rectangle{}, kRed) | Frame{30, 10}; }}; }} | kWindow;
+        Text("a")
+           | Popover{open, [=] {
+                         Fill(Rectangle{}, kRed)
+                            | Frame{20, 10}
+                            | Popover{inner, [] {
+                                          Fill(Rectangle{}, kRed) | Frame{30, 10};
+                                      }};
+                     }}
+           | kWindow;
     });
     double const outer_bottom = f.app.windows().at(0) != nullptr ? panel(f).origin.y - 6 : 0;
     EXPECT_EQ(panel(f).size, (Size{30, 10}));
@@ -195,7 +251,12 @@ TEST(Overlay, HasTheThemeOfItsElementButNotItsRow) {
     State open{true};
     State name{""};
     Fixture f([=] {
-        LabeledContent("Row", [=] { Text("a") | Popover{open, [=] { TextField(name); }}; }) | Font{.size = 20} | Disabled{};
+        LabeledContent("Row", [=] {
+            Text("a") | Popover{open, [=] {
+                                    TextField(name);
+                                }};
+        }) | Font{.size = 20}
+           | Disabled{};
     });
     NSTextField *field = find<NSTextField>(front(f)->view());
     EXPECT_EQ(field.font.pointSize, 20);
@@ -208,11 +269,32 @@ TEST(Sheet, IsInTheCenterAndBlocksTheWindow) {
     int clicks = 0;
     int closes = 0;
     Fixture f([=, &clicks, &closes] {
-        Button([] { Spacer(); }, [&clicks] { ++clicks; }) | kFill | Shortcut{.key = kReturnKey, .command = false} | Sheet{open, [=, &closes] {
-                                                                                                                              Button([] { Text("x") | Frame{76, 40}; }, [=, &closes] {
-                          ++closes;
-                          open = false; }) | Shortcut{.key = kEscapeKey, .command = false};
-                                                                                                                          }};
+        Button(
+           [] {
+               Spacer();
+           },
+           [&clicks] {
+               ++clicks;
+           })
+           | kFill
+           | Shortcut{
+               .key = kReturnKey,
+               .command = false,
+           }
+           | Sheet{open, [=, &closes] {
+                       Button(
+                          [] {
+                              Text("x") | Frame{76, 40};
+                          },
+                          [=, &closes] {
+                              ++closes;
+                              open = false;
+                          })
+                          | Shortcut{
+                              .key = kEscapeKey,
+                              .command = false,
+                          };
+                   }};
     });
     EXPECT_EQ(panel(f), (Rect{{50, 25}, {100, 50}}));
     click(f.root(), NSMakePoint(5, 5));
@@ -276,7 +358,24 @@ TEST(Alert, RunsTheActionOfItsButton) {
     State deleted{0};
     State role{AlertRole::Normal};
     Fixture f([=] {
-        Text("a") | Alert{.open = open, .title = "Delete?", .buttons = {{"Delete", [=] { deleted = *deleted + 1; }, *role}, {"Cancel", {}, AlertRole::Cancel}}};
+        Text("a") | Alert{
+            .open = open,
+            .title = "Delete?",
+            .buttons = {
+                {
+                    "Delete",
+                    [=] {
+                        deleted = *deleted + 1;
+                    },
+                    *role,
+                },
+                {
+                    "Cancel",
+                    {},
+                    AlertRole::Cancel,
+                },
+            },
+        };
     });
     EXPECT_TRUE(press(f, @"\r"));
     EXPECT_EQ(*deleted, 1);

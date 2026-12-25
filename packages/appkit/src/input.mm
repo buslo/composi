@@ -97,7 +97,8 @@
     NSView *content = window.contentView;
     NSView *hit = [content hitTest:[content.superview convertPoint:window.mouseLocationOutsideOfEventStream fromView:nil]];
     NSCursor *cursor = [ComposiPassView pointerAround:hit];
-    [cursor != nil ? cursor : [hit isKindOfClass:NSText.class] ? NSCursor.IBeamCursor : NSCursor.arrowCursor set];
+    [cursor != nil ? cursor : [hit isKindOfClass:NSText.class] ? NSCursor.IBeamCursor
+                                                               : NSCursor.arrowCursor set];
 }
 
 - (void)viewWillMoveToWindow:(NSWindow *)window {
@@ -121,14 +122,23 @@
         return;
     }
     // The y of a window goes up.
-    NSPoint const at = NSMakePoint(event.locationInWindow.x - _origin.x, _origin.y - event.locationInWindow.y);
+    NSPoint const at = NSMakePoint(
+       event.locationInWindow.x - _origin.x,
+       _origin.y - event.locationInWindow.y);
     if (phase == composi::ui::DragPhase::Begin) {
         _start = at;
     }
     auto const action = _element->action; // a copy, because the action can replace the original
     if (action) {
-        action({phase, {at.x, at.y}, {_start.x, _start.y}, {self.bounds.size.width, self.bounds.size.height},
-                (event.modifierFlags & NSEventModifierFlagCommand) != 0, (event.modifierFlags & NSEventModifierFlagShift) != 0, static_cast<int>(event.clickCount)});
+        action({
+            phase,
+            {at.x, at.y},
+            {_start.x, _start.y},
+            {self.bounds.size.width, self.bounds.size.height},
+            (event.modifierFlags & NSEventModifierFlagCommand) != 0,
+            (event.modifierFlags & NSEventModifierFlagShift) != 0,
+            static_cast<int>(event.clickCount),
+        });
     }
 }
 
@@ -199,8 +209,13 @@ constexpr std::array kNamedKeys{
 template <class Element, class Action>
 struct InputNode : layout::WrapperNode {
     Action action;
-    InputNode(NodePtr node, Action a) : WrapperNode(std::move(node)), action(std::move(a)) {}
-    std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<Element>(); }
+    InputNode(NodePtr node,
+              Action a)
+        : WrapperNode(std::move(node)),
+          action(std::move(a)) {}
+    std::unique_ptr<layout::Element> make_element() const override {
+        return std::make_unique<Element>();
+    }
     void update(layout::Element &element) const override {
         auto &input = static_cast<Element &>(element);
         input.action = action;
@@ -221,7 +236,13 @@ KeyPress key_press(NSEvent *event) {
         }
     }
     NSEventModifierFlags const flags = event.modifierFlags;
-    return {std::move(key), (flags & NSEventModifierFlagCommand) != 0, (flags & NSEventModifierFlagShift) != 0, (flags & NSEventModifierFlagOption) != 0, (flags & NSEventModifierFlagControl) != 0};
+    return {
+        std::move(key),
+        (flags & NSEventModifierFlagCommand) != 0,
+        (flags & NSEventModifierFlagShift) != 0,
+        (flags & NSEventModifierFlagOption) != 0,
+        (flags & NSEventModifierFlagControl) != 0,
+    };
 }
 
 NSString *native_key(std::string const &key) {
@@ -233,7 +254,8 @@ NSString *native_key(std::string const &key) {
     return native_string(key);
 }
 
-DragElement::DragElement() : view_([[ComposiDragSourceView alloc] initWithFrame:NSZeroRect]) {
+DragElement::DragElement()
+    : view_([[ComposiDragSourceView alloc] initWithFrame:NSZeroRect]) {
     view_.wantsLayer = YES;
     view_.element = this;
 }
@@ -243,10 +265,15 @@ DragElement::~DragElement() {
     detach(view_);
 }
 
-NSView *DragElement::view() const { return view_; }
-CALayer *DragElement::layer() const { return view_.layer; }
+NSView *DragElement::view() const {
+    return view_;
+}
+CALayer *DragElement::layer() const {
+    return view_.layer;
+}
 
-KeyElement::KeyElement() : view_([[ComposiKeyView alloc] initWithFrame:NSZeroRect]) {
+KeyElement::KeyElement()
+    : view_([[ComposiKeyView alloc] initWithFrame:NSZeroRect]) {
     view_.wantsLayer = YES;
     view_.focusRingType = NSFocusRingTypeNone;
     view_.element = this;
@@ -257,14 +284,22 @@ KeyElement::~KeyElement() {
     detach(view_);
 }
 
-NSView *KeyElement::view() const { return view_; }
-CALayer *KeyElement::layer() const { return view_.layer; }
+NSView *KeyElement::view() const {
+    return view_;
+}
+CALayer *KeyElement::layer() const {
+    return view_.layer;
+}
 
 namespace {
 
 struct ControlKeysNode : InputNode<KeyElement, std::function<bool(KeyPress const &)>> {
     KeyFocus focus;
-    ControlKeysNode(NodePtr node, KeyFocus f, std::function<bool(KeyPress const &)> a) : InputNode(std::move(node), std::move(a)), focus(f) {}
+    ControlKeysNode(NodePtr node,
+                    KeyFocus f,
+                    std::function<bool(KeyPress const &)> a)
+        : InputNode(std::move(node), std::move(a)),
+          focus(f) {}
     void update(layout::Element &element) const override {
         InputNode::update(element);
         auto &keys = static_cast<KeyElement &>(element);
@@ -275,15 +310,26 @@ struct ControlKeysNode : InputNode<KeyElement, std::function<bool(KeyPress const
 
 } // namespace
 
-Chain control_keys(Chain chain, KeyFocus focus, std::function<bool(KeyPress const &)> action) {
-    return Chain{std::make_shared<ControlKeysNode>(std::move(chain).release(), focus, std::move(action))};
+Chain control_keys(Chain chain,
+                   KeyFocus focus,
+                   std::function<bool(KeyPress const &)> action) {
+    return Chain{std::make_shared<ControlKeysNode>(
+       std::move(chain).release(),
+       focus,
+       std::move(action))};
 }
 
-Chain operator|(Chain chain, OnDrag on_drag) {
-    return Chain{std::make_shared<InputNode<DragElement, std::function<void(Drag const &)>>>(std::move(chain).release(), std::move(on_drag.action))};
+Chain operator|(Chain chain,
+                OnDrag on_drag) {
+    return Chain{std::make_shared<InputNode<DragElement, std::function<void(Drag const &)>>>(
+       std::move(chain).release(),
+       std::move(on_drag.action))};
 }
-Chain operator|(Chain chain, OnKey on_key) {
-    return Chain{std::make_shared<InputNode<KeyElement, std::function<bool(KeyPress const &)>>>(std::move(chain).release(), std::move(on_key.action))};
+Chain operator|(Chain chain,
+                OnKey on_key) {
+    return Chain{std::make_shared<InputNode<KeyElement, std::function<bool(KeyPress const &)>>>(
+       std::move(chain).release(),
+       std::move(on_key.action))};
 }
 
 } // namespace composi::ui

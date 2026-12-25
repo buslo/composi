@@ -15,7 +15,8 @@ public:
     ~FocusElement() override;
 
     /// `focused` is the committed value of the State. `report` writes a new value to it.
-    void set(bool focused, std::function<void(bool)> report);
+    void set(bool focused,
+             std::function<void(bool)> report);
 
     /// Moves the focus where a State changed since the last call. The elements must have their windows.
     static void apply_all();

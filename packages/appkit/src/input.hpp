@@ -48,7 +48,9 @@ public:
     std::optional<KeyFocus> control; // without a value, the element takes the focus from Tab and from a click
 
     NSView *view() const override;
-    NSView *focus_view() const override { return enabled && control != KeyFocus::Inside ? view() : nil; }
+    NSView *focus_view() const override {
+        return enabled && control != KeyFocus::Inside ? view() : nil;
+    }
     CALayer *layer() const override;
 
 private:

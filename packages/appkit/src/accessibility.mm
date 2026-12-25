@@ -26,7 +26,8 @@ public:
     RoleElement();
     ~RoleElement() override;
 
-    void set(Accessibility const &accessibility, bool is_enabled);
+    void set(Accessibility const &accessibility,
+             bool is_enabled);
 
     /// The values from the modifier, with the label and the hint from outside.
     Accessibility values;
@@ -297,9 +298,12 @@ NSAccessibilityRole native(Accessibility const &values) {
 
 namespace composi::ui {
 
-LayerAccessibility::~LayerAccessibility() { object_.element = nullptr; }
+LayerAccessibility::~LayerAccessibility() {
+    object_.element = nullptr;
+}
 
-id LayerAccessibility::object(CALayer *layer, NSView *host) const {
+id LayerAccessibility::object(CALayer *layer,
+                              NSView *host) const {
     if (object_ == nil) {
         object_ = [[ComposiLayerAccessibility alloc] init];
         object_.element = this;
@@ -309,15 +313,22 @@ id LayerAccessibility::object(CALayer *layer, NSView *host) const {
     return object_;
 }
 
-RoleElement::RoleElement() : view_([[ComposiRoleView alloc] initWithFrame:NSZeroRect]) { view_.element = this; }
+RoleElement::RoleElement()
+    : view_([[ComposiRoleView alloc] initWithFrame:NSZeroRect]) {
+    view_.element = this;
+}
 
 RoleElement::~RoleElement() {
     view_.element = nullptr;
     detach(view_);
 }
 
-NSView *RoleElement::view() const { return view_; }
-CALayer *RoleElement::layer() const { return view_.layer; }
+NSView *RoleElement::view() const {
+    return view_;
+}
+CALayer *RoleElement::layer() const {
+    return view_.layer;
+}
 
 std::string RoleElement::label() const {
     if (!values.label.empty()) {
@@ -328,7 +339,8 @@ std::string RoleElement::label() const {
     return text.empty() ? title : text;
 }
 
-void RoleElement::set(Accessibility const &accessibility, bool is_enabled) {
+void RoleElement::set(Accessibility const &accessibility,
+                      bool is_enabled) {
     bool const new_value = accessibility.value != values.value || accessibility.selected != values.selected || accessibility.expanded != values.expanded;
     values = accessibility;
     hidden = accessibility.hidden;
@@ -345,22 +357,43 @@ void RoleElement::set(Accessibility const &accessibility, bool is_enabled) {
 
 namespace {
 
-void collect(layout::Element const &element, NSView *host, bool only_controls, NSMutableArray *found);
+void collect(layout::Element const &element,
+             NSView *host,
+             bool only_controls,
+             NSMutableArray *found);
 
-void collect_children(layout::Element const &element, NSView *host, bool only_controls, NSMutableArray *found) {
+void collect_children(layout::Element const &element,
+                      NSView *host,
+                      bool only_controls,
+                      NSMutableArray *found) {
     auto const children = element.children();
     auto const *inset = dynamic_cast<SafeAreaInsetElement const *>(&element);
     if (inset != nullptr && inset->edge == Edge::Top && children.size() > 1) {
-        collect(*children[1], host, only_controls, found); // the bar is above the list
-        collect(*children[0], host, only_controls, found);
+        collect(
+           *children[1],
+           host,
+           only_controls,
+           found); // the bar is above the list
+        collect(
+           *children[0],
+           host,
+           only_controls,
+           found);
         return;
     }
     for (layout::Element const *child : children) {
-        collect(*child, host, only_controls, found);
+        collect(
+           *child,
+           host,
+           only_controls,
+           found);
     }
 }
 
-void collect(layout::Element const &element, NSView *host, bool only_controls, NSMutableArray *found) {
+void collect(layout::Element const &element,
+             NSView *host,
+             bool only_controls,
+             NSMutableArray *found) {
     if (dynamic_cast<OverlayElement const *>(&element) != nullptr) {
         return; // the window lists it
     }
@@ -380,15 +413,19 @@ void collect(layout::Element const &element, NSView *host, bool only_controls, N
         [found addObject:visual->view()];
         return;
     }
-    if (dynamic_cast<TextInputElement const *>(&element) != nullptr
-        || dynamic_cast<SelectableTextElement const *>(&element) != nullptr) {
+    if (dynamic_cast<TextInputElement const *>(&element) != nullptr || dynamic_cast<SelectableTextElement const *>(&element) != nullptr) {
         [found addObjectsFromArray:NSAccessibilityUnignoredChildrenForOnlyChild(visual->view())];
         return;
     }
-    collect_children(element, host, only_controls, found);
+    collect_children(
+       element,
+       host,
+       only_controls,
+       found);
 }
 
-void append_text(layout::Element const &element, std::string &text) {
+void append_text(layout::Element const &element,
+                 std::string &text) {
     if (auto const *accessibility = dynamic_cast<AccessibilityElement const *>(&element); accessibility != nullptr && accessibility->hidden) {
         return;
     }
@@ -407,9 +444,15 @@ void append_text(layout::Element const &element, std::string &text) {
 
 } // namespace
 
-NSArray *accessibility_children(layout::Element const &element, NSView *host, bool only_controls) {
+NSArray *accessibility_children(layout::Element const &element,
+                                NSView *host,
+                                bool only_controls) {
     NSMutableArray *found = [NSMutableArray array];
-    collect_children(element, host, only_controls, found);
+    collect_children(
+       element,
+       host,
+       only_controls,
+       found);
     return found;
 }
 
@@ -424,7 +467,8 @@ void name_native_view(NSView *view) {
     }
 }
 
-id accessibility_hit(id object, NSPoint point) {
+id accessibility_hit(id object,
+                     NSPoint point) {
     for (id child in [object accessibilityChildren].reverseObjectEnumerator) {
         if (NSPointInRect(point, [child accessibilityFrame])) {
             return accessibility_hit(child, point);
@@ -469,15 +513,27 @@ namespace {
 
 struct HiddenNode : layout::WrapperNode {
     bool hidden;
-    HiddenNode(NodePtr node, bool h) : WrapperNode(std::move(node)), hidden(h) {}
-    std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<AccessibilityElement>(); }
-    void update(layout::Element &element) const override { static_cast<AccessibilityElement &>(element).hidden = hidden; }
+    HiddenNode(NodePtr node,
+               bool h)
+        : WrapperNode(std::move(node)),
+          hidden(h) {}
+    std::unique_ptr<layout::Element> make_element() const override {
+        return std::make_unique<AccessibilityElement>();
+    }
+    void update(layout::Element &element) const override {
+        static_cast<AccessibilityElement &>(element).hidden = hidden;
+    }
 };
 
 struct RoleNode : layout::WrapperNode {
     Accessibility values;
-    RoleNode(NodePtr node, Accessibility v) : WrapperNode(std::move(node)), values(std::move(v)) {}
-    std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<RoleElement>(); }
+    RoleNode(NodePtr node,
+             Accessibility v)
+        : WrapperNode(std::move(node)),
+          values(std::move(v)) {}
+    std::unique_ptr<layout::Element> make_element() const override {
+        return std::make_unique<RoleElement>();
+    }
     void update(layout::Element &element) const override {
         Accessibility merged = values;
         if (merged.label.empty()) {
@@ -494,11 +550,16 @@ struct RoleNode : layout::WrapperNode {
 
 } // namespace
 
-Chain operator|(Chain chain, Accessibility accessibility) {
+Chain operator|(Chain chain,
+                Accessibility accessibility) {
     if (accessibility.role) {
         // A label from outside is for this element, and not for each part of it.
-        Chain content = wrap_locals(std::move(chain), {accessibility_label.with(""), accessibility_hint.with("")});
-        return Chain{std::make_shared<RoleNode>(std::move(content).release(), std::move(accessibility))};
+        Chain content = wrap_locals(
+           std::move(chain),
+           {accessibility_label.with(""), accessibility_hint.with("")});
+        return Chain{std::make_shared<RoleNode>(
+           std::move(content).release(),
+           std::move(accessibility))};
     }
     std::vector<LocalValue> values;
     if (!accessibility.label.empty()) {

@@ -9,7 +9,13 @@ namespace composi::ui {
 
 TEST(FileDialog, TheOpenDialogGetsTheOptions) {
     [NSApplication sharedApplication];
-    NSOpenPanel *files = open_panel({.extensions = {"png", "txt"}, .multiple = true, .message = "Pick", .button = "Attach", .folder = "/usr/bin"});
+    NSOpenPanel *files = open_panel({
+        .extensions = {"png", "txt"},
+        .multiple = true,
+        .message = "Pick",
+        .button = "Attach",
+        .folder = "/usr/bin",
+    });
     EXPECT_TRUE(files.canChooseFiles);
     EXPECT_FALSE(files.canChooseDirectories);
     EXPECT_TRUE(files.allowsMultipleSelection);
@@ -26,7 +32,10 @@ TEST(FileDialog, TheOpenDialogGetsTheOptions) {
 
 TEST(FileDialog, TheSaveDialogGetsTheOptions) {
     [NSApplication sharedApplication];
-    NSSavePanel *panel = save_panel({.name = "Report.pdf", .extensions = {"pdf"}});
+    NSSavePanel *panel = save_panel({
+        .name = "Report.pdf",
+        .extensions = {"pdf"},
+    });
     EXPECT_TRUE([panel.nameFieldStringValue hasPrefix:@"Report"]); // the system can hide the extension
     EXPECT_TRUE([panel.allowedContentTypes isEqualToArray:@[ UTTypePDF ]]);
 }

@@ -17,7 +17,10 @@ Component const counter([](State<bool> help) {
 
     Column({.spacing = 16}, [=] {
         Text(std::to_string(*count))
-           | Font{.size = 64, .weight = Weight::Bold};
+           | Font{
+               .size = 64,
+               .weight = Weight::Bold,
+           };
         Row({.spacing = 8}, [=] {
             Button("Remove", [=] {
                 count = *count - 1;
@@ -55,24 +58,28 @@ int main() {
     return run([] {
         State help{false};
 
-        Window({
-                   .title = "Counter",
-               },
-               [=] {
-                   counter(help);
-               });
+        Window(
+           {
+               .title = "Counter",
+           },
+           [=] {
+               counter(help);
+           });
 
         if (*help) {
-            Window({
-                       .title = "Help",
-                       .width = 280,
-                       .height = 120,
-                       .on_close = [=] { help = false; },
+            Window(
+               {
+                   .title = "Help",
+                   .width = 280,
+                   .height = 120,
+                   .on_close = [=] {
+                       help = false;
                    },
-                   [] {
-                       Text("Press Add or Remove. The number turns into a warning at ten.")
-                          | Padding{20};
-                   });
+               },
+               [] {
+                   Text("Press Add or Remove. The number turns into a warning at ten.")
+                      | Padding{20};
+               });
         }
     });
 }

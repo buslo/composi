@@ -14,15 +14,21 @@ class TextOrContent {
 public:
     TextOrContent() = default;
     TextOrContent(std::string text);
-    TextOrContent(char const *text) : TextOrContent(std::string(text)) {}
+    TextOrContent(char const *text)
+        : TextOrContent(std::string(text)) {}
     template <std::invocable F>
-    TextOrContent(F content) : content_(std::move(content)) {}
+    TextOrContent(F content)
+        : content_(std::move(content)) {}
 
     /// Declares the nodes. It is null for an empty text.
-    NodeBuilder const &content() const { return content_; }
+    NodeBuilder const &content() const {
+        return content_;
+    }
 
     /// The text, or an empty one for your own content.
-    std::string const &text() const { return text_; }
+    std::string const &text() const {
+        return text_;
+    }
 
 private:
     std::string text_;

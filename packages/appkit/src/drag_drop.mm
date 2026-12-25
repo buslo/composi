@@ -34,7 +34,8 @@ Press g_press;
 /// Puts the layers into their paint order, because renderInContext: ignores zPosition.
 void sort_layers(CALayer *layer) {
     NSArray<CALayer *> *sorted = [layer.sublayers sortedArrayWithOptions:NSSortStable
-                                                         usingComparator:^NSComparisonResult(CALayer *a, CALayer *b) {
+                                                         usingComparator:^NSComparisonResult(CALayer *a,
+                                                                                             CALayer *b) {
                                                              return a.zPosition < b.zPosition ? NSOrderedAscending : a.zPosition > b.zPosition ? NSOrderedDescending
                                                                                                                                                : NSOrderedSame;
                                                          }];
@@ -49,7 +50,9 @@ void sort_layers(CALayer *layer) {
 NSImage *picture_of(NSView *view) {
     NSSize const size = view.bounds.size;
     double const scale = view.window.backingScaleFactor;
-    auto const pixels = [=](double length) { return static_cast<NSInteger>(std::ceil(length * scale)); };
+    auto const pixels = [=](double length) {
+        return static_cast<NSInteger>(std::ceil(length * scale));
+    };
     NSBitmapImageRep *bitmap = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:nil pixelsWide:pixels(size.width) pixelsHigh:pixels(size.height) bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:0 bitsPerPixel:0];
     bitmap.size = size;
     NSImage *image = [[NSImage alloc] initWithSize:size];
@@ -61,8 +64,14 @@ NSImage *picture_of(NSView *view) {
     CATransaction.disableActions = YES;
     sort_layers(view.layer);
     [CATransaction commit];
-    CGContextTranslateCTM(context.CGContext, 0, size.height); // the y of the bitmap goes up
-    CGContextScaleCTM(context.CGContext, 1, -1);
+    CGContextTranslateCTM(
+       context.CGContext,
+       0,
+       size.height); // the y of the bitmap goes up
+    CGContextScaleCTM(
+       context.CGContext,
+       1,
+       -1);
     [view.layer renderInContext:context.CGContext];
     [image addRepresentation:bitmap];
     return image;
@@ -98,7 +107,9 @@ NSImage *picture_of(NSView *view) {
         press = {event.eventNumber, event.locationInWindow};
         composi::ui::DragSession::end(); // a new press means that the old drag is over, also if AppKit did not say it
     }
-    double const distance = std::hypot(event.locationInWindow.x - press.start.x, event.locationInWindow.y - press.start.y);
+    double const distance = std::hypot(
+       event.locationInWindow.x - press.start.x,
+       event.locationInWindow.y - press.start.y);
     if (_element != nullptr && _element->enabled && !composi::ui::DragSession::is_active() && distance >= composi::ui::kDragDistance) {
         [self startWithEvent:event];
     }
@@ -192,7 +203,10 @@ NSImage *picture_of(NSView *view) {
 }
 
 - (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender {
-    NSDragOperation const operation = composi::ui::DropElement::enter(self, sender, true);
+    NSDragOperation const operation = composi::ui::DropElement::enter(
+       self,
+       sender,
+       true);
     _forwards = operation != NSDragOperationNone;
     return _forwards ? operation : [super draggingEntered:sender];
 }
@@ -234,7 +248,8 @@ std::any &dragged() {
 }
 
 /// The value of a drag as `type`, or nothing. Another app can only give files or a text.
-std::any value_of(id<NSDraggingInfo> info, std::type_info const &type) {
+std::any value_of(id<NSDraggingInfo> info,
+                  std::type_info const &type) {
     if (DragSession::is_active()) {
         return dragged().type() == type ? dragged() : std::any{};
     }
@@ -255,7 +270,9 @@ struct Target {
     std::any value;
 };
 
-Target find_target(NSView *view, id<NSDraggingInfo> info, bool keeps_text) {
+Target find_target(NSView *view,
+                   id<NSDraggingInfo> info,
+                   bool keeps_text) {
     for (; view != nil; view = view.superview) {
         DropElement *element = [view isKindOfClass:ComposiDropView.class] ? static_cast<ComposiDropView *>(view).element : nullptr;
         if (element == nullptr || !element->enabled || (keeps_text && *element->type == typeid(std::string))) {
@@ -282,7 +299,9 @@ void set_entered(DropElement const *element) {
     if (entered().element == element) {
         return;
     }
-    Entered const old = std::exchange(entered(), element != nullptr ? Entered{element, element->over} : Entered{});
+    Entered const old = std::exchange(
+       entered(),
+       element != nullptr ? Entered{element, element->over} : Entered{});
     if (old.over) {
         old.over(false);
     }
@@ -293,12 +312,16 @@ void set_entered(DropElement const *element) {
 
 } // namespace
 
-void DragSession::begin(std::any value) { dragged() = std::move(value); }
+void DragSession::begin(std::any value) {
+    dragged() = std::move(value);
+}
 void DragSession::end() {
     dragged().reset();
     DropElement::leave();
 }
-bool DragSession::is_active() { return dragged().has_value(); }
+bool DragSession::is_active() {
+    return dragged().has_value();
+}
 
 NSArray<id<NSPasteboardWriting>> *drag_items(std::any const &value) {
     NSMutableArray<id<NSPasteboardWriting>> *items = [NSMutableArray array];
@@ -318,17 +341,27 @@ NSArray<id<NSPasteboardWriting>> *drag_items(std::any const &value) {
     return items;
 }
 
-DraggableElement::DraggableElement() : view_([[ComposiDraggableView alloc] initWithFrame:NSZeroRect]) { view_.element = this; }
+DraggableElement::DraggableElement()
+    : view_([[ComposiDraggableView alloc] initWithFrame:NSZeroRect]) {
+    view_.element = this;
+}
 
 DraggableElement::~DraggableElement() {
     view_.element = nullptr;
     detach(view_);
 }
 
-NSView *DraggableElement::view() const { return view_; }
-CALayer *DraggableElement::layer() const { return view_.layer; }
+NSView *DraggableElement::view() const {
+    return view_;
+}
+CALayer *DraggableElement::layer() const {
+    return view_.layer;
+}
 
-DropElement::DropElement() : view_([[ComposiDropView alloc] initWithFrame:NSZeroRect]) { view_.element = this; }
+DropElement::DropElement()
+    : view_([[ComposiDropView alloc] initWithFrame:NSZeroRect]) {
+    view_.element = this;
+}
 
 DropElement::~DropElement() {
     view_.element = nullptr;
@@ -338,11 +371,20 @@ DropElement::~DropElement() {
     detach(view_);
 }
 
-NSView *DropElement::view() const { return view_; }
-CALayer *DropElement::layer() const { return view_.layer; }
+NSView *DropElement::view() const {
+    return view_;
+}
+CALayer *DropElement::layer() const {
+    return view_.layer;
+}
 
-NSDragOperation DropElement::enter(NSView *view, id<NSDraggingInfo> info, bool keeps_text) {
-    Target const target = find_target(view, info, keeps_text);
+NSDragOperation DropElement::enter(NSView *view,
+                                   id<NSDraggingInfo> info,
+                                   bool keeps_text) {
+    Target const target = find_target(
+       view,
+       info,
+       keeps_text);
     set_entered(target.element);
     if (target.element == nullptr) {
         return NSDragOperationNone;
@@ -358,8 +400,13 @@ void DropElement::leave() {
     }
 }
 
-bool DropElement::drop(NSView *view, id<NSDraggingInfo> info, bool keeps_text) {
-    Target const target = find_target(view, info, keeps_text);
+bool DropElement::drop(NSView *view,
+                       id<NSDraggingInfo> info,
+                       bool keeps_text) {
+    Target const target = find_target(
+       view,
+       info,
+       keeps_text);
     leave();
     if (target.element == nullptr) {
         return false;
@@ -373,8 +420,13 @@ namespace {
 
 struct DraggableNode : layout::WrapperNode {
     std::any value;
-    DraggableNode(NodePtr node, std::any v) : WrapperNode(std::move(node)), value(std::move(v)) {}
-    std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<DraggableElement>(); }
+    DraggableNode(NodePtr node,
+                  std::any v)
+        : WrapperNode(std::move(node)),
+          value(std::move(v)) {}
+    std::unique_ptr<layout::Element> make_element() const override {
+        return std::make_unique<DraggableElement>();
+    }
     void update(layout::Element &element) const override {
         auto &draggable = static_cast<DraggableElement &>(element);
         draggable.value = value;
@@ -386,9 +438,17 @@ struct DropNode : layout::WrapperNode {
     std::type_info const *type;
     std::function<void(std::any const &)> action;
     std::function<void(bool)> over;
-    DropNode(NodePtr node, std::type_info const &t, std::function<void(std::any const &)> a, std::function<void(bool)> o)
-        : WrapperNode(std::move(node)), type(&t), action(std::move(a)), over(std::move(o)) {}
-    std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<DropElement>(); }
+    DropNode(NodePtr node,
+             std::type_info const &t,
+             std::function<void(std::any const &)> a,
+             std::function<void(bool)> o)
+        : WrapperNode(std::move(node)),
+          type(&t),
+          action(std::move(a)),
+          over(std::move(o)) {}
+    std::unique_ptr<layout::Element> make_element() const override {
+        return std::make_unique<DropElement>();
+    }
     void update(layout::Element &element) const override {
         auto &target = static_cast<DropElement &>(element);
         target.type = type;
@@ -400,12 +460,22 @@ struct DropNode : layout::WrapperNode {
 
 } // namespace
 
-Chain operator|(Chain chain, Draggable draggable) {
-    return Chain{std::make_shared<DraggableNode>(std::move(chain).release(), std::move(draggable.value))};
+Chain operator|(Chain chain,
+                Draggable draggable) {
+    return Chain{std::make_shared<DraggableNode>(
+       std::move(chain).release(),
+       std::move(draggable.value))};
 }
 
-Chain detail::drop_target(Chain chain, std::type_info const &type, std::function<void(std::any const &)> action, std::function<void(bool)> over) {
-    return Chain{std::make_shared<DropNode>(std::move(chain).release(), type, std::move(action), std::move(over))};
+Chain detail::drop_target(Chain chain,
+                          std::type_info const &type,
+                          std::function<void(std::any const &)> action,
+                          std::function<void(bool)> over) {
+    return Chain{std::make_shared<DropNode>(
+       std::move(chain).release(),
+       type,
+       std::move(action),
+       std::move(over))};
 }
 
 } // namespace composi::ui

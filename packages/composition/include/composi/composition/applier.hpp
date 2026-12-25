@@ -11,10 +11,12 @@ struct Applier {
     virtual ~Applier() = default;
 
     /// Creates the platform object, applies the node to it, and attaches it to `parent` (null at the root).
-    virtual PlatformHandle create(Node const &node, PlatformHandle parent) = 0;
+    virtual PlatformHandle create(Node const &node,
+                                  PlatformHandle parent) = 0;
 
     /// Applies the new description to an object that stays.
-    virtual void update(PlatformHandle handle, Node const &node) = 0;
+    virtual void update(PlatformHandle handle,
+                        Node const &node) = 0;
 
     /// Announces that the object and everything inside it go away now. The destroy() calls follow, and the children are first.
     /// The reconciler calls it only for the outermost objects, and not when the whole composition ends.

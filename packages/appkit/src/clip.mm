@@ -29,7 +29,11 @@
 
 - (NSView *)hitTest:(NSPoint)point {
     NSPoint const inside = [self convertPoint:point fromView:self.superview];
-    if (!CGPathContainsPoint(_path, nullptr, inside, false)) {
+    if (!CGPathContainsPoint(
+           _path,
+           nullptr,
+           inside,
+           false)) {
         return nil;
     }
     NSView *hit = [super hitTest:point];

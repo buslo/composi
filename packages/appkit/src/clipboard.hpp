@@ -11,8 +11,10 @@
 namespace composi::ui {
 
 std::optional<std::string> read_text(NSPasteboard *board);
-void write_text(NSPasteboard *board, std::string const &text);
+void write_text(NSPasteboard *board,
+                std::string const &text);
 std::vector<std::filesystem::path> read_files(NSPasteboard *board);
-void write_files(NSPasteboard *board, std::vector<std::filesystem::path> const &files);
+void write_files(NSPasteboard *board,
+                 std::vector<std::filesystem::path> const &files);
 
 } // namespace composi::ui

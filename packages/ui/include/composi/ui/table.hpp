@@ -78,21 +78,41 @@ Chain table(TableData data);
 /// The Table sorts a copy of the ids. Rows that are equal in the column keep the order of the app.
 template <std::equality_comparable Id>
     requires requires(Id const &id) { std::hash<Id>{}(id); }
-Chain Table(std::vector<Id> ids, std::type_identity_t<ListSelection<Id>> selection, std::type_identity_t<std::vector<TableColumn<Id>>> columns, std::type_identity_t<TableOptions<Id>> options = {}) {
+Chain Table(std::vector<Id> ids,
+            std::type_identity_t<ListSelection<Id>> selection,
+            std::type_identity_t<std::vector<TableColumn<Id>>> columns,
+            std::type_identity_t<TableOptions<Id>> options = {}) {
     detail::TableData data{.sort = options.sort};
     for (TableColumn<Id> const &column : columns) {
-        data.columns.push_back({column.title, column.width, column.min, column.align, static_cast<bool>(column.less)});
+        data.columns.push_back({
+            column.title,
+            column.width,
+            column.min,
+            column.align,
+            static_cast<bool>(column.less),
+        });
     }
     data.rows = [ids = std::move(ids), selection, columns = std::make_shared<std::vector<TableColumn<Id>> const>(std::move(columns)), options](TableSort const &sort) {
         std::vector<Id> all = ids;
         if (sort.column && *sort.column < columns->size() && (*columns)[*sort.column].less) {
             auto const &less = (*columns)[*sort.column].less;
-            std::ranges::stable_sort(all, [&](Id const &a, Id const &b) { return sort.descending ? less(b, a) : less(a, b); });
+            std::ranges::stable_sort(all, [&](Id const &a, Id const &b) {
+                return sort.descending ? less(b, a) : less(a, b);
+            });
         }
         auto const shared = std::make_shared<std::vector<Id> const>(std::move(all));
         return detail::TableRows{
-            .list = detail::list_data<Id>(shared, selection, {}, {.around_row = options.around_row, .on_open = options.on_open}),
-            .cell = [=](std::size_t row, std::size_t column) { (*columns)[column].cell((*shared)[row]); },
+            .list = detail::list_data<Id>(
+               shared,
+               selection,
+               {},
+               {
+                   .around_row = options.around_row,
+                   .on_open = options.on_open,
+               }),
+            .cell = [=](std::size_t row, std::size_t column) {
+                (*columns)[column].cell((*shared)[row]);
+            },
         };
     };
     return detail::table(std::move(data));

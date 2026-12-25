@@ -25,7 +25,8 @@ public:
 
     /// Waits, and then gives the messages to `work`. The newest one is first.
     template <class Work>
-    auto request(std::stop_token const &stop, Work const &work) {
+    auto request(std::stop_token const &stop,
+                 Work const &work) {
         wait(stop);
         std::lock_guard const lock(mutex_);
         return work(mails_);
@@ -49,20 +50,40 @@ struct ListMails {
         bool operator==(Input const &) const = default;
     };
     static constexpr std::size_t page_size = 25;
-    static QueryKey key(Input const &input) { return QueryKey{"mails", "list", input.folder}; }
-    static std::vector<Mail> run(Server &server, Input const &input, std::stop_token stop);
-    static std::optional<Input> next(Input const &input, std::vector<Mail> const &page);
+    static QueryKey key(Input const &input) {
+        return QueryKey{
+            "mails",
+            "list",
+            input.folder,
+        };
+    }
+    static std::vector<Mail> run(Server &server,
+                                 Input const &input,
+                                 std::stop_token stop);
+    static std::optional<Input> next(Input const &input,
+                                     std::vector<Mail> const &page);
 };
 
 struct GetMail {
-    static QueryKey key(int const &id) { return QueryKey{"mails", "one", id}; }
-    static Mail run(Server &server, int const &id, std::stop_token stop);
+    static QueryKey key(int const &id) {
+        return QueryKey{
+            "mails",
+            "one",
+            id,
+        };
+    }
+    static Mail run(Server &server,
+                    int const &id,
+                    std::stop_token stop);
 };
 
 /// The number next to each folder, in the order of kFolders.
 struct CountMails {
-    static QueryKey key() { return QueryKey{"mails", "counts"}; }
-    static std::array<int, kFolders.size()> run(Server &server, std::stop_token stop);
+    static QueryKey key() {
+        return QueryKey{"mails", "counts"};
+    }
+    static std::array<int, kFolders.size()> run(Server &server,
+                                                std::stop_token stop);
 };
 
 /// Changes the parts that have a value.
@@ -74,9 +95,18 @@ struct ChangeMail {
         std::optional<bool> starred = {};
         bool operator==(Input const &) const = default;
     };
-    static std::vector<QueryKey> invalidates(Input const &input) { return {QueryKey{"mails", "list"}, QueryKey{"mails", "counts"}, GetMail::key(input.id)}; }
-    static void optimistic(QueryPatch &patch, Input const &input);
-    static void run(Server &server, Input const &input, std::stop_token stop);
+    static std::vector<QueryKey> invalidates(Input const &input) {
+        return {
+            QueryKey{"mails", "list"},
+            QueryKey{"mails", "counts"},
+            GetMail::key(input.id),
+        };
+    }
+    static void optimistic(QueryPatch &patch,
+                           Input const &input);
+    static void run(Server &server,
+                    Input const &input,
+                    std::stop_token stop);
 };
 
 /// Adds a message to its folder.
@@ -86,14 +116,23 @@ struct SaveMail {
         std::optional<int> replaces = {}; // the draft that goes away
         bool operator==(Input const &) const = default;
     };
-    static std::vector<QueryKey> invalidates() { return {QueryKey{"mails", "list"}, QueryKey{"mails", "counts"}}; }
-    static void run(Server &server, Input const &input, std::stop_token stop);
+    static std::vector<QueryKey> invalidates() {
+        return {QueryKey{"mails", "list"}, QueryKey{"mails", "counts"}};
+    }
+    static void run(Server &server,
+                    Input const &input,
+                    std::stop_token stop);
 };
 
 struct DeleteMail {
-    static std::vector<QueryKey> invalidates() { return SaveMail::invalidates(); }
-    static void optimistic(QueryPatch &patch, int const &id);
-    static void run(Server &server, int const &id, std::stop_token stop);
+    static std::vector<QueryKey> invalidates() {
+        return SaveMail::invalidates();
+    }
+    static void optimistic(QueryPatch &patch,
+                           int const &id);
+    static void run(Server &server,
+                    int const &id,
+                    std::stop_token stop);
 };
 
 } // namespace mail

@@ -34,17 +34,25 @@ public:
     TextElement();
     ~TextElement() override;
 
-    void set(std::string const &text, TextStyle const &style, int max_lines);
+    void set(std::string const &text,
+             TextStyle const &style,
+             int max_lines);
 
-    NSAccessibilityRole native_role() const override { return NSAccessibilityStaticTextRole; }
+    NSAccessibilityRole native_role() const override {
+        return NSAccessibilityStaticTextRole;
+    }
 
     CALayer *layer() const override;
-    bool keeps_alignment() const override { return true; }
+    bool keeps_alignment() const override {
+        return true;
+    }
     void appearance_changed() override;
 
 protected:
     /// Empty for a text that only takes space.
-    std::string own_text() const override { return !style_ || !style_->color || style_->color->alpha > 0 ? text_ : ""; }
+    std::string own_text() const override {
+        return !style_ || !style_->color || style_->color->alpha > 0 ? text_ : "";
+    }
 
     Size pick_size(Proposal proposal) override;
 

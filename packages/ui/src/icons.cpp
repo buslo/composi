@@ -40,29 +40,54 @@ char const *shape(Icon icon) {
 }
 
 /// `box` is the visible part of the 24 x 24 units of an icon.
-Chain draw(std::string_view shape, std::string_view box, double width, double height) {
+Chain draw(std::string_view shape,
+           std::string_view box,
+           double width,
+           double height) {
     std::string source = std::format(
-        R"(<svg xmlns="http://www.w3.org/2000/svg" width="{}" height="{}" viewBox="{}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{}</svg>)",
-        width, height, box, shape);
+       R"(<svg xmlns="http://www.w3.org/2000/svg" width="{}" height="{}" viewBox="{}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{}</svg>)",
+       width,
+       height,
+       box,
+       shape);
     return Image(std::move(source)) | Frame{width, height};
 }
 
 } // namespace
 
-Chain icon(Icon icon, double size) { return draw(shape(icon), "0 0 24 24", size, size); }
+Chain icon(Icon icon,
+           double size) {
+    return draw(
+       shape(icon),
+       "0 0 24 24",
+       size,
+       size);
+}
 
 /// Without the empty space around it, because it is next to a text.
 Chain Chevron(Direction direction) {
     auto const arrow = [=] {
         switch (direction) {
         case Direction::Up:
-            return draw(R"(<path d="m18 15-6-6-6 6"/>)", "4.5 7.5 15 9", 10, 6);
+            return draw(
+               R"(<path d="m18 15-6-6-6 6"/>)",
+               "4.5 7.5 15 9",
+               10,
+               6);
         case Direction::Down:
-            return draw(R"(<path d="m6 9 6 6 6-6"/>)", "4.5 7.5 15 9", 10, 6);
+            return draw(
+               R"(<path d="m6 9 6 6 6-6"/>)",
+               "4.5 7.5 15 9",
+               10,
+               6);
         case Direction::Right:
             break;
         }
-        return draw(shape(Icon::ChevronRight), "7.5 4.5 9 15", 6, 10);
+        return draw(
+           shape(Icon::ChevronRight),
+           "7.5 4.5 9 15",
+           6,
+           10);
     };
     return arrow() | Foreground{{0.6, 0.6, 0.6}};
 }

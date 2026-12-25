@@ -19,12 +19,18 @@
 
 namespace composi::ui {
 
-inline bool is_popup(NSWindow *window) { return [window isKindOfClass:ComposiPopup.class]; }
+inline bool is_popup(NSWindow *window) {
+    return [window isKindOfClass:ComposiPopup.class];
+}
 
 /// The window of the app that a popup belongs to. Another window is its own owner.
-inline NSWindow *owner_of(NSWindow *window) { return is_popup(window) ? static_cast<ComposiPopup *>(window).owner : window; }
+inline NSWindow *owner_of(NSWindow *window) {
+    return is_popup(window) ? static_cast<ComposiPopup *>(window).owner : window;
+}
 
 /// True if a window, or a popup of it, gets the keys.
-inline bool has_keys(NSWindow *owner) { return owner != nil && owner_of(NSApp.keyWindow) == owner; }
+inline bool has_keys(NSWindow *owner) {
+    return owner != nil && owner_of(NSApp.keyWindow) == owner;
+}
 
 } // namespace composi::ui

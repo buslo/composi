@@ -29,23 +29,40 @@ struct Card {
 struct DragDrop : testing::Test {
     FakeDrag *fake = [[FakeDrag alloc] init];
     id<NSDraggingInfo> info = static_cast<id<NSDraggingInfo>>(static_cast<id>(fake));
-    DragDrop() { fake.draggingPasteboard = [NSPasteboard pasteboardWithUniqueName]; }
+    DragDrop() {
+        fake.draggingPasteboard = [NSPasteboard pasteboardWithUniqueName];
+    }
     ~DragDrop() override {
         DragSession::end();
         [fake.draggingPasteboard releaseGlobally];
     }
 };
 
-NSView *target(Fixture &f, int n = 0) { return find_named(f.root(), "ComposiDropView", n); }
+NSView *target(Fixture &f,
+               int n = 0) {
+    return find_named(
+       f.root(),
+       "ComposiDropView",
+       n);
+}
 
-void box() { Fill(Rectangle{}, {1, 0, 0}) | Frame{40, 40}; }
+void box() {
+    Fill(Rectangle{}, {1, 0, 0}) | Frame{40, 40};
+}
 
 } // namespace
 
 TEST_F(DragDrop, OnlyAValueOfTheTypeGoesToTheTarget) {
     State over{false};
     std::vector<int> dropped;
-    Fixture f([=, &dropped] { Box([] { box(); }) | DropTarget<Card>{[&dropped](Card card) { dropped.push_back(card.id); }, over}; });
+    Fixture f([=, &dropped] {
+        Box([] {
+            box();
+        }) | DropTarget<Card>{[&dropped](Card card) {
+                                  dropped.push_back(card.id);
+                              },
+                              over};
+    });
     DragSession::begin(std::any(std::string("text")));
     EXPECT_EQ([target(f) draggingEntered:info], NSDragOperationNone);
     EXPECT_FALSE(*over);
@@ -64,14 +81,24 @@ TEST_F(DragDrop, TakesFilesAndATextFromAnotherApp) {
     Files files;
     std::string text;
     Fixture f([&] {
-        Box([] { box(); }) | DropTarget<Files>{[&files](Files dropped) { files = std::move(dropped); }};
-        Box([] { box(); }) | DropTarget<std::string>{[&text](std::string dropped) { text = std::move(dropped); }};
+        Box([] {
+            box();
+        }) | DropTarget<Files>{[&files](Files dropped) {
+            files = std::move(dropped);
+        }};
+        Box([] {
+            box();
+        }) | DropTarget<std::string>{[&text](std::string dropped) {
+            text = std::move(dropped);
+        }};
     });
     write_files(fake.draggingPasteboard, {"/usr/bin", "/usr/lib"});
     EXPECT_EQ([target(f, 0) draggingEntered:info], NSDragOperationCopy);
     EXPECT_EQ([target(f, 1) draggingEntered:info], NSDragOperationNone); // a file is not a text
     [target(f, 0) performDragOperation:info];
-    EXPECT_EQ(files, (Files{{"/usr/bin", "/usr/lib"}}));
+    EXPECT_EQ(files, (Files{
+                         {"/usr/bin", "/usr/lib"},
+                     }));
     write_text(fake.draggingPasteboard, "a");
     EXPECT_EQ([target(f, 0) draggingEntered:info], NSDragOperationNone);
     [target(f, 1) performDragOperation:info];
@@ -83,7 +110,12 @@ TEST_F(DragDrop, TheNearestTargetWithTheTypeWins) {
     State inner{false};
     State off{false};
     Fixture f([=] {
-        Box([=] { Box([] { box(); }) | DropTarget<Files>{[](Files const &) {}, inner} | Disabled{*off}; }) | DropTarget<Card>{[](Card) {}, outer};
+        Box([=] {
+            Box([] {
+                box();
+            }) | DropTarget<Files>{[](Files const &) {}, inner}
+               | Disabled{*off};
+        }) | DropTarget<Card>{[](Card) {}, outer};
     });
     NSView *inside = target(f, 1);
     DragSession::begin(std::any(Card{1}));
@@ -108,8 +140,11 @@ TEST_F(DragDrop, ATextInputKeepsATextAndGivesAFileAway) {
         Column([=] {
             TextField(name);
             TextEditor(body);
-        }) | DropTarget<Files>{[&files](Files const &) { ++files; }} |
-            DropTarget<std::string>{[](std::string const &) { FAIL(); }};
+        }) | DropTarget<Files>{[&files](Files const &) {
+            ++files;
+        }} | DropTarget<std::string>{[](std::string const &) {
+            FAIL();
+        }};
     });
     [f.window() makeFirstResponder:find<NSTextField>(f.root())];
     auto *field = static_cast<NSTextView *>(f.window().firstResponder);
@@ -119,7 +154,11 @@ TEST_F(DragDrop, ATextInputKeepsATextAndGivesAFileAway) {
         EXPECT_EQ([input draggingEntered:info], NSDragOperationCopy);
         EXPECT_TRUE([input performDragOperation:info]);
         write_text(fake.draggingPasteboard, "a");
-        EXPECT_EQ(DropElement::enter(input, info, true), NSDragOperationNone);
+        EXPECT_EQ(DropElement::enter(
+                     input,
+                     info,
+                     true),
+                  NSDragOperationNone);
     }
     EXPECT_EQ(files, 2);
     EXPECT_EQ(*name + *body, "");
@@ -130,7 +169,9 @@ TEST_F(DragDrop, TheStateIsFalseAfterTheTargetIsGone) {
     State shown{true};
     Fixture f([=] {
         if (*shown) {
-            Box([] { box(); }) | DropTarget<Card>{[](Card) {}, over};
+            Box([] {
+                box();
+            }) | DropTarget<Card>{[](Card) {}, over};
         }
     });
     DragSession::begin(std::any(Card{1}));
@@ -143,7 +184,16 @@ TEST_F(DragDrop, TheStateIsFalseAfterTheTargetIsGone) {
 
 TEST_F(DragDrop, ASmallMoveIsStillAClick) {
     int clicks = 0;
-    Fixture f([&clicks] { Box([] { box(); }) | OnClick{[&clicks] { ++clicks; }} | Draggable{Card{1}} | kWindow; });
+    Fixture f([&clicks] {
+        Box([] {
+            box();
+        })
+           | OnClick{[&clicks] {
+                 ++clicks;
+             }}
+           | Draggable{Card{1}}
+           | kWindow;
+    });
     NSView *view = button(f.root());
     [view mouseDown:mouse(NSEventTypeLeftMouseDown, NSMakePoint(10, 90))];
     [view mouseDragged:mouse(NSEventTypeLeftMouseDragged, NSMakePoint(11, 90))];
@@ -154,9 +204,24 @@ TEST_F(DragDrop, ASmallMoveIsStillAClick) {
 }
 
 TEST_F(DragDrop, ANewPressEndsADragWithoutAnEnd) {
-    Fixture f([] { Box([] { box(); }) | Draggable{Card{1}} | kWindow; });
+    Fixture f([] {
+        Box([] {
+            box();
+        }) | Draggable{Card{1}}
+           | kWindow;
+    });
     DragSession::begin(std::any(Card{2}));
-    NSEvent *move = [NSEvent mouseEventWithType:NSEventTypeLeftMouseDragged location:NSMakePoint(10, 90) modifierFlags:0 timestamp:0 windowNumber:0 context:nil eventNumber:42 clickCount:1 pressure:1];
+    NSEvent *move = [NSEvent mouseEventWithType:NSEventTypeLeftMouseDragged
+                                       location:NSMakePoint(
+                                                   10,
+                                                   90)
+                                  modifierFlags:0
+                                      timestamp:0
+                                   windowNumber:0
+                                        context:nil
+                                    eventNumber:42
+                                     clickCount:1
+                                       pressure:1];
     [find_named(f.root(), "ComposiDraggableView") mouseDragged:move];
     EXPECT_FALSE(DragSession::is_active());
 }
@@ -167,7 +232,9 @@ TEST_F(DragDrop, OnlyFilesAndATextLeaveTheApp) {
         [board clearContents];
         [board writeObjects:drag_items(value)];
     };
-    write(Files{{"/usr/bin", "/usr/lib"}});
+    write(Files{
+        {"/usr/bin", "/usr/lib"},
+    });
     EXPECT_EQ(read_files(board).size(), 2u);
     write(Draggable{"text"}.value);
     EXPECT_EQ(read_text(board), "text");

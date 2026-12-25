@@ -165,7 +165,9 @@ TEST(Reactive, CascadeSettles) {
     State<int> src{0};
     State<int> mirror{0};
     int mirrorRuns = 0;
-    Scope producer([&] { mirror = *src; }); // reads src, writes mirror
+    Scope producer([&] {
+        mirror = *src;
+    }); // reads src, writes mirror
     Scope consumer([&] {
         ++mirrorRuns;
         (void) *mirror;
@@ -193,7 +195,9 @@ TEST(Reactive, RunawayLoopThrows) {
 TEST(Reactive, ScopeDestroyedBeforeCellNoDangle) {
     State<int> count{0};
     {
-        Scope scope([&] { (void) *count; });
+        Scope scope([&] {
+            (void) *count;
+        });
         scope.run(); // subscribes count
     } // ~Scope unsubscribes from count's subscriber list
 
@@ -219,10 +223,14 @@ TEST(Reactive, CellDestroyedBeforeScopeNoDangle) {
 // The first write on an idle runtime calls the listener. The writes after it do not.
 TEST(Reactive, RecomposeListenerFiresForAnyWrite) {
     int notified = 0;
-    set_recompose_listener([&] { ++notified; });
+    set_recompose_listener([&] {
+        ++notified;
+    });
 
     State<int> n{0};
-    Scope scope([&] { (void) *n; }); // a scope reads n
+    Scope scope([&] {
+        (void) *n;
+    }); // a scope reads n
     scope.run();
 
     n = 1; // idle runtime: the listener fires once

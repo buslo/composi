@@ -16,16 +16,19 @@ using namespace chat;
 int main() {
     QueryClient const client{std::make_shared<Backend>()};
     return run([=] {
-        Window({
-                   .title = "Chat",
-                   .width = 1100,
-                   .height = 720,
-                   .min_width = 1000,
-                   .min_height = 500,
-                   .title_bar = false,
-               },
-               [=] {
-                   ProvideQueries(client, [] { chat_screen(); });
+        Window(
+           {
+               .title = "Chat",
+               .width = 1100,
+               .height = 720,
+               .min_width = 1000,
+               .min_height = 500,
+               .title_bar = false,
+           },
+           [=] {
+               ProvideQueries(client, [] {
+                   chat_screen();
                });
+           });
     });
 }

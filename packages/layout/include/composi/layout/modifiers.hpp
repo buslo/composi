@@ -17,9 +17,23 @@ namespace composi::layout {
 struct Padding {
     double left, top, right, bottom;
 
-    Padding(double all) : Padding(all, all) {}
-    Padding(double x, double y) : Padding(x, y, x, y) {}
-    Padding(double l, double t, double r, double b) : left(l), top(t), right(r), bottom(b) {}
+    Padding(double all)
+        : Padding(all, all) {}
+    Padding(double x,
+            double y)
+        : Padding(
+             x,
+             y,
+             x,
+             y) {}
+    Padding(double l,
+            double t,
+            double r,
+            double b)
+        : left(l),
+          top(t),
+          right(r),
+          bottom(b) {}
 };
 
 /// Sets the size on one or both axes: `Frame{.width = 200}`. kInfinity takes all the space that the parent offers.
@@ -41,8 +55,12 @@ struct Background {
     Alignment align;
     NodeBuilder content;
 
-    Background(NodeBuilder c) : content(std::move(c)) {}
-    Background(Alignment a, NodeBuilder c) : align(a), content(std::move(c)) {}
+    Background(NodeBuilder c)
+        : content(std::move(c)) {}
+    Background(Alignment a,
+               NodeBuilder c)
+        : align(a),
+          content(std::move(c)) {}
 };
 
 /// Puts `content` in front of the element, with the same rules: `Overlay{{Align::End, Align::Start}, [] { Badge(); }}`.
@@ -50,13 +68,21 @@ struct Overlay {
     Alignment align;
     NodeBuilder content;
 
-    Overlay(NodeBuilder c) : content(std::move(c)) {}
-    Overlay(Alignment a, NodeBuilder c) : align(a), content(std::move(c)) {}
+    Overlay(NodeBuilder c)
+        : content(std::move(c)) {}
+    Overlay(Alignment a,
+            NodeBuilder c)
+        : align(a),
+          content(std::move(c)) {}
 };
 
-Chain operator|(Chain chain, Padding padding);
-Chain operator|(Chain chain, Frame frame);
-Chain operator|(Chain chain, Background background);
-Chain operator|(Chain chain, Overlay overlay);
+Chain operator|(Chain chain,
+                Padding padding);
+Chain operator|(Chain chain,
+                Frame frame);
+Chain operator|(Chain chain,
+                Background background);
+Chain operator|(Chain chain,
+                Overlay overlay);
 
 } // namespace composi::layout

@@ -25,7 +25,9 @@ Chain detail::load_more_row(LoadMoreData data) {
                     }
                 });
             }
-            return [=] { *alive = false; };
+            return [=] {
+                *alive = false;
+            };
         });
 
         if (!data.has_more()) {

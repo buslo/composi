@@ -14,11 +14,17 @@ namespace {
 // Stand-in for the two-overload modifier convention `M(T)` / `M(Binding<T>)`. Which path a
 // call lands on is decided purely by overload resolution on the argument type — the same rule
 // every attribute modifier (WindowSize, Translate, ...) will share.
-enum class Path { Value,
-                  Binding };
+enum class Path {
+    Value,
+    Binding
+};
 
-Path which(int) { return Path::Value; } // value: static / coarse
-Path which(Binding<int> b) { return b.reactive() ? Path::Binding : Path::Value; }
+Path which(int) {
+    return Path::Value;
+} // value: static / coarse
+Path which(Binding<int> b) {
+    return b.reactive() ? Path::Binding : Path::Value;
+}
 
 } // namespace
 
@@ -38,11 +44,16 @@ TEST(Overload, SignalPicksBinding) {
 
 TEST(Overload, DerivedPicksBinding) {
     State<int> s{3};
-    Derived<int> d = derived([&] { return *s + 1; });
+    Derived<int> d = derived([&] {
+        return *s + 1;
+    });
     EXPECT_EQ(which(d), Path::Binding); // a derived signal -> binding overload
 }
 
 TEST(Overload, ClosurePicksBinding) {
     State<int> s{3};
-    EXPECT_EQ(which([s = s] { return *s; }), Path::Binding); // a closure -> binding overload
+    EXPECT_EQ(which([s = s] {
+                  return *s;
+              }),
+              Path::Binding); // a closure -> binding overload
 }

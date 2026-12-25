@@ -39,8 +39,12 @@ public:
     std::vector<Scope *> producers() const;
 
     /// Marks this scope as queued. Returns false if it was already queued.
-    bool try_mark_queued() { return !std::exchange(queued_, true); }
-    void clear_queued() { queued_ = false; }
+    bool try_mark_queued() {
+        return !std::exchange(queued_, true);
+    }
+    void clear_queued() {
+        queued_ = false;
+    }
 
     /// Enters and leaves a key() group.
     void push_group(std::size_t id_hash);

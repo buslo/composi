@@ -25,7 +25,11 @@ constexpr double kFirstEstimate = 44; // only until the first items have a lengt
 
 } // namespace
 
-void LazyStackElement::set(Keys keys, LazyItems items, std::vector<std::size_t> indices, Stack options, std::function<void(LazyItems)> request) {
+void LazyStackElement::set(Keys keys,
+                           LazyItems items,
+                           std::vector<std::size_t> indices,
+                           Stack options,
+                           std::function<void(LazyItems)> request) {
     if (keys != keys_) {
         keep_lengths(keys);
         keys_ = std::move(keys);
@@ -47,7 +51,10 @@ void LazyStackElement::keep_lengths(Keys const &next) {
         moved.emplace(after[i], i);
     }
     std::vector<std::optional<double>> lengths(after.size());
-    std::copy_n(lengths_.begin(), same, lengths.begin());
+    std::copy_n(
+       lengths_.begin(),
+       same,
+       lengths.begin());
     for (std::size_t i = same; i < before.size(); ++i) {
         if (auto const it = moved.find(before[i]); it != moved.end()) {
             lengths[it->second] = lengths_[i];
@@ -79,7 +86,9 @@ void LazyStackElement::measure_items(Proposal space) {
     offsets_.back() = place;
 }
 
-double LazyStackElement::length() const { return std::max(0.0, end() - options_.spacing); }
+double LazyStackElement::length() const {
+    return std::max(0.0, end() - options_.spacing);
+}
 
 Size LazyStackElement::pick_size(Proposal proposal) {
     Proposal const space = space_for_item(proposal);
@@ -92,7 +101,8 @@ Size LazyStackElement::pick_size(Proposal proposal) {
     return axis_ == Axis::Vertical ? Size{proposal.width.value_or(largest.width), length()} : Size{length(), largest.height};
 }
 
-void LazyStackElement::place_children(Proposal proposal, Size size) {
+void LazyStackElement::place_children(Proposal proposal,
+                                      Size size) {
     Proposal const space = space_for_item(proposal);
     measure_items(space); // the last pick_size() can be for another offer
     if (!estimate_ && !children().empty()) {
@@ -109,17 +119,27 @@ void LazyStackElement::place_children(Proposal proposal, Size size) {
         Size const picked = child.measure(space);
         double const along = offsets_[indices_[i]];
         child.place(axis_ == Axis::Vertical ? Point{aligned(options_.align, size.width, picked.width), along}
-                                            : Point{along, aligned(options_.align, size.height, picked.height)},
+                                            : Point{
+                                                  along,
+                                                  aligned(
+                                                     options_.align,
+                                                     size.height,
+                                                     picked.height),
+                                              },
                     space);
     }
 }
 
 std::size_t LazyStackElement::item_at(double place) const {
-    auto const after = std::upper_bound(offsets_.begin(), offsets_.end() - 1, place);
+    auto const after = std::upper_bound(
+       offsets_.begin(),
+       offsets_.end() - 1,
+       place);
     return static_cast<std::size_t>(std::max<std::ptrdiff_t>(0, after - offsets_.begin() - 1));
 }
 
-ItemRange LazyStackElement::items_between(double start, double end) const {
+ItemRange LazyStackElement::items_between(double start,
+                                          double end) const {
     if (keys_->empty() || end <= 0 || start >= offsets_.back()) {
         return {};
     }
@@ -127,7 +147,8 @@ ItemRange LazyStackElement::items_between(double start, double end) const {
 }
 
 /// The range has one more screen on each side, and it stays until less than a half is left. Most scrolls thus create nothing.
-ItemRange LazyStackElement::range_for(double start, double end) const {
+ItemRange LazyStackElement::range_for(double start,
+                                      double end) const {
     double const screen = end - start;
     ItemRange const now = items_.range;
     ItemRange const near = items_between(start - screen / 2, end + screen / 2);
@@ -159,7 +180,9 @@ std::optional<LazyStackElement::Part> LazyStackElement::take_reveal() {
     return Part{offsets_[item], offsets_[item + 1] - options_.spacing};
 }
 
-bool LazyStackElement::show(double start, double end, Element const *focused) {
+bool LazyStackElement::show(double start,
+                            double end,
+                            Element const *focused) {
     if (has_new_length()) {
         return true; // the size came from the old estimate, so the visible part is not correct before the next layout
     }
@@ -182,7 +205,9 @@ bool LazyStackElement::show(double start, double end, Element const *focused) {
 }
 
 std::optional<double> LazyStackElement::anchor() const {
-    return anchor_.transform([this](Anchor const &at) { return offsets_[at.item] + std::min(at.inside, offsets_[at.item + 1] - offsets_[at.item]); });
+    return anchor_.transform([this](Anchor const &at) {
+        return offsets_[at.item] + std::min(at.inside, offsets_[at.item + 1] - offsets_[at.item]);
+    });
 }
 
 namespace {
@@ -197,13 +222,25 @@ struct LazyStackNode : LayoutNode {
     RevealItem reveal;
     NodeList content; // one node for each index
 
-    explicit LazyStackNode(Axis a) : axis(a) {}
-    NodeList build_content() const override { return content; }
-    std::size_t identity_salt() const override { return static_cast<std::size_t>(axis); }
-    std::unique_ptr<Element> make_element() const override { return std::make_unique<LazyStackElement>(axis); }
+    explicit LazyStackNode(Axis a)
+        : axis(a) {}
+    NodeList build_content() const override {
+        return content;
+    }
+    std::size_t identity_salt() const override {
+        return static_cast<std::size_t>(axis);
+    }
+    std::unique_ptr<Element> make_element() const override {
+        return std::make_unique<LazyStackElement>(axis);
+    }
     void update(Element &element) const override {
         auto &stack = static_cast<LazyStackElement &>(element);
-        stack.set(keys, items, indices, options, request);
+        stack.set(
+           keys,
+           items,
+           indices,
+           options,
+           request);
         stack.set_reveal(reveal);
     }
 };
@@ -216,7 +253,8 @@ struct Shown {
 };
 
 /// Returns the range of the same items in `keys`, so that new items before them do not create them again.
-ItemRange find_range(Shown const &shown, std::vector<std::size_t> const &keys) {
+ItemRange find_range(Shown const &shown,
+                     std::vector<std::size_t> const &keys) {
     ItemRange range = shown.items.range;
     if (range.first < range.last) {
         std::size_t const first = (*shown.keys)[range.first];
@@ -233,9 +271,13 @@ ItemRange find_range(Shown const &shown, std::vector<std::size_t> const &keys) {
 }
 
 /// Returns the item of each child, in their order in the list.
-std::vector<std::size_t> find_indices(LazyItems const &items, std::vector<std::size_t> const &keys) {
+std::vector<std::size_t> find_indices(LazyItems const &items,
+                                      std::vector<std::size_t> const &keys) {
     std::vector<std::size_t> indices(items.range.last - items.range.first);
-    std::iota(indices.begin(), indices.end(), items.range.first);
+    std::iota(
+       indices.begin(),
+       indices.end(),
+       items.range.first);
     if (items.kept) {
         auto const item = static_cast<std::size_t>(std::ranges::find(keys, *items.kept) - keys.begin());
         if (item < items.range.first) {
@@ -247,7 +289,12 @@ std::vector<std::size_t> find_indices(LazyItems const &items, std::vector<std::s
     return indices;
 }
 
-Chain lazy_stack(Axis axis, std::size_t count, std::function<std::size_t(std::size_t)> const &key, std::function<void(std::size_t)> item, Stack options, RevealItem reveal = {}) {
+Chain lazy_stack(Axis axis,
+                 std::size_t count,
+                 std::function<std::size_t(std::size_t)> const &key,
+                 std::function<void(std::size_t)> item,
+                 Stack options,
+                 RevealItem reveal = {}) {
     std::vector<std::size_t> all(count);
     for (std::size_t i = 0; i < count; ++i) {
         all[i] = key(i);
@@ -256,34 +303,58 @@ Chain lazy_stack(Axis axis, std::size_t count, std::function<std::size_t(std::si
     std::size_t const identity = item.target_type().hash_code();
     auto const shared_item = std::make_shared<std::function<void(std::size_t)> const>(std::move(item));
     // Its own component, so that a scroll does not run the caller again.
-    return Chain{std::make_shared<ComponentNode>([=] {
-        State<Shown> shown{Shown{}};
-        Shown const now = *shown;
-        auto node = std::make_shared<LazyStackNode>(axis);
-        node->keys = keys;
-        node->items = {find_range(now, *keys), now.items.kept};
-        node->indices = find_indices(node->items, *keys);
-        node->options = options;
-        node->reveal = reveal;
-        node->request = [=](LazyItems items) { shown = Shown{keys, items}; };
-        for (std::size_t const i : node->indices) {
-            NodeBuilder const content = [=] { (*shared_item)(i); };
-            NodePtr one = (axis == Axis::Vertical ? Column({.align = options.align}, content) : Row({.align = options.align}, content)).release();
-            one->key = (*keys)[i];
-            node->content.push_back(std::move(one));
-        }
-        BuildContext::emit(std::move(node));
-    }, identity)};
+    return Chain{std::make_shared<ComponentNode>(
+       [=] {
+           State<Shown> shown{Shown{}};
+           Shown const now = *shown;
+           auto node = std::make_shared<LazyStackNode>(axis);
+           node->keys = keys;
+           node->items = {find_range(now, *keys), now.items.kept};
+           node->indices = find_indices(node->items, *keys);
+           node->options = options;
+           node->reveal = reveal;
+           node->request = [=](LazyItems items) {
+               shown = Shown{keys, items};
+           };
+           for (std::size_t const i : node->indices) {
+               NodeBuilder const content = [=] {
+                   (*shared_item)(i);
+               };
+               NodePtr one = (axis == Axis::Vertical ? Column({.align = options.align}, content) : Row({.align = options.align}, content)).release();
+               one->key = (*keys)[i];
+               node->content.push_back(std::move(one));
+           }
+           BuildContext::emit(std::move(node));
+       },
+       identity)};
 }
 
 } // namespace
 
-Chain LazyColumn(std::size_t count, std::function<std::size_t(std::size_t)> const &key, std::function<void(std::size_t)> item, Stack options, RevealItem reveal) {
-    return lazy_stack(Axis::Vertical, count, key, std::move(item), options, reveal);
+Chain LazyColumn(std::size_t count,
+                 std::function<std::size_t(std::size_t)> const &key,
+                 std::function<void(std::size_t)> item,
+                 Stack options,
+                 RevealItem reveal) {
+    return lazy_stack(
+       Axis::Vertical,
+       count,
+       key,
+       std::move(item),
+       options,
+       reveal);
 }
 
-Chain LazyRow(std::size_t count, std::function<std::size_t(std::size_t)> const &key, std::function<void(std::size_t)> item, Stack options) {
-    return lazy_stack(Axis::Horizontal, count, key, std::move(item), options);
+Chain LazyRow(std::size_t count,
+              std::function<std::size_t(std::size_t)> const &key,
+              std::function<void(std::size_t)> item,
+              Stack options) {
+    return lazy_stack(
+       Axis::Horizontal,
+       count,
+       key,
+       std::move(item),
+       options);
 }
 
 } // namespace composi::layout

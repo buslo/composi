@@ -30,16 +30,22 @@ public:
     void update();
 
     /// True while update() runs.
-    bool is_updating() const { return updating_; }
+    bool is_updating() const {
+        return updating_;
+    }
 
     /// True while update() asks for the items of each LazyColumn and LazyRow. It then drains by itself.
-    bool is_requesting_items() const { return requesting_items_; }
+    bool is_requesting_items() const {
+        return requesting_items_;
+    }
 
     /// Reports a new focus to the app. During an update it does nothing, because the update reports the result at its end.
     static void focus_moved();
 
     /// Call it after a change of the system settings.
-    void refresh_system() const { system_.refresh(); }
+    void refresh_system() const {
+        system_.refresh();
+    }
 
     std::vector<WindowElement *> windows();
 
@@ -50,12 +56,15 @@ private:
     /// Accepts a Window and a MenuBar only at the top, and other elements only in a Window.
     class WindowTree : public layout::Tree {
     public:
-        PlatformHandle create(Node const &node, PlatformHandle parent) override;
+        PlatformHandle create(Node const &node,
+                              PlatformHandle parent) override;
         void will_remove(PlatformHandle handle) override;
         void destroy(PlatformHandle handle) override;
 
         /// Call it after each drain.
-        void clear_new() { new_.clear(); }
+        void clear_new() {
+            new_.clear();
+        }
 
     private:
         std::unordered_set<PlatformHandle> new_; // the elements of this drain

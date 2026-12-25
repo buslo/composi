@@ -12,7 +12,8 @@ public:
 
 protected:
     Size pick_size(Proposal proposal) override;
-    void place_children(Proposal proposal, Size size) override;
+    void place_children(Proposal proposal,
+                        Size size) override;
 };
 
 } // namespace composi::layout

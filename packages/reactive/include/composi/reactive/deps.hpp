@@ -15,7 +15,9 @@ public:
     Deps() = default;
 
     template <class Tuple>
-    explicit Deps(std::in_place_t, Tuple values) : values_(std::make_shared<Values<Tuple>>(std::move(values))) {}
+    explicit Deps(std::in_place_t,
+                  Tuple values)
+        : values_(std::make_shared<Values<Tuple>>(std::move(values))) {}
 
     /// Both objects must come from the same call site.
     bool operator==(Deps const &other) const {
@@ -33,7 +35,8 @@ private:
     template <class Tuple>
     struct Values : Base {
         Tuple values;
-        explicit Values(Tuple v) : values(std::move(v)) {}
+        explicit Values(Tuple v)
+            : values(std::move(v)) {}
         bool equals(Base const &other) const override {
             auto const *same = dynamic_cast<Values const *>(&other);
             return same != nullptr && same->values == values;
@@ -46,11 +49,15 @@ private:
 namespace detail {
 
 template <class T>
-T dep_value(T value) { return value; }
+T dep_value(T value) {
+    return value;
+}
 
 /// A State counts as changed when it is a different State. The effect already tracks the value inside it.
 template <class T>
-StateCell<T> const *dep_value(State<T> const &state) { return state.cell(); }
+StateCell<T> const *dep_value(State<T> const &state) {
+    return state.cell();
+}
 
 } // namespace detail
 

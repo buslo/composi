@@ -50,7 +50,8 @@ std::vector<DragBoxElement *> &elements() {
 
 } // namespace
 
-DragBoxElement::DragBoxElement() : view_([[ComposiDragView alloc] initWithFrame:NSZeroRect]) {
+DragBoxElement::DragBoxElement()
+    : view_([[ComposiDragView alloc] initWithFrame:NSZeroRect]) {
     view_.wantsLayer = YES;
     elements().push_back(this);
 }
@@ -60,15 +61,23 @@ DragBoxElement::~DragBoxElement() {
     detach(view_);
 }
 
-NSView *DragBoxElement::view() const { return view_; }
-CALayer *DragBoxElement::layer() const { return view_.layer; }
+NSView *DragBoxElement::view() const {
+    return view_;
+}
+CALayer *DragBoxElement::layer() const {
+    return view_.layer;
+}
 
 bool DragBoxElement::is_in(NSWindow *window) {
-    return std::ranges::any_of(elements(), [=](DragBoxElement const *box) { return box->view_.window == window; });
+    return std::ranges::any_of(elements(), [=](DragBoxElement const *box) {
+        return box->view_.window == window;
+    });
 }
 
 DragBoxElement const *DragBoxElement::with_buttons(NSWindow *window) {
-    auto const found = std::ranges::find_if(elements(), [=](DragBoxElement const *box) { return box->window_buttons && box->view_.window == window; });
+    auto const found = std::ranges::find_if(elements(), [=](DragBoxElement const *box) {
+        return box->window_buttons && box->view_.window == window;
+    });
     return found == elements().end() ? nullptr : *found;
 }
 

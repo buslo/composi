@@ -54,7 +54,8 @@ protected:
         return {proposal.width.value_or(ideal.width), proposal.height.value_or(ideal.height)};
     }
 
-    void place_children(Proposal, Size size) override {
+    void place_children(Proposal,
+                        Size size) override {
         double const along = horizontal() ? size.width : size.height;
         double const across = horizontal() ? size.height : size.width;
         if (collapsed) {
@@ -78,11 +79,22 @@ protected:
     }
 
 private:
-    double line() const { return options.hidden ? 0 : kLine; }
-    bool horizontal() const { return options.axis == Axis::Horizontal; }
-    Element &pane(bool sized) { return *children()[(options.sized == Pane::First) == sized ? 0 : 1]; }
-    Point at(double along) const { return horizontal() ? Point{along, 0} : Point{0, along}; }
-    Proposal offer(std::optional<double> along, std::optional<double> across) const { return horizontal() ? Proposal{along, across} : Proposal{across, along}; }
+    double line() const {
+        return options.hidden ? 0 : kLine;
+    }
+    bool horizontal() const {
+        return options.axis == Axis::Horizontal;
+    }
+    Element &pane(bool sized) {
+        return *children()[(options.sized == Pane::First) == sized ? 0 : 1];
+    }
+    Point at(double along) const {
+        return horizontal() ? Point{along, 0} : Point{0, along};
+    }
+    Proposal offer(std::optional<double> along,
+                   std::optional<double> across) const {
+        return horizontal() ? Proposal{along, across} : Proposal{across, along};
+    }
 };
 
 struct SplitNode : LayoutNode {
@@ -91,10 +103,22 @@ struct SplitNode : LayoutNode {
     std::shared_ptr<Placed> placed;
     bool collapsed;
     NodeBuilder parts; // declares the children
-    SplitNode(double l, SplitViewOptions o, std::shared_ptr<Placed> p, bool s, NodeBuilder c)
-        : length(l), options(o), placed(std::move(p)), collapsed(s), parts(std::move(c)) {}
-    NodeList build_content() const override { return parts.build(); }
-    std::unique_ptr<Element> make_element() const override { return std::make_unique<SplitElement>(); }
+    SplitNode(double l,
+              SplitViewOptions o,
+              std::shared_ptr<Placed> p,
+              bool s,
+              NodeBuilder c)
+        : length(l),
+          options(o),
+          placed(std::move(p)),
+          collapsed(s),
+          parts(std::move(c)) {}
+    NodeList build_content() const override {
+        return parts.build();
+    }
+    std::unique_ptr<Element> make_element() const override {
+        return std::make_unique<SplitElement>();
+    }
     void update(Element &element) const override {
         auto &split = static_cast<SplitElement &>(element);
         split.length = length;
@@ -111,8 +135,11 @@ public:
     std::shared_ptr<Placed> placed;
 
 protected:
-    Size pick_size(Proposal proposal) override { return {proposal.width.value_or(0), proposal.height.value_or(0)}; }
-    void place_children(Proposal, Size size) override {
+    Size pick_size(Proposal proposal) override {
+        return {proposal.width.value_or(0), proposal.height.value_or(0)};
+    }
+    void place_children(Proposal,
+                        Size size) override {
         if (axis == Axis::Horizontal) {
             children()[0]->place({placed->line, 0}, {kLine, size.height});
         } else {
@@ -125,9 +152,18 @@ struct LineNode : LayoutNode {
     Axis axis;
     std::shared_ptr<Placed> placed;
     NodeBuilder line;
-    LineNode(Axis a, std::shared_ptr<Placed> p, NodeBuilder l) : axis(a), placed(std::move(p)), line(std::move(l)) {}
-    NodeList build_content() const override { return line.build(); }
-    std::unique_ptr<Element> make_element() const override { return std::make_unique<LineElement>(); }
+    LineNode(Axis a,
+             std::shared_ptr<Placed> p,
+             NodeBuilder l)
+        : axis(a),
+          placed(std::move(p)),
+          line(std::move(l)) {}
+    NodeList build_content() const override {
+        return line.build();
+    }
+    std::unique_ptr<Element> make_element() const override {
+        return std::make_unique<LineElement>();
+    }
     void update(Element &element) const override {
         auto &own = static_cast<LineElement &>(element);
         own.axis = axis;
@@ -137,7 +173,8 @@ struct LineNode : LayoutNode {
 
 /// Both panes have the same type here, so each one keeps its place. The component is the outermost node of the content,
 /// so a Transition in the content works.
-void pane(NodeBuilder const &content, bool hidden) {
+void pane(NodeBuilder const &content,
+          bool hidden) {
     Box([=] {
         if (!hidden) {
             BuildContext::emit(std::make_shared<ComponentNode>(content.body(), content.identity()));
@@ -147,20 +184,48 @@ void pane(NodeBuilder const &content, bool hidden) {
 
 } // namespace
 
-Chain SplitView(State<double> length, NodeBuilder first, NodeBuilder second) { return SplitView(std::move(length), {}, std::move(first), std::move(second)); }
-
-Chain SplitView(State<double> length, SplitViewOptions options, NodeBuilder first, NodeBuilder second) {
-    return split_panes(
-        std::move(length), options, false,
-        [=] { pane(first, options.hidden && options.sized == Pane::First); },
-        [=] { pane(second, options.hidden && options.sized == Pane::Second); });
+Chain SplitView(State<double> length,
+                NodeBuilder first,
+                NodeBuilder second) {
+    return SplitView(
+       std::move(length),
+       {},
+       std::move(first),
+       std::move(second));
 }
 
-Chain split_panes(State<double> length, SplitViewOptions options, bool collapsed, NodeBuilder first, NodeBuilder second) {
+Chain SplitView(State<double> length,
+                SplitViewOptions options,
+                NodeBuilder first,
+                NodeBuilder second) {
+    return split_panes(
+       std::move(length),
+       options,
+       false,
+       [=] {
+           pane(first, options.hidden && options.sized == Pane::First);
+       },
+       [=] {
+           pane(second, options.hidden && options.sized == Pane::Second);
+       });
+}
+
+Chain split_panes(State<double> length,
+                  SplitViewOptions options,
+                  bool collapsed,
+                  NodeBuilder first,
+                  NodeBuilder second) {
     return component([=] {
-        std::shared_ptr<Placed> const placed = remember([] { return std::make_shared<Placed>(); });
+        std::shared_ptr<Placed> const placed = remember([] {
+            return std::make_shared<Placed>();
+        });
         bool const horizontal = options.axis == Axis::Horizontal;
-        auto const move_to = [=](double next) { length = std::clamp(next, placed->min, placed->max); };
+        auto const move_to = [=](double next) {
+            length = std::clamp(
+               next,
+               placed->min,
+               placed->max);
+        };
         auto const drag_line = [=](Drag const &drag) {
             if (drag.phase == DragPhase::Begin) {
                 placed->pressed = placed->length;
@@ -175,16 +240,33 @@ Chain split_panes(State<double> length, SplitViewOptions options, bool collapsed
             if (collapsed) {
                 return;
             }
-            Chain{std::make_shared<LineNode>(options.axis, placed, [=] { Fill(Rectangle{}, options.line.current()); })} | Clip{Rectangle{}};
+            Chain{std::make_shared<LineNode>(
+               options.axis,
+               placed,
+               [=] {
+                   Fill(Rectangle{}, options.line.current());
+               })}
+               | Clip{Rectangle{}};
             if (options.hidden) {
                 return;
             }
             Fill(Rectangle{}, Color{0, 0, 0, 0})
-                | OnDrag{drag_line}
-                | Cursor{horizontal ? CursorShape::ResizeHorizontal : CursorShape::ResizeVertical}
-                | Accessibility{.role = Role::Splitter, .value = std::format("{:.0f}", *length), .on_step = [=](int steps) { move_to(placed->length + steps * kStep); }};
+               | OnDrag{drag_line}
+               | Cursor{horizontal ? CursorShape::ResizeHorizontal : CursorShape::ResizeVertical}
+               | Accessibility{
+                   .role = Role::Splitter,
+                   .value = std::format("{:.0f}", *length),
+                   .on_step = [=](int steps) {
+                       move_to(placed->length + steps * kStep);
+                   },
+               };
         };
-        BuildContext::emit(std::make_shared<SplitNode>(*length, options, placed, collapsed, parts));
+        BuildContext::emit(std::make_shared<SplitNode>(
+           *length,
+           options,
+           placed,
+           collapsed,
+           parts));
     });
 }
 

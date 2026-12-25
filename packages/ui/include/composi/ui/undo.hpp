@@ -18,18 +18,25 @@ namespace composi::ui {
 class UndoValue {
 public:
     template <class T>
-    UndoValue(State<T> state) : watch_([state = std::move(state)] {
-        return [state, before = state.peek()]() -> Change {
-            T after = state.peek();
-            if (before == after) {
-                return {};
-            }
-            return {[state, before] { state = before; }, [state, after] { state = after; }};
-        };
-    }) {}
+    UndoValue(State<T> state)
+        : watch_([state = std::move(state)] {
+              return [state, before = state.peek()]() -> Change {
+                  T after = state.peek();
+                  if (before == after) {
+                      return {};
+                  }
+                  return {[state, before] {
+                              state = before;
+                          },
+                          [state, after] {
+                              state = after;
+                          }};
+              };
+          }) {}
 
     template <class Route>
-    UndoValue(NavigationPath<Route> const &path) : UndoValue(path.state()) {}
+    UndoValue(NavigationPath<Route> const &path)
+        : UndoValue(path.state()) {}
 
 private:
     friend class UndoHistory;
@@ -52,21 +59,30 @@ private:
 /// It keeps the last 100 steps. A function in a step must not capture the history, because the two then keep each other alive.
 class UndoHistory {
 public:
-    explicit UndoHistory(std::source_location site = std::source_location::current()) : steps_(Steps{}, site) {}
+    explicit UndoHistory(std::source_location site = std::source_location::current())
+        : steps_(Steps{}, site) {}
 
     /// Runs `action`, and adds a step if it changed one of `values`. `action` must write them at once, and not later.
-    void run(std::string name, std::vector<UndoValue> const &values, std::function<void()> const &action) const;
+    void run(std::string name,
+             std::vector<UndoValue> const &values,
+             std::function<void()> const &action) const;
 
     /// Runs `action`, and adds a step that runs `undo` to go back, and `action` again to go forward.
-    void run(std::string name, std::function<void()> action, std::function<void()> undo) const;
+    void run(std::string name,
+             std::function<void()> action,
+             std::function<void()> undo) const;
 
     void undo() const; // does nothing without a step
     void redo() const;
     void clear() const;
 
     /// These subscribe, as `*` on a State does. A name is empty without a step.
-    bool can_undo() const { return !(*steps_).undo.empty(); }
-    bool can_redo() const { return !(*steps_).redo.empty(); }
+    bool can_undo() const {
+        return !(*steps_).undo.empty();
+    }
+    bool can_redo() const {
+        return !(*steps_).redo.empty();
+    }
     std::string undo_name() const;
     std::string redo_name() const;
 
@@ -93,6 +109,7 @@ private:
 struct Undoable {
     UndoHistory history;
 };
-Chain operator|(Chain chain, Undoable undoable);
+Chain operator|(Chain chain,
+                Undoable undoable);
 
 } // namespace composi::ui

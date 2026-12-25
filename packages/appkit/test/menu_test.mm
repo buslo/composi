@@ -17,25 +17,45 @@ namespace composi::ui {
 namespace {
 
 /// Sends a key to the view with the focus, and runs an update.
-void press_key(Fixture &f, unichar code) {
+void press_key(Fixture &f,
+               unichar code) {
     [f.front_window().firstResponder keyDown:key([NSString stringWithCharacters:&code length:1])];
     f.app.update();
 }
 
-NSView *front(Fixture &f) { return OverlayElement::front(f.window()) != nullptr ? OverlayElement::front(f.window())->view() : nil; }
+NSView *front(Fixture &f) {
+    return OverlayElement::front(f.window()) != nullptr ? OverlayElement::front(f.window())->view() : nil;
+}
 
-std::string label(NSView *view) { return view.accessibilityLabel.UTF8String; }
+std::string label(NSView *view) {
+    return view.accessibilityLabel.UTF8String;
+}
 
 } // namespace
 
 TEST(Menu, ShowsTheNewestStateAndRunsAnItem) {
     State pinned{false};
-    Component const divider([] { MenuDivider(); });
+    Component const divider([] {
+        MenuDivider();
+    });
     Fixture f([=, &divider] {
         Menu("More", [=, &divider] {
-            MenuItem("Pinned", [=] { pinned = !*pinned; }, {.shortcut = Shortcut{"p"}, .checked = *pinned});
+            MenuItem(
+               "Pinned",
+               [=] {
+                   pinned = !*pinned;
+               },
+               {
+                   .shortcut = Shortcut{"p"},
+                   .checked = *pinned,
+               });
             divider();
-            MenuItem("Off", [=] { pinned = false; }, {.disabled = true});
+            MenuItem(
+               "Off",
+               [=] {
+                   pinned = false;
+               },
+               {.disabled = true});
         }) | kWindow;
     });
     NSView *more = button(f.root());
@@ -63,11 +83,20 @@ TEST(Menu, HasTheKeysOfAMenu) {
         Column([=] {
             TextField(text);
             Menu("More", [=] {
-                MenuItem("a", [=] { chosen = "a"; });
-                MenuItem("b", {}, {.disabled = true});
+                MenuItem("a", [=] {
+                    chosen = "a";
+                });
+                MenuItem(
+                   "b",
+                   {},
+                   {.disabled = true});
                 SubMenu("c", [=] {
-                    MenuItem("d", [=] { chosen = "d"; });
-                    MenuItem("e", [=] { chosen = "e"; });
+                    MenuItem("d", [=] {
+                        chosen = "d";
+                    });
+                    MenuItem("e", [=] {
+                        chosen = "e";
+                    });
                 });
             });
         });
@@ -87,12 +116,18 @@ TEST(Menu, HasTheKeysOfAMenu) {
     press_key(f, NSUpArrowFunctionKey); // e, from the end
     press_key(f, '\r');
     EXPECT_EQ(*chosen, "e");
-    EXPECT_EQ(front(f), nil); // both levels
+    EXPECT_EQ(front(f), nil);            // both levels
     EXPECT_NE(field.currentEditor, nil); // the focus is back
 }
 
 TEST(Menu, AClickOutsideClosesAllLevels) {
-    Fixture f([] { Menu("More", [] { SubMenu("a", [] { MenuItem("b", {}); }); }) | kWindow; });
+    Fixture f([] {
+        Menu("More", [] {
+            SubMenu("a", [] {
+                MenuItem("b", {});
+            });
+        }) | kWindow;
+    });
     auto const open = [&] {
         click(f.root(), button(f.root()));
         f.app.update();
@@ -116,7 +151,11 @@ TEST(Menu, AClickOutsideClosesAllLevels) {
 }
 
 TEST(Menu, ClosesWhenItsWindowMovesOrTheAppIsNotActive) {
-    Fixture f([] { Menu("More", [] { MenuItem("a", {}); }) | kWindow; });
+    Fixture f([] {
+        Menu("More", [] {
+            MenuItem("a", {});
+        }) | kWindow;
+    });
     auto const closes = [&](NSNotificationName name, id object) {
         click(f.root(), button(f.root()));
         f.app.update();
@@ -135,8 +174,15 @@ TEST(Menu, AnItemCanOpenADialog) {
     Fixture f([=] {
         Column([=] {
             TextField(text);
-            Menu("More", [=] { MenuItem("a", [=] { ask = true; }); });
-        }) | Alert{.open = ask, .title = "b"};
+            Menu("More", [=] {
+                MenuItem("a", [=] {
+                    ask = true;
+                });
+            });
+        }) | Alert{
+            .open = ask,
+            .title = "b",
+        };
     });
     NSTextField *field = find<NSTextField>(f.root());
     [f.window() makeFirstResponder:field];
@@ -154,7 +200,18 @@ TEST(ContextMenu, OpensAtThePointer) {
     int clicks = 0;
     int deleted = 0;
     Fixture f([&] {
-        Button([] { Spacer(); }, [&clicks] { ++clicks; }) | ContextMenu{[&deleted] { MenuItem("Delete", [&deleted] { ++deleted; }); }};
+        Button(
+           [] {
+               Spacer();
+           },
+           [&clicks] {
+               ++clicks;
+           })
+           | ContextMenu{[&deleted] {
+                 MenuItem("Delete", [&deleted] {
+                     ++deleted;
+                 });
+             }};
     });
     NSPoint const at = [f.root() convertPoint:NSMakePoint(40, 30) toView:nil];
     NSView *target = button(f.root());
@@ -186,7 +243,14 @@ TEST(MenuBar, AddsItsMenusAndListensToTheirKeys) {
     {
         App app([=, &runs] {
             MenuBar([=, &runs] {
-                SubMenu("File", [&runs] { MenuItem("New", [&runs] { ++runs; }, {.shortcut = Shortcut{"n"}}); });
+                SubMenu("File", [&runs] {
+                    MenuItem(
+                       "New",
+                       [&runs] {
+                           ++runs;
+                       },
+                       {.shortcut = Shortcut{"n"}});
+                });
                 if (*two) {
                     SubMenu("View", {});
                 }
@@ -209,8 +273,14 @@ TEST(MenuBar, AddsItsMenusAndListensToTheirKeys) {
 }
 
 TEST(MenuBar, IsOnlyAtTheTop) {
-    EXPECT_THROW(Fixture([] { MenuBar([] {}); }), std::logic_error);
-    EXPECT_THROW(Fixture([] { MenuItem("a", {}); }), std::logic_error);
+    EXPECT_THROW(Fixture([] {
+                     MenuBar([] {});
+                 }),
+                 std::logic_error);
+    EXPECT_THROW(Fixture([] {
+                     MenuItem("a", {});
+                 }),
+                 std::logic_error);
 }
 
 TEST(Shortcut, ClicksTheElement) {
@@ -219,11 +289,19 @@ TEST(Shortcut, ClicksTheElement) {
     int saves = 0;
     Fixture f([=, &saves] {
         Column([=, &saves] {
-            Button("Save", [&saves] { ++saves; }) | Shortcut{"s"} | Disabled{*off};
-            Toggle("a", on) | Shortcut{.key = "t", .shift = true};
+            Button("Save", [&saves] {
+                ++saves;
+            }) | Shortcut{"s"}
+               | Disabled{*off};
+            Toggle("a", on) | Shortcut{
+                .key = "t",
+                .shift = true,
+            };
         });
     });
-    auto const press = [&](NSString *text, NSEventModifierFlags flags) { return ShortcutElement::perform(key(text, flags), f.window()); };
+    auto const press = [&](NSString *text, NSEventModifierFlags flags) {
+        return ShortcutElement::perform(key(text, flags), f.window());
+    };
     EXPECT_TRUE(press(@"s", NSEventModifierFlagCommand));
     EXPECT_EQ(saves, 1);
     EXPECT_FALSE(press(@"s", 0));
@@ -247,11 +325,23 @@ TEST(Shortcut, LeavesTheKeysOfAnInput) {
             } else {
                 TextEditor(text);
             }
-            Button("a", [&clicks] { ++clicks; }) | Shortcut{.key = kReturnKey, .command = false};
-            Button("b", [&clicks] { ++clicks; }) | Shortcut{.key = "j", .command = false};
+            Button("a", [&clicks] {
+                ++clicks;
+            }) | Shortcut{
+                .key = kReturnKey,
+                .command = false,
+            };
+            Button("b", [&clicks] {
+                ++clicks;
+            }) | Shortcut{
+                .key = "j",
+                .command = false,
+            };
         });
     });
-    auto const press = [&](NSString *code) { return ShortcutElement::perform(key(code), f.window()); };
+    auto const press = [&](NSString *code) {
+        return ShortcutElement::perform(key(code), f.window());
+    };
     [f.window() makeFirstResponder:nil];
     EXPECT_TRUE(press(@"j"));
     [f.window() makeFirstResponder:find<NSTextField>(f.root())];

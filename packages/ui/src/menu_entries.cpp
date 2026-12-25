@@ -12,14 +12,17 @@ namespace composi::ui {
 namespace {
 
 /// A component in a menu is only a function here.
-void collect(std::function<void()> const &body, Entries &entries) {
+void collect(std::function<void()> const &body,
+             Entries &entries) {
     for (NodePtr const &node : collect_nodes(body)) {
         if (auto entry = std::dynamic_pointer_cast<EntryNode const>(node)) {
             entries.push_back(std::move(entry));
         } else if (auto const *inside = node->recompose_body()) {
             collect(*inside, entries);
         } else {
-            std::fputs("composi: a menu can contain only a MenuItem, a SubMenu, and a MenuDivider\n", stderr);
+            std::fputs(
+               "composi: a menu can contain only a MenuItem, a SubMenu, and a MenuDivider\n",
+               stderr);
         }
     }
 }
@@ -32,7 +35,9 @@ Entries menu_entries(NodeBuilder const &content) {
     return entries;
 }
 
-void MenuItem(std::string title, std::function<void()> action, MenuItemOptions options) {
+void MenuItem(std::string title,
+              std::function<void()> action,
+              MenuItemOptions options) {
     auto entry = std::make_shared<EntryNode>(EntryNode::Kind::Item);
     entry->title = std::move(title);
     entry->action = std::move(action);
@@ -40,13 +45,16 @@ void MenuItem(std::string title, std::function<void()> action, MenuItemOptions o
     BuildContext::emit(std::move(entry));
 }
 
-void SubMenu(std::string title, NodeBuilder content) {
+void SubMenu(std::string title,
+             NodeBuilder content) {
     auto entry = std::make_shared<EntryNode>(EntryNode::Kind::SubMenu);
     entry->title = std::move(title);
     entry->content = std::move(content);
     BuildContext::emit(std::move(entry));
 }
 
-void MenuDivider() { BuildContext::emit(std::make_shared<EntryNode>(EntryNode::Kind::Divider)); }
+void MenuDivider() {
+    BuildContext::emit(std::make_shared<EntryNode>(EntryNode::Kind::Divider));
+}
 
 } // namespace composi::ui

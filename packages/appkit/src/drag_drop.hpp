@@ -61,9 +61,13 @@ public:
     // around `view` that accepts the value. An input gives `keeps_text`, and then no target gets a text.
 
     /// Writes `over` of the target, and returns what the drop does.
-    static NSDragOperation enter(NSView *view, id<NSDraggingInfo> info, bool keeps_text = false);
+    static NSDragOperation enter(NSView *view,
+                                 id<NSDraggingInfo> info,
+                                 bool keeps_text = false);
     static void leave();
-    static bool drop(NSView *view, id<NSDraggingInfo> info, bool keeps_text = false);
+    static bool drop(NSView *view,
+                     id<NSDraggingInfo> info,
+                     bool keeps_text = false);
 
 private:
     ComposiDropView *view_;

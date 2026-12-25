@@ -1,34 +1,34 @@
 #pragma once
 
-#include "composi/layout/containers.hpp" // IWYU pragma: export
-#include "composi/layout/lazy_stack.hpp" // IWYU pragma: export
-#include "composi/layout/modifiers.hpp"  // IWYU pragma: export
-#include "composi/ui/accessibility.hpp"  // IWYU pragma: export
-#include "composi/ui/animation.hpp"      // IWYU pragma: export
-#include "composi/ui/clipboard.hpp"      // IWYU pragma: export
-#include "composi/ui/controls.hpp"       // IWYU pragma: export
-#include "composi/ui/draft.hpp"          // IWYU pragma: export
-#include "composi/ui/drag_drop.hpp"      // IWYU pragma: export
-#include "composi/ui/effects.hpp"        // IWYU pragma: export
-#include "composi/ui/file_dialog.hpp"    // IWYU pragma: export
-#include "composi/ui/input.hpp"          // IWYU pragma: export
-#include "composi/ui/kept_alive.hpp"     // IWYU pragma: export
-#include "composi/ui/list.hpp"           // IWYU pragma: export
-#include "composi/ui/load_more_row.hpp"  // IWYU pragma: export
-#include "composi/ui/menu.hpp"           // IWYU pragma: export
-#include "composi/ui/navigation.hpp"     // IWYU pragma: export
-#include "composi/ui/presentation.hpp"   // IWYU pragma: export
-#include "composi/ui/search_field.hpp"   // IWYU pragma: export
-#include "composi/ui/shape.hpp"          // IWYU pragma: export
-#include "composi/ui/split_view.hpp"     // IWYU pragma: export
-#include "composi/ui/state_flag.hpp"     // IWYU pragma: export
-#include "composi/ui/style.hpp"          // IWYU pragma: export
+#include "composi/layout/containers.hpp"    // IWYU pragma: export
+#include "composi/layout/lazy_stack.hpp"    // IWYU pragma: export
+#include "composi/layout/modifiers.hpp"     // IWYU pragma: export
+#include "composi/ui/accessibility.hpp"     // IWYU pragma: export
+#include "composi/ui/animation.hpp"         // IWYU pragma: export
+#include "composi/ui/clipboard.hpp"         // IWYU pragma: export
+#include "composi/ui/controls.hpp"          // IWYU pragma: export
+#include "composi/ui/draft.hpp"             // IWYU pragma: export
+#include "composi/ui/drag_drop.hpp"         // IWYU pragma: export
+#include "composi/ui/effects.hpp"           // IWYU pragma: export
+#include "composi/ui/file_dialog.hpp"       // IWYU pragma: export
+#include "composi/ui/input.hpp"             // IWYU pragma: export
+#include "composi/ui/kept_alive.hpp"        // IWYU pragma: export
+#include "composi/ui/list.hpp"              // IWYU pragma: export
+#include "composi/ui/load_more_row.hpp"     // IWYU pragma: export
+#include "composi/ui/menu.hpp"              // IWYU pragma: export
+#include "composi/ui/navigation.hpp"        // IWYU pragma: export
+#include "composi/ui/presentation.hpp"      // IWYU pragma: export
+#include "composi/ui/search_field.hpp"      // IWYU pragma: export
+#include "composi/ui/shape.hpp"             // IWYU pragma: export
+#include "composi/ui/split_view.hpp"        // IWYU pragma: export
+#include "composi/ui/state_flag.hpp"        // IWYU pragma: export
+#include "composi/ui/style.hpp"             // IWYU pragma: export
 #include "composi/ui/system_appearance.hpp" // IWYU pragma: export
-#include "composi/ui/tab_view.hpp"       // IWYU pragma: export
-#include "composi/ui/table.hpp"          // IWYU pragma: export
-#include "composi/ui/toolbar.hpp"        // IWYU pragma: export
-#include "composi/ui/undo.hpp"           // IWYU pragma: export
-#include "composi/ui/window_metrics.hpp" // IWYU pragma: export
+#include "composi/ui/tab_view.hpp"          // IWYU pragma: export
+#include "composi/ui/table.hpp"             // IWYU pragma: export
+#include "composi/ui/toolbar.hpp"           // IWYU pragma: export
+#include "composi/ui/undo.hpp"              // IWYU pragma: export
+#include "composi/ui/window_metrics.hpp"    // IWYU pragma: export
 
 #include "composi/composition/chain.hpp"
 #include "composi/reactive/state.hpp"
@@ -50,16 +50,22 @@ struct Border {
 };
 
 /// Paints a shape in the space that the parent offers: `Fill(RoundedRectangle{6}, {1, 0, 0})`. A Circle takes a square.
-Chain Fill(Shape shape, Color color, std::optional<Border> border = {});
+Chain Fill(Shape shape,
+           Color color,
+           std::optional<Border> border = {});
 
 /// The same with a key or a material: `Fill(Capsule{}, Material{MaterialKind::Hud})`. A click goes through a material too.
-Chain Fill(Shape shape, PaintStyle style, std::optional<Border> border = {});
+Chain Fill(Shape shape,
+           PaintStyle style,
+           std::optional<Border> border = {});
 
 /// How an image uses the space that the parent offers.
-enum class Fit { ScaleDown, // its own size, or smaller if the space is smaller
-                 Contain,   // the largest size at which the whole image fits
-                 Cover,     // fills the space, and cuts the part that does not fit
-                 Stretch }; // fills the space, and changes the proportions
+enum class Fit {
+    ScaleDown, // its own size, or smaller if the space is smaller
+    Contain,   // the largest size at which the whole image fits
+    Cover,     // fills the space, and cuts the part that does not fit
+    Stretch
+}; // fills the space, and changes the proportions
 
 /// An image file, such as a PNG, a JPEG, an SVG, or a PDF. An SVG and a PDF stay sharp at each size.
 /// Foreground sets the `currentColor` of an SVG, so an icon has the color of the text next to it:
@@ -67,7 +73,8 @@ enum class Fit { ScaleDown, // its own size, or smaller if the space is smaller
 /// A text that starts with "<svg" is the source of the image, and not a path.
 /// A relative path starts in the resource folder of the app bundle.
 /// Without a bundle, that is the folder of the program. A missing file takes no space and writes a line to the log.
-Chain Image(std::string file, Fit fit = Fit::ScaleDown);
+Chain Image(std::string file,
+            Fit fit = Fit::ScaleDown);
 
 /// A text that wraps at the offered width. Font and Foreground set its style, and MaxLines limits its lines.
 Chain Text(std::string text);
@@ -89,7 +96,8 @@ struct WindowDragBoxOptions {
 /// It takes all the space that the parent offers. A button or an input inside it still gets its events.
 /// In a window with a box, the top edge no longer moves the window.
 Chain WindowDragBox(NodeBuilder content = {});
-Chain WindowDragBox(WindowDragBoxOptions options, NodeBuilder content = {});
+Chain WindowDragBox(WindowDragBoxOptions options,
+                    NodeBuilder content = {});
 
 struct TextFieldOptions {
     std::string placeholder = {}; // visible while the text is empty
@@ -102,10 +110,12 @@ struct TextFieldOptions {
 ///   State name{""};
 ///   TextField(name, {.placeholder = "Name"}) | Padding{8} | Background{...};
 /// It has no border, no background, and no focus ring. Font and Foreground set its style. It takes the offered width.
-Chain TextField(State<std::string> text, TextFieldOptions options = {});
+Chain TextField(State<std::string> text,
+                TextFieldOptions options = {});
 
 /// The same as TextField for a password. It hides the text, and the user cannot copy it.
-Chain SecureField(State<std::string> text, TextFieldOptions options = {});
+Chain SecureField(State<std::string> text,
+                  TextFieldOptions options = {});
 
 struct TextEditorOptions {
     std::string placeholder = {};
@@ -119,7 +129,8 @@ struct TextEditorOptions {
 };
 
 /// The same as TextField, for more than one line.
-Chain TextEditor(State<std::string> text, TextEditorOptions options = {});
+Chain TextEditor(State<std::string> text,
+                 TextEditorOptions options = {});
 
 struct ScrollOptions {
     /// Horizontal puts the children side by side, as in a Row. The scroll is then as high as its content,
@@ -134,10 +145,13 @@ struct ScrollOptions {
 /// Scrolls its content up and down: `Scroll([=] { ... })`. The children go below each other, as in a Column.
 /// It takes all the space that the parent offers. It creates all its content, so use a LazyColumn or a LazyRow in it for a long list.
 Chain Scroll(NodeBuilder content);
-Chain Scroll(ScrollOptions options, NodeBuilder content);
+Chain Scroll(ScrollOptions options,
+             NodeBuilder content);
 
-enum class Edge { Top,
-                  Bottom };
+enum class Edge {
+    Top,
+    Bottom
+};
 
 /// Keeps an edge of a Scroll free, and puts `content` there. The list scrolls behind it, and its first and last rows can still leave it:
 ///   Scroll([=] { ... }) | SafeAreaInset{Edge::Bottom, [=] { composer(); }}
@@ -149,15 +163,24 @@ struct SafeAreaInset {
     double length = 0;
     NodeBuilder content;
 
-    SafeAreaInset(Edge e, double l) : edge(e), length(l) {}
-    SafeAreaInset(Edge e, NodeBuilder c) : edge(e), content(std::move(c)) {}
+    SafeAreaInset(Edge e,
+                  double l)
+        : edge(e),
+          length(l) {}
+    SafeAreaInset(Edge e,
+                  NodeBuilder c)
+        : edge(e),
+          content(std::move(c)) {}
 };
-Chain operator|(Chain chain, SafeAreaInset inset);
+Chain operator|(Chain chain,
+                SafeAreaInset inset);
 
-enum class Weight { Regular,
-                    Medium,
-                    Semibold,
-                    Bold };
+enum class Weight {
+    Regular,
+    Medium,
+    Semibold,
+    Bold
+};
 
 /// Sets the font of each text inside the element: `Column(...) | Font{.size = 13}`.
 /// The nearest Font wins, separately for each member. An empty member sets nothing.
@@ -213,12 +236,19 @@ struct Hovered : StateFlag {
     using StateFlag::StateFlag;
 };
 
-Chain operator|(Chain chain, Font font);
-Chain operator|(Chain chain, Foreground color);
-Chain operator|(Chain chain, MaxLines max_lines);
-Chain operator|(Chain chain, OnClick on_click);
-Chain operator|(Chain chain, Clip clip);
-Chain operator|(Chain chain, Focused focused);
-Chain operator|(Chain chain, Hovered hovered);
+Chain operator|(Chain chain,
+                Font font);
+Chain operator|(Chain chain,
+                Foreground color);
+Chain operator|(Chain chain,
+                MaxLines max_lines);
+Chain operator|(Chain chain,
+                OnClick on_click);
+Chain operator|(Chain chain,
+                Clip clip);
+Chain operator|(Chain chain,
+                Focused focused);
+Chain operator|(Chain chain,
+                Hovered hovered);
 
 } // namespace composi::ui

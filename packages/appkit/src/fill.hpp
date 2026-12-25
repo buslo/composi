@@ -23,11 +23,15 @@ class FillElement : public layout::Element, public Visual {
 public:
     ~FillElement() override;
 
-    void set(Shape const &shape, Paint const &paint, std::optional<Line> const &line);
+    void set(Shape const &shape,
+             Paint const &paint,
+             std::optional<Line> const &line);
 
     NSView *view() const override;
     CALayer *layer() const override;
-    bool can_resize() const override { return view_ == nil; }
+    bool can_resize() const override {
+        return view_ == nil;
+    }
     void placed() override;
 
 protected:

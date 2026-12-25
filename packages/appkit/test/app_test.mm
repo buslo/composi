@@ -19,7 +19,11 @@ namespace composi::ui {
 TEST(Window, AnElementIsALayerUntilItHasAnEvent) {
     Fixture f([] {
         Column([] {
-            Text("a") | Padding{4} | Background{[] { Fill(Rectangle{}, {}); }};
+            Text("a")
+               | Padding{4}
+               | Background{[] {
+                     Fill(Rectangle{}, {});
+                 }};
             Text("b") | OnClick{[] {}};
         });
     });
@@ -32,7 +36,9 @@ TEST(Window, TheLayoutSetsTheFrames) {
     Fixture f([] {
         Row([] {
             Fill(Rectangle{}, {}) | Frame{.width = 30};
-            Fill(Rectangle{}, {}) | Padding{5} | OnClick{[] {}};
+            Fill(Rectangle{}, {})
+               | Padding{5}
+               | OnClick{[] {}};
         });
     });
     EXPECT_TRUE(NSEqualRects(f.root().layer.sublayers[0].frame, NSMakeRect(0, 0, 30, 100)) || NSEqualRects(f.root().layer.sublayers[1].frame, NSMakeRect(0, 0, 30, 100)));
@@ -46,7 +52,16 @@ TEST(Window, TheLayoutSetsTheFrames) {
 
 TEST(Window, AClickChangesTheStateAndTheText) {
     State count{0};
-    Fixture f([=] { Text("clicks " + std::to_string(*count)) | Frame{.width = 200, .height = 100} | OnClick{[=] { count = *count + 1; }}; });
+    Fixture f([=] {
+        Text("clicks " + std::to_string(*count))
+           | Frame{
+               .width = 200,
+               .height = 100,
+           }
+           | OnClick{[=] {
+                 count = *count + 1;
+             }};
+    });
     click(f.root(), {100, 50});
     EXPECT_EQ(*count, 1);
     f.app.update();
@@ -57,9 +72,15 @@ TEST(Window, TheInnerClickWinsAndTheRestGoesToTheOuterOne) {
     std::string log;
     Fixture f([&log] {
         Row([&log] {
-            Fill(Rectangle{}, {}) | Frame{.width = 50} | OnClick{[&log] { log += "inner "; }};
+            Fill(Rectangle{}, {})
+               | Frame{.width = 50}
+               | OnClick{[&log] {
+                     log += "inner ";
+                 }};
             Fill(Rectangle{}, {});
-        }) | OnClick{[&log] { log += "outer "; }};
+        }) | OnClick{[&log] {
+            log += "outer ";
+        }};
     });
     click(f.root(), {10, 50});
     click(f.root(), {150, 50});
@@ -72,9 +93,13 @@ TEST(Window, TheFrontViewGetsTheClickAfterItAppears) {
     Fixture f([&log, show] {
         Box([&log, show] {
             if (*show) {
-                Fill(Rectangle{}, {}) | OnClick{[&log] { log += "back "; }};
+                Fill(Rectangle{}, {}) | OnClick{[&log] {
+                    log += "back ";
+                }};
             }
-            Fill(Rectangle{}, {}) | OnClick{[&log] { log += "front "; }};
+            Fill(Rectangle{}, {}) | OnClick{[&log] {
+                log += "front ";
+            }};
         });
     });
     show = true;
@@ -88,9 +113,17 @@ TEST(App, TheStateDecidesWhichWindowsAreOpen) {
     State open{true};
     State title{"a"};
     App app([=] {
-        Window({.title = *title}, [] { Text("main"); });
+        Window({.title = *title}, [] {
+            Text("main");
+        });
         if (*open) {
-            Window({.on_close = [=] { open = false; }}, [] { Text("second"); });
+            Window(
+               {.on_close = [=] {
+                   open = false;
+               }},
+               [] {
+                   Text("second");
+               });
         }
     });
     ASSERT_EQ(app.windows().size(), 2u);
@@ -114,9 +147,18 @@ TEST(App, AHiddenTitleBarGivesItsSpaceToTheContent) {
     State bar{false};
     int clicks = 0;
     App app([=, &clicks] {
-        Window({.title = "a", .width = 200, .height = 100, .title_bar = *bar}, [&clicks] {
-            Fill(Rectangle{}, {}) | OnClick{[&clicks] { ++clicks; }};
-        });
+        Window(
+           {
+               .title = "a",
+               .width = 200,
+               .height = 100,
+               .title_bar = *bar,
+           },
+           [&clicks] {
+               Fill(Rectangle{}, {}) | OnClick{[&clicks] {
+                   ++clicks;
+               }};
+           });
     });
     app.update();
     NSWindow *window = app.windows().at(0)->window();
@@ -141,10 +183,21 @@ TEST(App, TheLimitsApplyToTheSizeOfTheWindow) {
     State<double> width{200};
     State<std::optional<double>> min{std::nullopt};
     State<std::optional<double>> max{std::nullopt};
-    App app([=] { Window({.width = *width, .height = 100, .min_width = *min, .max_width = *max}, [] {}); });
+    App app([=] {
+        Window(
+           {
+               .width = *width,
+               .height = 100,
+               .min_width = *min,
+               .max_width = *max,
+           },
+           [] {});
+    });
     app.update();
     NSWindow *window = app.windows().at(0)->window();
-    auto const size = [&] { return window.contentView.frame.size; };
+    auto const size = [&] {
+        return window.contentView.frame.size;
+    };
     EXPECT_EQ(size().width, 200);
 
     min = 300;
@@ -168,14 +221,26 @@ TEST(App, TheLimitsApplyToTheSizeOfTheWindow) {
 }
 
 TEST(App, AFontOnAWindowAppliesToItsContent) {
-    App app([] { Window({}, [] { Text("x"); }) | Font{.size = 60}; });
+    App app([] {
+        Window({}, [] {
+            Text("x");
+        }) | Font{.size = 60};
+    });
     app.update();
     EXPECT_GT(app.windows().at(0)->window().contentView.layer.sublayers[0].frame.size.height, 60);
 }
 
 TEST(App, AMisplacedWindowGivesAnError) {
-    EXPECT_THROW(App([] { Text("no window"); }), std::logic_error);
-    EXPECT_THROW(App([] { Window({}, [] { Window({}, [] {}); }); }), std::logic_error);
+    EXPECT_THROW(App([] {
+                     Text("no window");
+                 }),
+                 std::logic_error);
+    EXPECT_THROW(App([] {
+                     Window({}, [] {
+                         Window({}, [] {});
+                     });
+                 }),
+                 std::logic_error);
 }
 
 TEST(Style, TheNearestFontWinsForEachMember) {
@@ -183,7 +248,10 @@ TEST(Style, TheNearestFontWinsForEachMember) {
         Column([] {
             Text("x") | Font{.size = 40};
             Text("x");
-        }) | Font{.size = 10, .weight = Weight::Bold};
+        }) | Font{
+            .size = 10,
+            .weight = Weight::Bold,
+        };
     });
     std::vector<double> heights;
     for (CALayer *layer in f.root().layer.sublayers) {
@@ -196,7 +264,10 @@ TEST(Style, TheNearestFontWinsForEachMember) {
 
 TEST(Text, WrapsAtTheOfferedWidth) {
     TextElement text;
-    text.set("one two three four", {}, kUnlimited);
+    text.set(
+       "one two three four",
+       {},
+       kUnlimited);
     Size const ideal = text.measure({});
     Size const narrow = text.measure({ideal.width / 2, std::nullopt});
     EXPECT_LE(narrow.width, ideal.width / 2);
@@ -206,7 +277,10 @@ TEST(Text, WrapsAtTheOfferedWidth) {
 TEST(Text, ANewTextOrFontGetsANewSize) {
     TextElement text;
     auto const height = [&](std::string const &value, TextStyle const &style) {
-        text.set(value, style, kUnlimited);
+        text.set(
+           value,
+           style,
+           kUnlimited);
         text.reset();
         return text.measure({60, std::nullopt}).height;
     };
@@ -219,7 +293,14 @@ TEST(Text, ANewTextOrFontGetsANewSize) {
 // AppKit keeps its own order of the subviews, so zPosition gives the paint order. A bitmap from renderInContext ignores it.
 TEST(Window, LayersAndViewsShareOnePaintOrder) {
     Fixture f([] {
-        Fill(RoundedRectangle{2}, {}) | OnClick{[] {}} | Background{[] { Fill(RoundedRectangle{1}, {}); }} | Overlay{[] { Fill(RoundedRectangle{3}, {}); }};
+        Fill(RoundedRectangle{2}, {})
+           | OnClick{[] {}}
+           | Background{[] {
+                 Fill(RoundedRectangle{1}, {});
+             }}
+           | Overlay{[] {
+                 Fill(RoundedRectangle{3}, {});
+             }};
     });
     NSArray<CALayer *> *layers = [f.root().layer.sublayers sortedArrayUsingDescriptors:@[ [NSSortDescriptor sortDescriptorWithKey:@"zPosition" ascending:YES] ]];
     ASSERT_EQ(layers.count, 3u);
@@ -230,7 +311,15 @@ TEST(Window, LayersAndViewsShareOnePaintOrder) {
 
 TEST(Pixels, ATextIsUprightAndAtTheTop) {
     // An "L" has its long line at the bottom.
-    Fixture f([] { Text("L") | Font{.size = 60, .weight = Weight::Bold} | Foreground{{0, 0, 0}} | kWindow; });
+    Fixture f([] {
+        Text("L")
+           | Font{
+               .size = 60,
+               .weight = Weight::Bold,
+           }
+           | Foreground{{0, 0, 0}}
+           | kWindow;
+    });
     Bitmap const bitmap(f.root());
     int first = 0;
     while (first < Bitmap::kHeight && bitmap.dark(first, first + 1) == 0) {
@@ -247,7 +336,9 @@ TEST(Pixels, ATextIsUprightAndAtTheTop) {
 
 TEST(WindowMetrics, HasTheSizeTiersOfTheWindow) {
     std::vector<WindowMetrics> runs;
-    Fixture f([&runs] { runs.push_back(window_metrics.current()); }); // 200 x 100
+    Fixture f([&runs] {
+        runs.push_back(window_metrics.current());
+    }); // 200 x 100
     ASSERT_EQ(runs.size(), 1u);
     EXPECT_EQ(runs[0].width_tier, SizeTier::Compact);
     EXPECT_EQ(runs[0].height_tier, SizeTier::Compact);
@@ -273,7 +364,9 @@ TEST(App, TheContentFollowsTheAppearanceOfTheSystem) {
     NSAppearance *before = app.appearance;
     app.appearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua];
     std::vector<Appearance> seen;
-    Fixture f([&] { seen.push_back(system_appearance.current()); });
+    Fixture f([&] {
+        seen.push_back(system_appearance.current());
+    });
     seen = {seen.back()};
     app.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
     f.app.update();

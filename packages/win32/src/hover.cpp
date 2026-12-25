@@ -20,15 +20,21 @@ std::vector<HoverElement *> &elements() {
 
 } // namespace
 
-HoverElement::HoverElement() { elements().push_back(this); }
-HoverElement::~HoverElement() { std::erase(elements(), this); }
+HoverElement::HoverElement() {
+    elements().push_back(this);
+}
+HoverElement::~HoverElement() {
+    std::erase(elements(), this);
+}
 
-void HoverElement::set(bool hovered, std::function<void(bool)> report) {
+void HoverElement::set(bool hovered,
+                       std::function<void(bool)> report) {
     state_ = hovered;
     report_ = std::move(report);
 }
 
-void HoverElement::report_all(WindowElement &window, std::optional<Point> pointer) {
+void HoverElement::report_all(WindowElement &window,
+                              std::optional<Point> pointer) {
     for (HoverElement *element : elements()) {
         if (element->window() != &window && element->window() != nullptr) {
             continue;

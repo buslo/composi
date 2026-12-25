@@ -28,7 +28,10 @@ namespace {
 
 void write_all(std::string_view text) {
     while (!text.empty()) {
-        ssize_t const count = write(STDOUT_FILENO, text.data(), text.size());
+        ssize_t const count = write(
+           STDOUT_FILENO,
+           text.data(),
+           text.size());
         if (count < 0 && errno != EINTR && errno != EAGAIN) {
             return;
         }
@@ -44,12 +47,18 @@ public:
         termios raw = saved_;
         raw.c_iflag &= ~static_cast<tcflag_t>(ICRNL | IXON);
         raw.c_lflag &= ~static_cast<tcflag_t>(ECHO | ICANON | ISIG | IEXTEN);
-        tcsetattr(STDIN_FILENO, TCSAFLUSH, &raw);
+        tcsetattr(
+           STDIN_FILENO,
+           TCSAFLUSH,
+           &raw);
         write_all("\x1b[?1049h\x1b[?25l");
     }
     ~RawTerminal() {
         write_all("\x1b[?25h\x1b[?1049l");
-        tcsetattr(STDIN_FILENO, TCSAFLUSH, &saved_);
+        tcsetattr(
+           STDIN_FILENO,
+           TCSAFLUSH,
+           &saved_);
     }
     RawTerminal(RawTerminal const &) = delete;
     RawTerminal &operator=(RawTerminal const &) = delete;
@@ -67,9 +76,17 @@ public:
             std::abort();
         }
         for (int const end : ends_) {
-            fcntl(end, F_SETFL, O_NONBLOCK);
+            fcntl(
+               end,
+               F_SETFL,
+               O_NONBLOCK);
         }
-        set_recompose_listener([end = ends_[1]] { (void) !write(end, "x", 1); });
+        set_recompose_listener([end = ends_[1]] {
+            (void) !write(
+               end,
+               "x",
+               1);
+        });
     }
     ~WakePipe() {
         set_recompose_listener({});
@@ -79,7 +96,9 @@ public:
     WakePipe(WakePipe const &) = delete;
     WakePipe &operator=(WakePipe const &) = delete;
 
-    int fd() const { return ends_[0]; }
+    int fd() const {
+        return ends_[0];
+    }
     void clear() const {
         std::array<char, 64> buffer;
         while (read(ends_[0], buffer.data(), buffer.size()) > 0) {
@@ -110,7 +129,8 @@ std::string take_key(std::string &input) {
 }
 
 /// Handles all keys in `input`. Returns false if the user quits.
-bool handle_input(Screen &screen, std::string input) {
+bool handle_input(Screen &screen,
+                  std::string input) {
     while (!input.empty()) {
         std::string const key = take_key(input);
         if (key == "\x1b" || key == "\x03") {
@@ -140,7 +160,18 @@ int run(NodeBuilder content) {
         drain();
         write_all(screen.render());
 
-        std::array<pollfd, 2> sources{{{STDIN_FILENO, POLLIN, 0}, {wake.fd(), POLLIN, 0}}};
+        std::array<pollfd, 2> sources{{
+            {
+                STDIN_FILENO,
+                POLLIN,
+                0,
+            },
+            {
+                wake.fd(),
+                POLLIN,
+                0,
+            },
+        }};
         if (poll(sources.data(), sources.size(), -1) < 0 && errno != EINTR) {
             return 1;
         }
@@ -148,14 +179,18 @@ int run(NodeBuilder content) {
             continue;
         }
         std::array<char, 256> buffer;
-        ssize_t const count = read(STDIN_FILENO, buffer.data(), buffer.size());
+        ssize_t const count = read(
+           STDIN_FILENO,
+           buffer.data(),
+           buffer.size());
         if (count <= 0 || !handle_input(screen, {buffer.data(), static_cast<std::size_t>(count)})) {
             return 0;
         }
     }
 }
 
-std::function<void()> every(std::chrono::milliseconds interval, std::function<void()> tick) {
+std::function<void()> every(std::chrono::milliseconds interval,
+                            std::function<void()> tick) {
     struct Timer {
         std::mutex mutex;
         std::condition_variable stopped;
@@ -165,7 +200,12 @@ std::function<void()> every(std::chrono::milliseconds interval, std::function<vo
     auto timer = std::make_shared<Timer>();
     timer->thread = std::thread([&timer = *timer, interval, tick = std::move(tick)] {
         std::unique_lock lock(timer.mutex);
-        while (!timer.stopped.wait_for(lock, interval, [&] { return timer.stop; })) {
+        while (!timer.stopped.wait_for(
+           lock,
+           interval,
+           [&] {
+               return timer.stop;
+           })) {
             post(tick);
         }
     });

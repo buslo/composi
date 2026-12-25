@@ -16,7 +16,9 @@ struct LayoutNode : Node {
     /// Writes the values of this node to the element from make_element().
     virtual void update(Element & /*element*/) const {}
 
-    void apply(PlatformHandle target) const final { update(*static_cast<Element *>(target)); }
+    void apply(PlatformHandle target) const final {
+        update(*static_cast<Element *>(target));
+    }
 };
 
 /// A node around one other node, for a modifier. Its element has exactly one child, or more if it adds its own.
@@ -24,16 +26,26 @@ struct WrapperNode : LayoutNode {
     NodePtr wrapped;
 
     /// Takes the key of `node`, because the reconciler reads the outermost key.
-    explicit WrapperNode(NodePtr node) : wrapped(std::move(node)) { key = wrapped->key; }
+    explicit WrapperNode(NodePtr node)
+        : wrapped(std::move(node)) {
+        key = wrapped->key;
+    }
 
-    NodeList build_content() const override { return {wrapped}; }
+    NodeList build_content() const override {
+        return {wrapped};
+    }
 };
 
 /// An element around one child, with the same size.
 class WrapperElement : public Element {
 protected:
-    Size pick_size(Proposal proposal) override { return children()[0]->measure(proposal); }
-    void place_children(Proposal proposal, Size) override { children()[0]->place({}, proposal); }
+    Size pick_size(Proposal proposal) override {
+        return children()[0]->measure(proposal);
+    }
+    void place_children(Proposal proposal,
+                        Size) override {
+        children()[0]->place({}, proposal);
+    }
 };
 
 /// The element of KeptAlive: while it is hidden, its child stays alive and takes no space.
@@ -46,11 +58,16 @@ public:
     }
 
     /// Returns true if the element was hidden or came back since the last call.
-    bool take_change() { return std::exchange(changed_, false); }
+    bool take_change() {
+        return std::exchange(changed_, false);
+    }
 
 protected:
-    Size pick_size(Proposal proposal) override { return is_hidden() ? Size{} : WrapperElement::pick_size(proposal); }
-    void place_children(Proposal proposal, Size size) override {
+    Size pick_size(Proposal proposal) override {
+        return is_hidden() ? Size{} : WrapperElement::pick_size(proposal);
+    }
+    void place_children(Proposal proposal,
+                        Size size) override {
         if (!is_hidden()) {
             WrapperElement::place_children(proposal, size);
         }

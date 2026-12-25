@@ -13,6 +13,7 @@ void start_loop_messages();
 void run_later(std::function<void()> task);
 
 /// Runs `task` after a time. Only the UI thread can call it.
-void run_after(double seconds, std::function<void()> task);
+void run_after(double seconds,
+               std::function<void()> task);
 
 } // namespace composi::ui

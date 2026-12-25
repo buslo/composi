@@ -24,14 +24,20 @@ public:
     FillElement();
     ~FillElement() override;
 
-    void set(Shape const &shape, Paint const &paint, std::optional<Line> const &line);
-    Paint const &paint() const { return paint_; }
+    void set(Shape const &shape,
+             Paint const &paint,
+             std::optional<Line> const &line);
+    Paint const &paint() const {
+        return paint_;
+    }
     wuc::ContainerVisual visual() const override;
     void redraw() override;
 
 protected:
     Size pick_size(Proposal proposal) override;
-    bool can_resize() const override { return true; }
+    bool can_resize() const override {
+        return true;
+    }
     double bleed() const override;
     void placed(Motion motion) override;
 

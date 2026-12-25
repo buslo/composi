@@ -31,17 +31,23 @@ public:
     ResultHandler() = default;
 
     template <class F>
-        requires(!std::same_as<std::remove_cvref_t<F>, ResultHandler> && (std::invocable<F &, Args...> || std::invocable<F &>))
+        requires(!std::same_as<std::remove_cvref_t<F>, ResultHandler> && (std::invocable<F &, Args...> || std::invocable<F &>) )
     ResultHandler(F function) {
         if constexpr (std::invocable<F &, Args...>) {
             call_ = std::move(function);
         } else {
-            call_ = [function = std::move(function)](Args...) mutable { function(); };
+            call_ = [function = std::move(function)](Args...) mutable {
+                function();
+            };
         }
     }
 
-    explicit operator bool() const { return static_cast<bool>(call_); }
-    void operator()(Args... args) const { call_(args...); }
+    explicit operator bool() const {
+        return static_cast<bool>(call_);
+    }
+    void operator()(Args... args) const {
+        call_(args...);
+    }
 
 private:
     std::function<void(Args...)> call_;
@@ -71,7 +77,8 @@ void log_failure(Failure const &failure);
 std::shared_ptr<MutationState> make_mutation_state();
 
 template <class M>
-std::vector<QueryKey> invalid_keys([[maybe_unused]] InputOf<M> const &input, [[maybe_unused]] std::shared_ptr<void const> const &value) {
+std::vector<QueryKey> invalid_keys([[maybe_unused]] InputOf<M> const &input,
+                                   [[maybe_unused]] std::shared_ptr<void const> const &value) {
     if constexpr (requires { M::invalidates(); }) {
         return M::invalidates();
     } else if constexpr (requires { M::invalidates(input); }) {
@@ -110,7 +117,12 @@ public:
 
     explicit Mutation(std::source_location site = std::source_location::current()) {
         Scope &scope = detail::require_scope("Mutation");
-        auto &slot = detail::slot_at<Slot>(scope, site, [] { return std::make_unique<Slot>(); });
+        auto &slot = detail::slot_at<Slot>(
+           scope,
+           site,
+           [] {
+               return std::make_unique<Slot>();
+           });
         auto const &core = detail::current_query_client().core_;
         if (slot.core.lock() != core) {
             slot.core = core;
@@ -120,24 +132,43 @@ public:
         state_ = slot.state;
     }
 
-    void operator()(Input input, Options options = {}) const { start(std::move(input), std::move(options)); }
+    void operator()(Input input,
+                    Options options = {}) const {
+        start(std::move(input), std::move(options));
+    }
 
     /// For a method without an input.
     void operator()() const
         requires std::same_as<Input, NoInput>
-    { start({}, {}); }
+    {
+        start({}, {});
+    }
     void operator()(Options options) const
         requires std::same_as<Input, NoInput>
-    { start({}, std::move(options)); }
+    {
+        start({}, std::move(options));
+    }
 
     /// Calls `done` at the end, with the error or with null. A Draft uses it.
     template <std::same_as<std::function<void(std::exception_ptr)>> Done>
-    void operator()(Input input, Done done) const {
-        start(std::move(input), {.on_success = [=] { done(nullptr); }, .on_error = [=](Failure const &failure) { done(failure.error()); }});
+    void operator()(Input input,
+                    Done done) const {
+        start(
+           std::move(input),
+           {
+               .on_success = [=] {
+                   done(nullptr);
+               },
+               .on_error = [=](Failure const &failure) {
+                   done(failure.error());
+               },
+           });
     }
 
     /// True while a request runs. It subscribes, as `*` on a State does.
-    bool is_loading() const { return *state_->loading; }
+    bool is_loading() const {
+        return *state_->loading;
+    }
 
     /// The error of the last call, or nothing. The next call removes it.
     std::optional<Failure> failure() const {
@@ -151,33 +182,38 @@ private:
         std::shared_ptr<detail::MutationState> state;
     };
 
-    void start(Input input, Options options) const {
+    void start(Input input,
+               Options options) const {
         auto const core = core_.lock();
         if (!core) {
             detail::throw_no_client();
         }
-        std::size_t const id = core->template mutate<M>(input, [state = state_, input, options = std::move(options)](detail::QueryCore &alive, std::shared_ptr<void const> const &value, std::exception_ptr const &error) {
-            --state->running;
-            state->loading = state->running > 0;
-            if (error) {
-                Failure const failure{error};
-                state->failure = failure;
-                if (options.on_error) {
-                    options.on_error(failure);
-                } else if (!state->failure_read) {
-                    detail::log_failure(failure);
-                }
-                return;
-            }
-            alive.invalidate(detail::invalid_keys<M>(input, value));
-            if (options.on_success) {
-                if constexpr (std::is_void_v<Output>) {
-                    options.on_success();
-                } else {
-                    options.on_success(*std::static_pointer_cast<Output const>(value));
-                }
-            }
-        });
+        std::size_t const id = core->template mutate<M>(
+           input,
+           [state = state_, input, options = std::move(options)](detail::QueryCore &alive,
+                                                                 std::shared_ptr<void const> const &value,
+                                                                 std::exception_ptr const &error) {
+               --state->running;
+               state->loading = state->running > 0;
+               if (error) {
+                   Failure const failure{error};
+                   state->failure = failure;
+                   if (options.on_error) {
+                       options.on_error(failure);
+                   } else if (!state->failure_read) {
+                       detail::log_failure(failure);
+                   }
+                   return;
+               }
+               alive.invalidate(detail::invalid_keys<M>(input, value));
+               if (options.on_success) {
+                   if constexpr (std::is_void_v<Output>) {
+                       options.on_success();
+                   } else {
+                       options.on_success(*std::static_pointer_cast<Output const>(value));
+                   }
+               }
+           });
         ++state_->running;
         state_->loading = true;
         state_->failure = std::nullopt;

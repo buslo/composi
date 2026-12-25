@@ -28,16 +28,20 @@ Size SafeAreaInsetElement::pick_size(Proposal proposal) {
     return children()[0]->measure(proposal);
 }
 
-void SafeAreaInsetElement::place_children(Proposal proposal, Size size) {
+void SafeAreaInsetElement::place_children(Proposal proposal,
+                                          Size size) {
     double const own = inset(size.width);
     children()[0]->place({}, proposal);
     if (children().size() > 1) {
-        children()[1]->place({0, edge == Edge::Top ? insets.top : size.height - insets.bottom - own}, {size.width, std::nullopt});
+        children()[1]->place(
+           {0, edge == Edge::Top ? insets.top : size.height - insets.bottom - own},
+           {size.width, std::nullopt});
         static_cast<BarElement *>(children()[1])->scroll = &scroll();
     }
 }
 
-bool BarElement::covers(Visual const &visual, Point pointer) {
+bool BarElement::covers(Visual const &visual,
+                        Point pointer) {
     for (Visual const *hit = visual.window()->hit(pointer); hit != nullptr; hit = hit->parent()) {
         auto const *bar = dynamic_cast<BarElement const *>(hit);
         if (bar != nullptr && bar->scroll != nullptr && visual.is_inside(*bar->scroll)) {

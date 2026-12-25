@@ -14,15 +14,28 @@ namespace {
 
 /// The smallest distance between the starts, the centers, and the ends of two ranges.
 /// A text in the center thus stays there when it gets another length, and a text at the start does too.
-double aligned_distance(double old_start, double old_length, double start, double length) {
+double aligned_distance(double old_start,
+                        double old_length,
+                        double start,
+                        double length) {
     double const at_start = old_start - start;
     double const at_end = at_start + old_length - length;
-    return std::ranges::min({at_start, (at_start + at_end) / 2, at_end}, {}, [](double value) { return std::abs(value); });
+    return std::ranges::min(
+       {
+           at_start,
+           (at_start + at_end) / 2,
+           at_end,
+       },
+       {},
+       [](double value) {
+           return std::abs(value);
+       });
 }
 
 } // namespace
 
-Rect intersection(Rect const &a, Rect const &b) {
+Rect intersection(Rect const &a,
+                  Rect const &b) {
     double const left = std::max(a.origin.x, b.origin.x);
     double const top = std::max(a.origin.y, b.origin.y);
     double const right = std::min(a.origin.x + a.size.width, b.origin.x + b.size.width);
@@ -33,7 +46,9 @@ Rect intersection(Rect const &a, Rect const &b) {
 void ShownChildren::set(std::vector<wuc::Visual> next) {
     for (std::size_t i = 0; i < shown_.size() && !leaving_.empty(); ++i) {
         if (std::ranges::contains(leaving_, shown_[i])) {
-            next.insert(next.begin() + static_cast<std::ptrdiff_t>(std::min(i, next.size())), shown_[i]);
+            next.insert(
+               next.begin() + static_cast<std::ptrdiff_t>(std::min(i, next.size())),
+               shown_[i]);
         }
     }
     if (next == shown_) {
@@ -61,7 +76,11 @@ void ShownChildren::set(std::vector<wuc::Visual> next) {
         if (kept < old.size() && old[kept] == visual) {
             ++kept;
         } else {
-            if (auto const moved = std::find(old.begin() + static_cast<std::ptrdiff_t>(kept), old.end(), visual); moved != old.end()) {
+            if (auto const moved = std::find(
+                   old.begin() + static_cast<std::ptrdiff_t>(kept),
+                   old.end(),
+                   visual);
+                moved != old.end()) {
                 children.Remove(visual);
                 old.erase(moved);
             } else if (visual.Parent() != nullptr) {
@@ -78,7 +97,9 @@ void ShownChildren::set(std::vector<wuc::Visual> next) {
     shown_ = std::move(next);
 }
 
-void ShownChildren::leave(wuc::Visual const &visual) { leaving_.push_back(visual); }
+void ShownChildren::leave(wuc::Visual const &visual) {
+    leaving_.push_back(visual);
+}
 
 void ShownChildren::remove_leaving(wuc::Visual const &visual) {
     // A hidden element can be back.
@@ -114,7 +135,11 @@ ShownChildren &Visual::shown_children() {
     return *children_;
 }
 
-void Visual::place(WindowElement &window, Visual *parent, Rect const &rect, double scale, Motion motion) {
+void Visual::place(WindowElement &window,
+                   Visual *parent,
+                   Rect const &rect,
+                   double scale,
+                   Motion motion) {
     wuc::Visual const now = visual();
     bool const is_new = placed_ != now;
     if (is_new) {
@@ -129,20 +154,41 @@ void Visual::place(WindowElement &window, Visual *parent, Rect const &rect, doub
         motion = nullptr;
     }
 
-    float3 const at{pixels(rect.origin.x - bleed()), pixels(rect.origin.y - bleed()), 0};
-    float2 const size{pixels(rect.size.width + 2 * bleed()), pixels(rect.size.height + 2 * bleed())};
+    float3 const at{
+        pixels(rect.origin.x - bleed()),
+        pixels(rect.origin.y - bleed()),
+        0,
+    };
+    float2 const size{
+        pixels(rect.size.width + 2 * bleed()),
+        pixels(rect.size.height + 2 * bleed()),
+    };
     std::optional<float3> from;
     Motion offset_motion = motion;
     if (motion != nullptr && keeps_alignment() && old.size != rect.size) {
         if (old.size.width <= 0 || old.size.height <= 0) {
             offset_motion = nullptr; // an empty text was not visible
         } else {
-            from = at + float3{pixels(aligned_distance(old.origin.x, old.size.width, rect.origin.x, rect.size.width)),
-                               pixels(aligned_distance(old.origin.y, old.size.height, rect.origin.y, rect.size.height)), 0};
+            from = at + float3{pixels(aligned_distance(old.origin.x, old.size.width, rect.origin.x, rect.size.width)), pixels(aligned_distance(old.origin.y, old.size.height, rect.origin.y, rect.size.height)), 0};
         }
     }
-    offset_.write(now, L"Offset", at, offset_motion, [&](float3 value) { now.Offset(value); }, from);
-    size_.write(now, L"Size", size, can_resize() ? motion : nullptr, [&](float2 value) { now.Size(value); });
+    offset_.write(
+       now,
+       L"Offset",
+       at,
+       offset_motion,
+       [&](float3 value) {
+           now.Offset(value);
+       },
+       from);
+    size_.write(
+       now,
+       L"Size",
+       size,
+       can_resize() ? motion : nullptr,
+       [&](float2 value) {
+           now.Size(value);
+       });
     placed(motion);
 }
 
@@ -174,7 +220,8 @@ bool Visual::is_inside(Visual const &outer) const {
     return found != nullptr;
 }
 
-Surface::Surface() : surface_(Graphics::get().make_surface()) {
+Surface::Surface()
+    : surface_(Graphics::get().make_surface()) {
     wuc::Compositor const &compositor = Graphics::get().compositor();
     brush_ = compositor.CreateSurfaceBrush(surface_);
     brush_.Stretch(wuc::CompositionStretch::None);
@@ -184,6 +231,12 @@ Surface::Surface() : surface_(Graphics::get().make_surface()) {
     sprite_.Brush(brush_);
 }
 
-void Surface::draw(SIZE pixels, std::function<void(ID2D1DeviceContext5 &)> const &paint) { Graphics::get().draw(surface_, pixels, paint); }
+void Surface::draw(SIZE pixels,
+                   std::function<void(ID2D1DeviceContext5 &)> const &paint) {
+    Graphics::get().draw(
+       surface_,
+       pixels,
+       paint);
+}
 
 } // namespace composi::ui

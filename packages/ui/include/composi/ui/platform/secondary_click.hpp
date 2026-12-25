@@ -11,6 +11,7 @@ namespace composi::ui {
 struct SecondaryClick {
     std::function<void(layout::Point)> action;
 };
-Chain operator|(Chain chain, SecondaryClick click);
+Chain operator|(Chain chain,
+                SecondaryClick click);
 
 } // namespace composi::ui

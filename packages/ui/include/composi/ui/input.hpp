@@ -25,17 +25,19 @@ inline constexpr char const *kEndKey = "end";
 inline constexpr char const *kPageUpKey = "page up";
 inline constexpr char const *kPageDownKey = "page down";
 
-enum class DragPhase { Begin, // the press
-                       Move,
-                       End }; // the release
+enum class DragPhase {
+    Begin, // the press
+    Move,
+    End
+}; // the release
 
 /// The points count from the top left corner that the element has at the press.
 /// They thus stay correct if the drag moves the element. They can be outside of the element.
 struct Drag {
     DragPhase phase = DragPhase::Begin;
-    layout::Point at;    // the pointer
-    layout::Point start; // the place of the press
-    layout::Size size;   // of the element, now
+    layout::Point at;     // the pointer
+    layout::Point start;  // the place of the press
+    layout::Size size;    // of the element, now
     bool command = false; // the keys that are down. On Windows, `command` is the Ctrl key
     bool shift = false;
     int clicks = 1; // 2 for the second press of a double click
@@ -70,7 +72,9 @@ struct OnKey {
     std::function<bool(KeyPress const &)> action;
 };
 
-Chain operator|(Chain chain, OnDrag on_drag);
-Chain operator|(Chain chain, OnKey on_key);
+Chain operator|(Chain chain,
+                OnDrag on_drag);
+Chain operator|(Chain chain,
+                OnKey on_key);
 
 } // namespace composi::ui

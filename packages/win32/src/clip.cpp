@@ -9,7 +9,14 @@ namespace composi::ui {
 
 bool ClipElement::has_point(Point at) const {
     BOOL inside = FALSE;
-    make_geometry(shape_, rect().size, 1)->FillContainsPoint({static_cast<float>(at.x), static_cast<float>(at.y)}, nullptr, &inside);
+    make_geometry(
+       shape_,
+       rect().size,
+       1)
+       ->FillContainsPoint(
+          {static_cast<float>(at.x), static_cast<float>(at.y)},
+          nullptr,
+          &inside);
     return inside != FALSE;
 }
 
@@ -24,7 +31,10 @@ void ClipElement::placed(Motion motion) {
     auto const radius = corner_radius(shape_, size);
     if (!radius) {
         rect_.reset();
-        visual().Clip(compositor.CreateGeometricClip(make_composition_geometry(shape_, size, scale())));
+        visual().Clip(compositor.CreateGeometricClip(make_composition_geometry(
+           shape_,
+           size,
+           scale())));
         return;
     }
     if (!rect_) {
@@ -32,7 +42,11 @@ void ClipElement::placed(Motion motion) {
         visual().Clip(compositor.CreateGeometricClip(rect_->geometry));
     }
     Rect const frame = shape_frame(shape_, size);
-    rect_->set({pixels(frame.origin.x), pixels(frame.origin.y)}, {pixels(frame.size.width), pixels(frame.size.height)}, pixels(*radius), motion);
+    rect_->set(
+       {pixels(frame.origin.x), pixels(frame.origin.y)},
+       {pixels(frame.size.width), pixels(frame.size.height)},
+       pixels(*radius),
+       motion);
 }
 
 } // namespace composi::ui

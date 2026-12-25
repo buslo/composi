@@ -14,7 +14,9 @@ namespace {
 
 struct Clipboard : testing::Test {
     NSPasteboard *board = [NSPasteboard pasteboardWithUniqueName];
-    ~Clipboard() override { [board releaseGlobally]; }
+    ~Clipboard() override {
+        [board releaseGlobally];
+    }
 };
 
 } // namespace

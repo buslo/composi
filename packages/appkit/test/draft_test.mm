@@ -28,17 +28,30 @@ struct Contact {
     bool operator==(Contact const &) const = default;
 };
 
-Contact const kAda{.name = "Ada", .mail = "ada@x", .age = 30};
+Contact const kAda{
+    .name = "Ada",
+    .mail = "ada@x",
+    .age = 30,
+};
 
 DraftOptions<Contact> const kRules{.rules = {
                                        {&Contact::name, not_empty("Enter a name")},
                                        {&Contact::mail, not_empty("Enter a mail address")},
-                                       {&Contact::mail, contains("@", "This is not a mail address")},
-                                       {[](Contact const &all) { return all.name == all.mail ? std::string("Both are the same") : ""; }},
+                                       {
+                                           &Contact::mail,
+                                           contains("@", "This is not a mail address"),
+                                       },
+                                       {[](Contact const &all) {
+                                           return all.name == all.mail ? std::string("Both are the same") : "";
+                                       }},
                                    }};
 
 struct SaveContact {
-    static Contact run(int &, Contact const &next, std::stop_token) { return next; }
+    static Contact run(int &,
+                       Contact const &next,
+                       std::stop_token) {
+        return next;
+    }
 };
 
 } // namespace
@@ -56,13 +69,25 @@ TEST(Draft, WritesTheStateOnlyOnASave) {
     EXPECT_EQ(*draft.field(&Contact::name), "Ada");
     draft.field(&Contact::age) = 31;
     EXPECT_TRUE(draft.save());
-    EXPECT_EQ(*contact, (Contact{"Ada", "ada@x", 31}));
+    EXPECT_EQ(*contact, (Contact{
+                            "Ada",
+                            "ada@x",
+                            31,
+                        }));
     EXPECT_FALSE(draft.is_changed());
 }
 
 TEST(Draft, OnSaveGetsOnlyAValidValue) {
     Contact saved;
-    Draft const draft{kAda, {.rules = kRules.rules, .on_save = [&](Contact const &next) { saved = next; }}};
+    Draft const draft{
+        kAda,
+        {
+            .rules = kRules.rules,
+            .on_save = [&](Contact const &next) {
+                saved = next;
+            },
+        },
+    };
     draft.field(&Contact::mail) = "ada";
     EXPECT_FALSE(draft.is_valid());
     EXPECT_EQ(draft.error(&Contact::mail), ""); // the user is not done
@@ -100,7 +125,17 @@ TEST(Draft, AnErrorOfTheAppGoesAwayWithTheNextChange) {
 TEST(Draft, FollowsItsState) {
     State contact{kAda};
     UndoHistory const history;
-    Draft const draft{contact, {.on_save = [=](Contact const &next) { history.run("Edit", {contact}, [=] { contact = next; }); }}};
+    Draft const draft{
+        contact,
+        {.on_save = [=](Contact const &next) {
+            history.run(
+               "Edit",
+               {contact},
+               [=] {
+                   contact = next;
+               });
+        }},
+    };
     draft.field(&Contact::name) = "Bo";
     draft.save();
     drain();
@@ -116,7 +151,12 @@ TEST(Draft, FollowsItsState) {
 TEST(Draft, WaitsForOnSave) {
     State contact{kAda};
     DraftDone done;
-    Draft const draft{contact, {.on_save = [&](Contact const &, DraftDone end) { done = std::move(end); }}};
+    Draft const draft{
+        contact,
+        {.on_save = [&](Contact const &, DraftDone end) {
+            done = std::move(end);
+        }},
+    };
     draft.field(&Contact::name) = "Bo";
     EXPECT_TRUE(draft.save());
     EXPECT_TRUE(draft.is_saving());
@@ -140,7 +180,11 @@ TEST(Draft, WaitsForOnSave) {
     EXPECT_EQ(*draft.field(&Contact::age), 5);
 
     EXPECT_TRUE(draft.save());
-    contact = Contact{"From the server", "bo@x", 5}; // for example in an on_success
+    contact = Contact{
+        "From the server",
+        "bo@x",
+        5,
+    }; // for example in an on_success
     done(nullptr);
     drain();
     EXPECT_EQ((*contact).name, "From the server");
@@ -151,14 +195,18 @@ TEST(Draft, WaitsForOnSave) {
 TEST(Draft, SavesWithAMutation) {
     QueryClient const client;
     bool works = false;
-    client.mock<SaveContact>([&](Contact const &next) { return works ? next : throw std::runtime_error("No connection"); });
+    client.mock<SaveContact>([&](Contact const &next) {
+        return works ? next : throw std::runtime_error("No connection");
+    });
     State contact{kAda};
     std::optional<Draft<Contact>> draft;
     Fixture f([&] {
         ProvideQueries(client, Component([&] {
-            Mutation<SaveContact> const save;
-            draft.emplace(remember([=] { return Draft{contact, {.on_save = save}}; }));
-        }));
+                           Mutation<SaveContact> const save;
+                           draft.emplace(remember([=] {
+                               return Draft{contact, {.on_save = save}};
+                           }));
+                       }));
     });
     draft->field(&Contact::name) = "Bo";
     EXPECT_TRUE(draft->save());
@@ -192,7 +240,10 @@ TEST(DraftField, ShowsTheErrorAndGetsTheFocus) {
     NSTextField *name = static_cast<NSTextField *>(f.root().subviews[0]);
     NSTextField *mail = static_cast<NSTextField *>(f.root().subviews[1]);
     [f.window() makeFirstResponder:mail];
-    [static_cast<NSTextView *>(f.window().firstResponder) insertText:@"" replacementRange:NSMakeRange(0, 5)];
+    [static_cast<NSTextView *>(f.window().firstResponder) insertText:@""
+                                                    replacementRange:NSMakeRange(
+                                                                        0,
+                                                                        5)];
     f.app.update();
     EXPECT_EQ(*draft.field(&Contact::mail), "");
     EXPECT_TRUE(changed.ends_with("Ada+"));

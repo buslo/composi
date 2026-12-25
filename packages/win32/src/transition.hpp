@@ -31,14 +31,22 @@ bool can_animate(Visual const &visual);
 
 /// Moves `target` between its normal look and the look of `transition`. `size` is the one of the element, in pixels.
 /// With `from_shown`, the way in starts from what the user sees, because a way out still runs.
-void animate_in(wuc::Visual const &target, Transition const &transition, float2 size, double scale, bool from_shown = false);
-void animate_out(wuc::Visual const &target, Transition const &transition, float2 size, double scale);
+void animate_in(wuc::Visual const &target,
+                Transition const &transition,
+                float2 size,
+                double scale,
+                bool from_shown = false);
+void animate_out(wuc::Visual const &target,
+                 Transition const &transition,
+                 float2 size,
+                 double scale);
 
 /// Gives `target` its normal look at once.
 void stop_motion(wuc::Visual const &target);
 
 /// Keeps the composition visual of `visual` in its place for `duration` seconds, although the Placer does not place it anymore.
-void leave_later(Visual const &visual, double duration);
+void leave_later(Visual const &visual,
+                 double duration);
 
 /// Starts the way out of an element that the reconciler removes now, and keeps its visual until the end.
 void begin_exit(layout::Element &element);

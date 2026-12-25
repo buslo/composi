@@ -26,19 +26,30 @@ public:
     std::optional<State<Tiers>> tiers;
 
 protected:
-    layout::Size pick_size(layout::Proposal) override { return {}; }
-    void place_children(layout::Proposal proposal, layout::Size) override {
-        Tiers const now{width_tier_of(proposal.width.value_or(0)), height_tier_of(proposal.height.value_or(0))};
+    layout::Size pick_size(layout::Proposal) override {
+        return {};
+    }
+    void place_children(layout::Proposal proposal,
+                        layout::Size) override {
+        Tiers const now{
+            width_tier_of(proposal.width.value_or(0)),
+            height_tier_of(proposal.height.value_or(0)),
+        };
         if (now != tiers->peek()) {
-            after_layout([state = *tiers, now] { state = now; });
+            after_layout([state = *tiers, now] {
+                state = now;
+            });
         }
     }
 };
 
 struct TierNode : layout::LayoutNode {
     State<Tiers> tiers;
-    explicit TierNode(State<Tiers> t) : tiers(std::move(t)) {}
-    std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<TierElement>(); }
+    explicit TierNode(State<Tiers> t)
+        : tiers(std::move(t)) {}
+    std::unique_ptr<layout::Element> make_element() const override {
+        return std::make_unique<TierElement>();
+    }
     void update(layout::Element &element) const override {
         auto &reader = static_cast<TierElement &>(element);
         reader.tiers.reset(); // a State has no assignment of the handle
@@ -48,7 +59,9 @@ struct TierNode : layout::LayoutNode {
 
 } // namespace
 
-NodeList window_content(NodeBuilder const &content, WindowOptions const &options, WindowButtons const &buttons) {
+NodeList window_content(NodeBuilder const &content,
+                        WindowOptions const &options,
+                        WindowButtons const &buttons) {
     if (!content) {
         return {};
     }
@@ -57,7 +70,11 @@ NodeList window_content(NodeBuilder const &content, WindowOptions const &options
     return {component([=] {
                 State const tiers{first};
                 auto node = std::make_shared<ComponentNode>(content.body(), content.identity());
-                node->locals = {window_metrics.with({.buttons = buttons, .width_tier = (*tiers).width, .height_tier = (*tiers).height})};
+                node->locals = {window_metrics.with({
+                    .buttons = buttons,
+                    .width_tier = (*tiers).width,
+                    .height_tier = (*tiers).height,
+                })};
                 BuildContext::emit(std::move(node));
                 BuildContext::emit(std::make_shared<TierNode>(tiers));
             }).release()};

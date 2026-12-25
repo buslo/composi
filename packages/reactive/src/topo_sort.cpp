@@ -11,7 +11,13 @@ namespace {
 /// Union-find over [0, n).
 class DisjointSet {
 public:
-    explicit DisjointSet(int n) : parent_(static_cast<std::size_t>(n)) { std::iota(parent_.begin(), parent_.end(), 0); }
+    explicit DisjointSet(int n)
+        : parent_(static_cast<std::size_t>(n)) {
+        std::iota(
+           parent_.begin(),
+           parent_.end(),
+           0);
+    }
 
     int find(int node) {
         while (parent_[node] != node) {
@@ -21,13 +27,17 @@ public:
         return node;
     }
 
-    void unite(int a, int b) { parent_[find(a)] = find(b); }
+    void unite(int a,
+               int b) {
+        parent_[find(a)] = find(b);
+    }
 
 private:
     std::vector<int> parent_;
 };
 
-std::vector<std::vector<int>> connected_components(int n, std::vector<std::pair<int, int>> const &edges) {
+std::vector<std::vector<int>> connected_components(int n,
+                                                   std::vector<std::pair<int, int>> const &edges) {
     DisjointSet set(n);
     for (auto const &[from, to] : edges) {
         set.unite(from, to);
@@ -36,12 +46,15 @@ std::vector<std::vector<int>> connected_components(int n, std::vector<std::pair<
     for (int node = 0; node < n; ++node) {
         by_root[set.find(node)].push_back(node);
     }
-    std::erase_if(by_root, [](auto const &group) { return group.empty(); });
+    std::erase_if(by_root, [](auto const &group) {
+        return group.empty();
+    });
     return by_root;
 }
 
 /// Kahn's algorithm. The result omits each node that is on a cycle or after one.
-std::vector<int> producers_first(int n, std::vector<std::pair<int, int>> const &edges) {
+std::vector<int> producers_first(int n,
+                                 std::vector<std::pair<int, int>> const &edges) {
     std::vector<std::vector<int>> consumers(static_cast<std::size_t>(n));
     std::vector<int> waiting_for(static_cast<std::size_t>(n), 0);
     for (auto const &[from, to] : edges) {
@@ -68,7 +81,8 @@ std::vector<int> producers_first(int n, std::vector<std::pair<int, int>> const &
 
 } // namespace
 
-TopoResult topo_sort(int n, std::vector<std::pair<int, int>> const &edges) {
+TopoResult topo_sort(int n,
+                     std::vector<std::pair<int, int>> const &edges) {
     TopoResult result;
     result.order = producers_first(n, edges);
     result.groups = connected_components(n, edges);

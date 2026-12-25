@@ -40,10 +40,16 @@ std::string labels(Fixture &f) {
 
 NodeBuilder stack(NavigationPath<Route> path) {
     return [=] {
-        NavigationStack(path, {
-                                  [](Home) { Text("list"); },
-                                  [](Item const &item) { Text("item " + std::to_string(item.id)) | NavigationTitle{"Item"}; },
-                              });
+        NavigationStack(
+           path,
+           {
+               [](Home) {
+                   Text("list");
+               },
+               [](Item const &item) {
+                   Text("item " + std::to_string(item.id)) | NavigationTitle{"Item"};
+               },
+           });
     };
 }
 
@@ -55,13 +61,21 @@ TEST(NavigationPath, HoldsTheOpenScreensAndNeverLosesTheFirstOne) {
     EXPECT_EQ(path.routes(), std::vector<Route>{Home{}});
     path.push(Item{1});
     path.push(Item{1});
-    EXPECT_EQ(path.routes(), (std::vector<Route>{Home{}, Item{1}, Item{1}}));
+    EXPECT_EQ(path.routes(), (std::vector<Route>{
+                                 Home{},
+                                 Item{1},
+                                 Item{1},
+                             }));
     EXPECT_EQ(path.current(), Route{Item{1}});
     path.set({});
     EXPECT_EQ(path.routes().size(), 3U);
 
     auto const before = path.entries();
-    path.set({Home{}, Item{1}, Item{2}});
+    path.set({
+        Home{},
+        Item{1},
+        Item{2},
+    });
     auto const after = path.entries();
     EXPECT_EQ(after[1].id, before[1].id); // the same screen
     EXPECT_NE(after[2].id, before[2].id);
@@ -83,7 +97,11 @@ TEST(NavigationStack, ShowsTheLastScreenWithItsTitleAndABackButton) {
 
 TEST(NavigationStack, TheKeysGoBackOneScreen) {
     NavigationPath<Route> const path{Home{}};
-    path.set({Home{}, Item{1}, Item{2}});
+    path.set({
+        Home{},
+        Item{1},
+        Item{2},
+    });
     Fixture f(stack(path));
     EXPECT_TRUE(ShortcutElement::perform(key(@"[", NSEventModifierFlagCommand), f.window()));
     f.app.update();
@@ -100,13 +118,21 @@ TEST(NavigationStack, AWayBackFindsTheStateAndTheFocus) {
     State focused{false};
     auto const ends = std::make_shared<std::vector<int>>();
     Fixture f([=] {
-        NavigationStack(path, {
-                                  [=](Home) { TextField(text) | Focused{focused}; },
-                                  [=](Item const &item) {
-                                      Effect([=] { return [=] { ends->push_back(item.id); }; });
-                                      Text("item");
-                                  },
-                              });
+        NavigationStack(
+           path,
+           {
+               [=](Home) {
+                   TextField(text) | Focused{focused};
+               },
+               [=](Item const &item) {
+                   Effect([=] {
+                       return [=] {
+                           ends->push_back(item.id);
+                       };
+                   });
+                   Text("item");
+               },
+           });
     });
     NSTextField *field = find<NSTextField>(f.root());
     [f.window() makeFirstResponder:field];
@@ -136,18 +162,24 @@ TEST(NavigationStack, TheBarFollowsTheContent) {
     State count{0};
     auto const runs = std::make_shared<int>(0);
     Fixture f([=] {
-        NavigationStack(path, {
-                                  [=](Home) {
-                                      ++*runs;
-                                      int const now = *count;
-                                      if (*other) {
-                                          Text("b") | NavigationTitle{"Other"};
-                                      } else {
-                                          Text("a") | NavigationTitle{*name} | NavigationActions{[=] { Text("n" + std::to_string(now)); }};
-                                      }
-                                  },
-                                  [](Item const &) {},
-                              });
+        NavigationStack(
+           path,
+           {
+               [=](Home) {
+                   ++*runs;
+                   int const now = *count;
+                   if (*other) {
+                       Text("b") | NavigationTitle{"Other"};
+                   } else {
+                       Text("a")
+                          | NavigationTitle{*name}
+                          | NavigationActions{[=] {
+                                Text("n" + std::to_string(now));
+                            }};
+                   }
+               },
+               [](Item const &) {},
+           });
     });
     EXPECT_EQ(labels(f), "One n0 a ");
     EXPECT_LE(*runs, 3); // the actions do not run the content again and again
@@ -170,7 +202,9 @@ TEST(NavigationStack, AStyleDrawsTheBar) {
         Box(stack(path)) | NavigationStyle{[](NavigationStyleConfiguration const &configuration) {
             Column([=] {
                 configuration.screen();
-                configuration.back_button([] { Text("<"); });
+                configuration.back_button([] {
+                    Text("<");
+                });
             });
         }};
     });
@@ -183,10 +217,16 @@ TEST(NavigationStack, AStyleGetsTheTitleOfTheScreenBefore) {
     State name{"One"};
     Fixture f([=] {
         Box([=] {
-            NavigationStack(path, {
-                                      [=](Home) { Text("list") | NavigationTitle{*name}; },
-                                      [](Item const &) { Text("item") | NavigationTitle{"Item"}; },
-                                  });
+            NavigationStack(
+               path,
+               {
+                   [=](Home) {
+                       Text("list") | NavigationTitle{*name};
+                   },
+                   [](Item const &) {
+                       Text("item") | NavigationTitle{"Item"};
+                   },
+               });
         }) | NavigationStyle{[](NavigationStyleConfiguration const &configuration) {
             Column([=] {
                 Text(configuration.has_previous_title ? "<" : "-");
@@ -213,14 +253,20 @@ TEST(NavigationStack, ATitleCanBeContent) {
     NavigationPath<Route> const path{Home{}};
     State count{1};
     Fixture f([=] {
-        NavigationStack(path, {
-                                  [=](Home) { Text("list") | NavigationTitle{[=] {
-                                                  Text("Inbox");
-                                                  Text(std::to_string(*count));
-                                              }}; },
-                                  [](Item const &) { Text("item") | NavigationTitle{""}; },
-                              })
-            | NavigationStyle::LargeTitle.with(Transition{.animation = {.duration = 0}});
+        NavigationStack(
+           path,
+           {
+               [=](Home) {
+                   Text("list") | NavigationTitle{[=] {
+                       Text("Inbox");
+                       Text(std::to_string(*count));
+                   }};
+               },
+               [](Item const &) {
+                   Text("item") | NavigationTitle{""};
+               },
+           })
+           | NavigationStyle::LargeTitle.with(Transition{.animation = {.duration = 0}});
     });
     EXPECT_EQ(labels(f), "Inbox 1 list ");
     count = 2;
@@ -234,7 +280,9 @@ TEST(NavigationStack, ATitleCanBeContent) {
 TEST(NavigationStack, TheLargeTitleStyleHasAllTheParts) {
     NavigationPath<Route> const path{Home{}};
     path.push(Item{3});
-    Fixture f([=] { Box(stack(path)) | NavigationStyle::LargeTitle.with(Transition{.animation = {.duration = 0}}); });
+    Fixture f([=] {
+        Box(stack(path)) | NavigationStyle::LargeTitle.with(Transition{.animation = {.duration = 0}});
+    });
     EXPECT_EQ(labels(f), "Back Item item 3 ");
     click(f.root(), button(f.root()));
     f.app.update();
@@ -249,7 +297,10 @@ TEST(NavigationStyle, WithChangesOnlyTheMotion) {
     EXPECT_EQ(style.identity(), NavigationStyle::Bar.identity());
     EXPECT_EQ(NavigationStyle::Bar.transition().top.enter.offset_fraction.x, 1);
 
-    NavigationStyle const other = style.with(AsymmetricTransition{.enter = {.scale = 0.5}, .exit = {.scale = 2}});
+    NavigationStyle const other = style.with(AsymmetricTransition{
+        .enter = {.scale = 0.5},
+        .exit = {.scale = 2},
+    });
     EXPECT_EQ(other.transition().top.enter.scale, 0.5);
     EXPECT_EQ(other.transition().top.exit.scale, 2);
 }
@@ -257,7 +308,28 @@ TEST(NavigationStyle, WithChangesOnlyTheMotion) {
 TEST(TabView, APageGetsItsFocusBack) {
     State page{0};
     State text{""};
-    Fixture f([=] { TabView(page, {{0, "a", "", [=] { TextField(text); }}, {1, "b", "", [] { Text("b"); }}}); });
+    Fixture f([=] {
+        TabView(
+           page,
+           {
+               {
+                   0,
+                   "a",
+                   "",
+                   [=] {
+                       TextField(text);
+                   },
+               },
+               {
+                   1,
+                   "b",
+                   "",
+                   [] {
+                       Text("b");
+                   },
+               },
+           });
+    });
     NSTextField *field = find<NSTextField>(f.root());
     [f.window() makeFirstResponder:field];
     page = 1;

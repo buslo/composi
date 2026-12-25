@@ -23,7 +23,9 @@ struct Home {
 using Route = std::variant<Home>;
 
 /// Each button is 30 x 20, with 2 between two of them.
-ToolbarStyle const plain{[](ToolbarStyleConfiguration const &) { Fill(Rectangle{}, {}) | Frame{30, 20}; }};
+ToolbarStyle const plain{[](ToolbarStyleConfiguration const &) {
+    Fill(Rectangle{}, {}) | Frame{30, 20};
+}};
 
 /// Only the actions of the bar.
 NavigationStyle const bar{[](NavigationStyleConfiguration const &configuration) {
@@ -46,12 +48,15 @@ std::string names(NSView *root) {
     return all;
 }
 
-void resize(Fixture &f, double width) {
+void resize(Fixture &f,
+            double width) {
     [f.window() setContentSize:NSMakeSize(width, 100)];
     f.app.update();
 }
 
-bool press(Fixture &f, NSString *text, NSEventModifierFlags flags = NSEventModifierFlagCommand) {
+bool press(Fixture &f,
+           NSString *text,
+           NSEventModifierFlags flags = NSEventModifierFlagCommand) {
     bool const done = ShortcutElement::perform(key(text, flags), f.window());
     f.app.update();
     return done;
@@ -61,17 +66,31 @@ bool press(Fixture &f, NSString *text, NSEventModifierFlags flags = NSEventModif
 
 TEST(Toolbar, TheLastItemsMoveIntoAMenu) {
     NavigationPath<Route> const path{Home{}};
-    State<std::vector<std::string>> titles{std::vector<std::string>{"a", "b", "c", "d"}};
+    State<std::vector<std::string>> titles{std::vector<std::string>{
+        "a",
+        "b",
+        "c",
+        "d",
+    }};
     auto const ran = std::make_shared<std::string>();
     Fixture f([=] {
-        NavigationStack(path, {[=](Home) {
-                            std::vector<ToolbarItem> items;
-                            for (std::string const &title : *titles) {
-                                items.push_back({.title = title, .action = [=] { *ran += title; }, .shortcut = Shortcut{title}});
-                            }
-                            Box([] {}) | Toolbar{items};
-                        }})
-            | bar | plain;
+        NavigationStack(
+           path,
+           {[=](Home) {
+               std::vector<ToolbarItem> items;
+               for (std::string const &title : *titles) {
+                   items.push_back({
+                       .title = title,
+                       .action = [=] {
+                           *ran += title;
+                       },
+                       .shortcut = Shortcut{title},
+                   });
+               }
+               Box([] {}) | Toolbar{items};
+           }})
+           | bar
+           | plain;
     });
     EXPECT_EQ(names(f.root()), "a b c d ");
     resize(f, 126); // exactly four
@@ -98,7 +117,12 @@ TEST(Toolbar, TheLastItemsMoveIntoAMenu) {
     f.app.update();
     EXPECT_EQ(names(f.root()), "x y ");
     resize(f, 200);
-    titles = std::vector<std::string>{"a", "b", "c", "d"};
+    titles = std::vector<std::string>{
+        "a",
+        "b",
+        "c",
+        "d",
+    };
     f.app.update();
     EXPECT_EQ(names(f.root()), "a b c d ");
 }
@@ -106,20 +130,36 @@ TEST(Toolbar, TheLastItemsMoveIntoAMenu) {
 TEST(SearchField, HasTheKeysOfASearch) {
     NavigationPath<Route> const path{Home{}};
     State text{""};
-    Fixture f([=] { NavigationStack(path, {[=](Home) { Box([] {}) | Searchable{text}; }}) | bar; });
+    Fixture f([=] {
+        NavigationStack(
+           path,
+           {[=](Home) {
+               Box([] {}) | Searchable{text};
+           }})
+           | bar;
+    });
     NSTextField *field = find<NSTextField>(f.root());
     ASSERT_NE(field, nil);
     [f.window() makeFirstResponder:nil];
     f.app.update();
-    EXPECT_FALSE(press(f, @"\x1b", 0));
+    EXPECT_FALSE(press(
+       f,
+       @"\x1b",
+       0));
     EXPECT_TRUE(press(f, @"f"));
     EXPECT_NE(field.currentEditor, nil);
     text = "word";
     f.app.update();
-    EXPECT_TRUE(press(f, @"\x1b", 0));
+    EXPECT_TRUE(press(
+       f,
+       @"\x1b",
+       0));
     EXPECT_EQ(*text, "");
     EXPECT_NE(field.currentEditor, nil);
-    EXPECT_FALSE(press(f, @"\x1b", 0)); // Escape is for something else again
+    EXPECT_FALSE(press(
+       f,
+       @"\x1b",
+       0)); // Escape is for something else again
 }
 
 } // namespace composi::ui

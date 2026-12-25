@@ -56,7 +56,11 @@
 }
 
 - (std::vector<NSButton *>)buttons {
-    return {[self standardWindowButton:NSWindowCloseButton], [self standardWindowButton:NSWindowMiniaturizeButton], [self standardWindowButton:NSWindowZoomButton]};
+    return {
+        [self standardWindowButton:NSWindowCloseButton],
+        [self standardWindowButton:NSWindowMiniaturizeButton],
+        [self standardWindowButton:NSWindowZoomButton],
+    };
 }
 
 /// AppKit has no function for this. The buttons are in the title bar, and the title bar is in a container at the top edge.
@@ -87,7 +91,11 @@
     NSRect const first = _standardFrames.front();
     if (box == nullptr) {
         if ((self.styleMask & NSWindowStyleMaskFullScreen) == 0) {
-            container.frame = NSMakeRect(0, top - _standardHeight, self.frame.size.width, _standardHeight);
+            container.frame = NSMakeRect(
+               0,
+               top - _standardHeight,
+               self.frame.size.width,
+               _standardHeight);
             for (std::size_t i = 0; i < buttons.size(); ++i) {
                 buttons[i].frame = _standardFrames[i];
             }
@@ -101,18 +109,33 @@
         // At an edge of the box, the buttons keep the distance that they have in a title bar.
         double const space_x = first.origin.x;
         double const space_y = (_standardHeight - first.size.height) / 2;
-        auto const inset = [](Align align, double space) { return align == Align::Start ? space : align == Align::End ? -space
-                                                                                                                      : 0; };
+        auto const inset = [](Align align, double space) {
+            return align == Align::Start ? space : align == Align::End ? -space
+                                                                       : 0;
+        };
         NSRect const area = [box->view() convertRect:box->view().bounds toView:nil];
-        composi::layout::Size const group{NSMaxX(_standardFrames.back()) - first.origin.x, first.size.height};
-        composi::layout::Point const at = box->window_buttons->place({area.size.width, area.size.height}, group);
+        composi::layout::Size const group{
+            NSMaxX(_standardFrames.back()) - first.origin.x,
+            first.size.height,
+        };
+        composi::layout::Point const at = box->window_buttons->place(
+           {area.size.width, area.size.height},
+           group);
         double const x = std::round(area.origin.x + at.x + inset(box->window_buttons->x, space_x));
         double const y = std::round(NSMaxY(area) - at.y - inset(box->window_buttons->y, space_y) - group.height); // from the bottom of the window
 
         double const height = std::max(_standardHeight, top - y + space_y);
-        container.frame = NSMakeRect(0, top - height, self.frame.size.width, height);
+        container.frame = NSMakeRect(
+           0,
+           top - height,
+           self.frame.size.width,
+           height);
         for (std::size_t i = 0; i < buttons.size(); ++i) {
-            NSRect const target = NSMakeRect(x + _standardFrames[i].origin.x - first.origin.x, y, first.size.width, first.size.height);
+            NSRect const target = NSMakeRect(
+               x + _standardFrames[i].origin.x - first.origin.x,
+               y,
+               first.size.width,
+               first.size.height);
             buttons[i].frame = [buttons[i].superview convertRect:target fromView:nil];
         }
     }
@@ -395,11 +418,19 @@ using layout::Point;
 using layout::Rect;
 
 /// Moves each edge to a whole pixel, so that a text and a thin line stay sharp.
-CGRect on_pixels(Point origin, layout::Size size, double scale) {
-    auto const snap = [=](double value) { return std::round(value * scale) / scale; };
+CGRect on_pixels(Point origin,
+                 layout::Size size,
+                 double scale) {
+    auto const snap = [=](double value) {
+        return std::round(value * scale) / scale;
+    };
     double const x = snap(origin.x);
     double const y = snap(origin.y);
-    return CGRectMake(x, y, snap(origin.x + size.width) - x, snap(origin.y + size.height) - y);
+    return CGRectMake(
+       x,
+       y,
+       snap(origin.x + size.width) - x,
+       snap(origin.y + size.height) - y);
 }
 
 void notify_appearance(Element &element) {
@@ -414,14 +445,26 @@ void notify_appearance(Element &element) {
 /// Puts the layers and the views of a tree into their parent layer or view.
 class Placer {
 public:
-    explicit Placer(double scale) : scale_(scale) {}
+    explicit Placer(double scale)
+        : scale_(scale) {}
 
     /// `origin` is the place of `element` in `parent`. `view` is the view of that layer, or nil for a plain layer.
     /// `front` goes in front of the children. Only the root has it.
-    void place_all(Element const &element, Point origin, CALayer *parent, NSView *view, std::vector<OverlayElement *> const &front = {}, std::optional<AnimationOptions> const &animation = {}) const {
+    void place_all(Element const &element,
+                   Point origin,
+                   CALayer *parent,
+                   NSView *view,
+                   std::vector<OverlayElement *> const &front = {},
+                   std::optional<AnimationOptions> const &animation = {}) const {
         NSMutableArray<NSView *> *views = [NSMutableArray array];
         double depth = 0;
-        place(element, origin, parent, views, depth, animation);
+        place(
+           element,
+           origin,
+           parent,
+           views,
+           depth,
+           animation);
         for (OverlayElement const *overlay : front) {
             [views addObject:overlay->cover()];
             overlay->cover().frame = view.bounds;
@@ -455,7 +498,12 @@ public:
     }
 
 private:
-    void place(Element const &element, Point origin, CALayer *parent, NSMutableArray<NSView *> *views, double &depth, std::optional<AnimationOptions> const &animation) const {
+    void place(Element const &element,
+               Point origin,
+               CALayer *parent,
+               NSMutableArray<NSView *> *views,
+               double &depth,
+               std::optional<AnimationOptions> const &animation) const {
         for (Element *child : element.children()) {
             if (dynamic_cast<OverlayElement const *>(child) != nullptr) {
                 continue; // the window places it in front of everything
@@ -480,10 +528,19 @@ private:
                 }
                 auto *animated = dynamic_cast<AnimatedElement *>(child);
                 std::optional<AnimationOptions> const own = animated != nullptr ? animated->take() : std::nullopt;
-                place(*child, at, parent, views, depth, own ? own : animation);
+                place(
+                   *child,
+                   at,
+                   parent,
+                   views,
+                   depth,
+                   own ? own : animation);
                 continue;
             }
-            CGRect const rect = on_pixels(at, frame.size, scale_);
+            CGRect const rect = on_pixels(
+               at,
+               frame.size,
+               scale_);
             NSView *view = visual->view();
             CALayer *layer = visual->layer();
             std::optional<OldLook> const old = animation ? std::optional<OldLook>(*visual) : std::nullopt;
@@ -500,7 +557,13 @@ private:
             layer.zPosition = depth++; // the paint order, for layers and views together
             if (!child->children().empty()) {
                 NSView *content = visual->content_view();
-                place_all(*child, {at.x - rect.origin.x, at.y - rect.origin.y}, content != nil ? content.layer : layer, content, {}, animation);
+                place_all(
+                   *child,
+                   {at.x - rect.origin.x, at.y - rect.origin.y},
+                   content != nil ? content.layer : layer,
+                   content,
+                   {},
+                   animation);
             }
             visual->placed();
             if (changed) {
@@ -527,22 +590,49 @@ constexpr double kButtonsHeight = 28;
 struct WindowNode : layout::LayoutNode {
     WindowOptions options;
     NodeBuilder content;
-    WindowNode(WindowOptions o, NodeBuilder c) : options(std::move(o)), content(std::move(c)) {}
+    WindowNode(WindowOptions o,
+               NodeBuilder c)
+        : options(std::move(o)),
+          content(std::move(c)) {}
     NodeList build_content() const override {
-        return window_content(content, options, {.visible = !options.title_bar, .edge = layout::Align::Start, .width = kButtonsWidth, .height = kButtonsHeight});
+        return window_content(
+           content,
+           options,
+           {
+               .visible = !options.title_bar,
+               .edge = layout::Align::Start,
+               .width = kButtonsWidth,
+               .height = kButtonsHeight,
+           });
     }
-    std::size_t identity_salt() const override { return content.identity(); }
-    std::unique_ptr<Element> make_element() const override { return std::make_unique<WindowElement>(); }
-    void update(Element &element) const override { static_cast<WindowElement &>(element).set(options); }
+    std::size_t identity_salt() const override {
+        return content.identity();
+    }
+    std::unique_ptr<Element> make_element() const override {
+        return std::make_unique<WindowElement>();
+    }
+    void update(Element &element) const override {
+        static_cast<WindowElement &>(element).set(options);
+    }
 };
 
 } // namespace
 
-Chain Window(WindowOptions options, NodeBuilder content) { return Chain{std::make_shared<WindowNode>(std::move(options), std::move(content))}; }
+Chain Window(WindowOptions options,
+             NodeBuilder content) {
+    return Chain{std::make_shared<WindowNode>(std::move(options), std::move(content))};
+}
 
 WindowElement::WindowElement() {
     NSWindowStyleMask const style = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable;
-    window_ = [[ComposiWindow alloc] initWithContentRect:NSMakeRect(0, 0, options_.width, options_.height) styleMask:style backing:NSBackingStoreBuffered defer:NO];
+    window_ = [[ComposiWindow alloc] initWithContentRect:NSMakeRect(
+                                                            0,
+                                                            0,
+                                                            options_.width,
+                                                            options_.height)
+                                               styleMask:style
+                                                 backing:NSBackingStoreBuffered
+                                                   defer:NO];
     window_.releasedWhenClosed = NO;
     window_.autorecalculatesKeyViewLoop = YES; // Tab follows the place on the screen
     view_ = [[ComposiWindowView alloc] initWithFrame:NSZeroRect];
@@ -567,7 +657,9 @@ void WindowElement::set(WindowOptions const &options) {
         [window_ setContentSize:size]; // the bar is part of the content now, or it is not anymore
     }
     NSSize const min = NSMakeSize(options.min_width.value_or(0), options.min_height.value_or(0));
-    NSSize const max = NSMakeSize(std::max(min.width, options.max_width.value_or(CGFLOAT_MAX)), std::max(min.height, options.max_height.value_or(CGFLOAT_MAX)));
+    NSSize const max = NSMakeSize(
+       std::max(min.width, options.max_width.value_or(CGFLOAT_MAX)),
+       std::max(min.height, options.max_height.value_or(CGFLOAT_MAX)));
     bool const new_size = options.width != options_.width || options.height != options_.height;
     bool const new_limits = !NSEqualSizes(min, window_.contentMinSize) || !NSEqualSizes(max, window_.contentMaxSize);
     if (new_limits) {
@@ -577,7 +669,15 @@ void WindowElement::set(WindowOptions const &options) {
     if (new_size || new_limits) {
         // AppKit applies the limits only when the user changes the size.
         NSSize const size = new_size ? NSMakeSize(options.width, options.height) : view_.bounds.size;
-        [window_ setContentSize:NSMakeSize(std::clamp(size.width, min.width, max.width), std::clamp(size.height, min.height, max.height))];
+        [window_ setContentSize:NSMakeSize(
+                                   std::clamp(
+                                      size.width,
+                                      min.width,
+                                      max.width),
+                                   std::clamp(
+                                      size.height,
+                                      min.height,
+                                      max.height))];
     }
     if (options.title != options_.title) {
         window_.title = @(options.title.c_str());
@@ -592,13 +692,22 @@ void WindowElement::update_layout() {
     auto const overlays = OverlayElement::find_all(*this);
     OverlayElement::hide_others(window_, overlays);
     Placer const placer(window_.backingScaleFactor);
-    placer.place_all(*this, {}, view_.layer, view_, overlays);
+    placer.place_all(
+       *this,
+       {},
+       view_.layer,
+       view_,
+       overlays);
     placer.refresh_returned();
     // One after the other, because the anchor of a popover can be in the overlay before it.
     for (OverlayElement *overlay : overlays) {
         overlay->update_layout(window_);
         Placer const inside(overlay->view().window.backingScaleFactor); // a popup can be on another screen
-        inside.place_all(*overlay, overlay->origin(), overlay->view().layer, overlay->view());
+        inside.place_all(
+           *overlay,
+           overlay->origin(),
+           overlay->view().layer,
+           overlay->view());
         inside.refresh_returned();
         show_popups();
         overlay->animate_in_once();
@@ -608,7 +717,9 @@ void WindowElement::update_layout() {
     [window_ placeButtons];
 }
 
-void WindowElement::show_popups() const { OverlayElement::show_popups(window_); }
+void WindowElement::show_popups() const {
+    OverlayElement::show_popups(window_);
+}
 
 void WindowElement::show_once(NSPoint &next) {
     if (std::exchange(shown_, true)) {
@@ -630,18 +741,25 @@ bool WindowElement::request_close() {
     return true;
 }
 
-NSWindow *WindowElement::window() const { return window_; }
+NSWindow *WindowElement::window() const {
+    return window_;
+}
 
 void WindowElement::report_hover() const {
     [view_ reportHover];
     OverlayElement::report_hover(window_);
 }
 
-void WindowElement::appearance_changed() { notify_appearance(*this); }
+void WindowElement::appearance_changed() {
+    notify_appearance(*this);
+}
 
-layout::Size WindowElement::pick_size(layout::Proposal proposal) { return {proposal.width.value_or(0), proposal.height.value_or(0)}; }
+layout::Size WindowElement::pick_size(layout::Proposal proposal) {
+    return {proposal.width.value_or(0), proposal.height.value_or(0)};
+}
 
-void WindowElement::place_children(layout::Proposal proposal, layout::Size size) {
+void WindowElement::place_children(layout::Proposal proposal,
+                                   layout::Size size) {
     for (Element *child : children()) {
         child->place(layout::Alignment{}.place(size, child->measure(proposal)), proposal);
     }

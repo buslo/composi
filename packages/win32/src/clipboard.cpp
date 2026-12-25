@@ -15,10 +15,14 @@
 namespace composi::ui {
 namespace {
 
-HGLOBAL make_memory(void const *data, std::size_t size) {
+HGLOBAL make_memory(void const *data,
+                    std::size_t size) {
     HGLOBAL const memory = GlobalAlloc(GMEM_MOVEABLE, size);
     winrt::check_pointer(memory);
-    std::memcpy(GlobalLock(memory), data, size);
+    std::memcpy(
+       GlobalLock(memory),
+       data,
+       size);
     GlobalUnlock(memory);
     return memory;
 }
@@ -42,8 +46,11 @@ public:
     OpenBoard(OpenBoard const &) = delete;
     OpenBoard &operator=(OpenBoard const &) = delete;
 
-    HGLOBAL read(UINT format) const { return open_ ? GetClipboardData(format) : nullptr; }
-    void write(UINT format, HGLOBAL memory) const {
+    HGLOBAL read(UINT format) const {
+        return open_ ? GetClipboardData(format) : nullptr;
+    }
+    void write(UINT format,
+               HGLOBAL memory) const {
         if (!open_ || EmptyClipboard() == FALSE || SetClipboardData(format, memory) == nullptr) {
             GlobalFree(memory); // or the clipboard owns it
         }
@@ -67,15 +74,26 @@ HGLOBAL make_text(std::string const &text) {
 }
 
 HGLOBAL make_files(std::vector<std::filesystem::path> const &files) {
-    DROPFILES const header{.pFiles = sizeof(DROPFILES), .pt = {}, .fNC = FALSE, .fWide = TRUE};
+    DROPFILES const header{
+        .pFiles = sizeof(DROPFILES),
+        .pt = {},
+        .fNC = FALSE,
+        .fWide = TRUE,
+    };
     std::wstring names;
     for (std::filesystem::path file : files) {
         names += file.make_preferred().wstring() + L'\0';
     }
     names += L'\0';
     std::vector<std::byte> bytes(sizeof header + names.size() * sizeof(wchar_t));
-    std::memcpy(bytes.data(), &header, sizeof header);
-    std::memcpy(bytes.data() + sizeof header, names.data(), names.size() * sizeof(wchar_t));
+    std::memcpy(
+       bytes.data(),
+       &header,
+       sizeof header);
+    std::memcpy(
+       bytes.data() + sizeof header,
+       names.data(),
+       names.size() * sizeof(wchar_t));
     return make_memory(bytes.data(), bytes.size());
 }
 
@@ -92,10 +110,18 @@ std::string read_text(HGLOBAL memory) {
 
 std::vector<std::filesystem::path> read_files(HGLOBAL memory) {
     auto const drop = static_cast<HDROP>(memory);
-    std::vector<std::filesystem::path> files(DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0));
+    std::vector<std::filesystem::path> files(DragQueryFileW(
+       drop,
+       0xFFFFFFFF,
+       nullptr,
+       0));
     for (UINT i = 0; i < files.size(); ++i) {
         std::wstring name(DragQueryFileW(drop, i, nullptr, 0) + 1, L'\0');
-        name.resize(DragQueryFileW(drop, i, name.data(), static_cast<UINT>(name.size())));
+        name.resize(DragQueryFileW(
+           drop,
+           i,
+           name.data(),
+           static_cast<UINT>(name.size())));
         files[i] = std::move(name);
     }
     return files;
@@ -107,7 +133,9 @@ std::optional<std::string> clipboard::text() {
     return memory != nullptr ? std::optional(read_text(memory)) : std::nullopt;
 }
 
-void clipboard::set_text(std::string const &text) { OpenBoard().write(CF_UNICODETEXT, make_text(text)); }
+void clipboard::set_text(std::string const &text) {
+    OpenBoard().write(CF_UNICODETEXT, make_text(text));
+}
 
 std::vector<std::filesystem::path> clipboard::files() {
     OpenBoard const board;
@@ -115,6 +143,8 @@ std::vector<std::filesystem::path> clipboard::files() {
     return memory != nullptr ? read_files(memory) : std::vector<std::filesystem::path>();
 }
 
-void clipboard::set_files(std::vector<std::filesystem::path> const &files) { OpenBoard().write(CF_HDROP, make_files(files)); }
+void clipboard::set_files(std::vector<std::filesystem::path> const &files) {
+    OpenBoard().write(CF_HDROP, make_files(files));
+}
 
 } // namespace composi::ui

@@ -13,11 +13,14 @@
 namespace composi::ui {
 namespace {
 
-constexpr double kBarSpace = 12;  // the part at the edge that takes the pointer
+constexpr double kBarSpace = 12; // the part at the edge that takes the pointer
 constexpr double kBarWidth = 6;
 constexpr double kBarMargin = 3;
 constexpr double kMinThumb = 24;
-constexpr AnimationOptions kStep{.duration = 0.15, .curve = Curve::EaseOut};
+constexpr AnimationOptions kStep{
+    .duration = 0.15,
+    .curve = Curve::EaseOut,
+};
 constexpr AnimationOptions kFade{.duration = 0.2};
 
 /// All live elements, on the one UI thread.
@@ -28,14 +31,20 @@ std::vector<ScrollElement *> &elements() {
 
 } // namespace
 
-ScrollElement::ScrollElement(Axis axis) : axis_(axis) {
+ScrollElement::ScrollElement(Axis axis)
+    : axis_(axis) {
     wuc::Compositor const &compositor = Graphics::get().compositor();
     visual_.Clip(compositor.CreateInsetClip());
     visual_.Children().InsertAtTop(document_);
     visual_.Children().InsertAtTop(bar_);
     position_.InsertScalar(L"base", 0);
     position_.InsertScalar(L"moving", 0);
-    moving_.write(position_, L"moving", 0, nullptr, [](float) {});
+    moving_.write(
+       position_,
+       L"moving",
+       0,
+       nullptr,
+       [](float) {});
 
     auto const move = compositor.CreateExpressionAnimation(axis == Axis::Vertical ? L"Vector3(0, -(p.base + p.moving), 0)" : L"Vector3(-(p.base + p.moving), 0, 0)");
     move.SetReferenceParameter(L"p", position_);
@@ -44,11 +53,20 @@ ScrollElement::ScrollElement(Axis axis) : axis_(axis) {
     auto const shape = compositor.CreateSpriteShape(bar_shape_);
     shape.FillBrush(compositor.CreateColorBrush(native(Color{0.5, 0.5, 0.5, 0.7}))); // visible on a light and on a dark window
     bar_.Shapes().Append(shape);
-    bar_opacity_.write(bar_, L"Opacity", 0, nullptr, [&](float value) { bar_.Opacity(value); });
+    bar_opacity_.write(
+       bar_,
+       L"Opacity",
+       0,
+       nullptr,
+       [&](float value) {
+           bar_.Opacity(value);
+       });
     elements().push_back(this);
 }
 
-ScrollElement::~ScrollElement() { std::erase(elements(), this); }
+ScrollElement::~ScrollElement() {
+    std::erase(elements(), this);
+}
 
 bool ScrollElement::request_items() {
     bool requested = false;
@@ -65,10 +83,15 @@ bool ScrollElement::request_items() {
             layout::Element const *focused = nullptr;
             if (has_focus) {
                 auto const items = lazy.stack->children();
-                auto const it = std::ranges::find_if(items, [](layout::Element const *item) { return FocusElement::is_in(*item); });
+                auto const it = std::ranges::find_if(items, [](layout::Element const *item) {
+                    return FocusElement::is_in(*item);
+                });
                 focused = it != items.end() ? *it : nullptr;
             }
-            requested |= lazy.stack->show(start - lazy.offset, end - lazy.offset, focused);
+            requested |= lazy.stack->show(
+               start - lazy.offset,
+               end - lazy.offset,
+               focused);
         }
     }
     return requested;
@@ -89,7 +112,8 @@ void ScrollElement::reveal_items() {
     }
 }
 
-void ScrollElement::find_lazy(layout::Element &element, double offset) {
+void ScrollElement::find_lazy(layout::Element &element,
+                              double offset) {
     offset += along(element.frame().origin);
     if (auto *stack = dynamic_cast<layout::LazyStackElement *>(&element)) {
         if (stack->axis() == axis_) {
@@ -112,7 +136,9 @@ std::optional<double> ScrollElement::anchor() const {
     return std::nullopt;
 }
 
-double ScrollElement::max_offset() const { return std::max(min_offset(), along(content_) + placed_insets_.bottom - along(viewport_)); }
+double ScrollElement::max_offset() const {
+    return std::max(min_offset(), along(content_) + placed_insets_.bottom - along(viewport_));
+}
 
 Proposal ScrollElement::space_for_content(Proposal proposal) const {
     return axis_ == Axis::Vertical ? Proposal{proposal.width, std::nullopt} : Proposal{std::nullopt, proposal.height};
@@ -121,22 +147,32 @@ Proposal ScrollElement::space_for_content(Proposal proposal) const {
 Size ScrollElement::pick_size(Proposal proposal) {
     if (axis_ == Axis::Horizontal) {
         Size const content = children()[0]->measure(space_for_content(proposal));
-        return {proposal.width.value_or(content.width), std::min(content.height, proposal.height.value_or(content.height))};
+        return {
+            proposal.width.value_or(content.width),
+            std::min(content.height, proposal.height.value_or(content.height)),
+        };
     }
     if (proposal.width && proposal.height) {
         return {*proposal.width, *proposal.height};
     }
     Size const content = children()[0]->measure(space_for_content(proposal));
-    return {proposal.width.value_or(content.width), proposal.height.value_or(content.height + insets.top + insets.bottom)};
+    return {
+        proposal.width.value_or(content.width),
+        proposal.height.value_or(content.height + insets.top + insets.bottom),
+    };
 }
 
-void ScrollElement::place_children(Proposal, Size size) {
+void ScrollElement::place_children(Proposal,
+                                   Size size) {
     follow_end_ = start == Align::End && is_at_end(); // before the new sizes, because they move the end
     Proposal const space = space_for_content(size);
     double const length = along(children()[0]->measure(space));
     // Content that is too short for a scroll goes to its start side.
     double const visible = along(size) - insets.top - insets.bottom;
-    double const offset = aligned(start, std::max(visible, length), length);
+    double const offset = aligned(
+       start,
+       std::max(visible, length),
+       length);
     children()[0]->place(axis_ == Axis::Vertical ? Point{0, offset} : Point{offset, 0}, space);
     lazy_.clear();
     find_lazy(*children()[0], 0);
@@ -160,10 +196,16 @@ void ScrollElement::placed(Motion) {
     last_scale_ = scale();
     if (follow_end_ || at_start || new_scale) {
         offset_ = kInfinity; // so that the next call always writes
-        scroll_to(follow_end_ ? kInfinity : at_start ? min_offset() : kept, false);
+        scroll_to(follow_end_ ? kInfinity : at_start ? min_offset()
+                                                     : kept,
+                  false);
     } else {
         shift(kept - offset_);
-        if (double const allowed = std::clamp(offset_, min_offset(), max_offset()); allowed != offset_) {
+        if (double const allowed = std::clamp(
+               offset_,
+               min_offset(),
+               max_offset());
+            allowed != offset_) {
             scroll_to(allowed, false);
         }
     }
@@ -177,13 +219,21 @@ void ScrollElement::shift(double distance) {
     position_.InsertScalar(L"base", base_);
 }
 
-void ScrollElement::scroll_to(double offset, bool smooth) {
+void ScrollElement::scroll_to(double offset,
+                              bool smooth) {
     offset = std::round(std::clamp(offset, min_offset(), max_offset()) * scale()) / scale();
     if (offset == offset_) {
         return;
     }
     offset_ = offset;
-    moving_.write(position_, L"moving", pixels(offset) - base_, smooth && motion_is_on() ? &kStep : nullptr, [&](float value) { position_.InsertScalar(L"moving", value); });
+    moving_.write(
+       position_,
+       L"moving",
+       pixels(offset) - base_,
+       smooth && motion_is_on() ? &kStep : nullptr,
+       [&](float value) {
+           position_.InsertScalar(L"moving", value);
+       });
     if (App *app = App::current(); app != nullptr && window() != nullptr) {
         app->scrolled(*window());
     }
@@ -201,7 +251,8 @@ void ScrollElement::reveal(Rect const &rect_in_window) {
     }
 }
 
-bool ScrollElement::wheel(Point distance, bool smooth) {
+bool ScrollElement::wheel(Point distance,
+                          bool smooth) {
     // A scroll in the other direction goes to the scroll around this one, and so does one past the end.
     double const step = along(distance);
     if (step == 0 || std::abs(step) < std::abs(axis_ == Axis::Vertical ? distance.x : distance.y)) {
@@ -218,9 +269,16 @@ std::optional<ScrollElement::Thumb> ScrollElement::thumb() const {
     if (range < 1 || track < kMinThumb) {
         return std::nullopt;
     }
-    double const length = std::clamp(track * track / (track + range), kMinThumb, track);
+    double const length = std::clamp(
+       track * track / (track + range),
+       kMinThumb,
+       track);
     double const per_point = (track - length) / range;
-    return Thumb{placed_insets_.top + kBarMargin + (offset_ - min_offset()) * per_point, length, per_point};
+    return Thumb{
+        placed_insets_.top + kBarMargin + (offset_ - min_offset()) * per_point,
+        length,
+        per_point,
+    };
 }
 
 void ScrollElement::place_bar() {
@@ -243,7 +301,9 @@ void ScrollElement::place_bar() {
     bar_.StartAnimation(L"Offset", move);
 }
 
-bool ScrollElement::covers_content(Point at) const { return across(at) >= across(viewport_) - kBarSpace && contains({{}, viewport_}, at) && thumb().has_value(); }
+bool ScrollElement::covers_content(Point at) const {
+    return across(at) >= across(viewport_) - kBarSpace && contains({{}, viewport_}, at) && thumb().has_value();
+}
 
 bool ScrollElement::press(Pointer const &pointer) {
     auto const part = thumb();
@@ -265,11 +325,19 @@ void ScrollElement::drag(Pointer const &pointer) {
     }
 }
 
-void ScrollElement::update_bars(WindowElement const &window, std::optional<Point> pointer) {
+void ScrollElement::update_bars(WindowElement const &window,
+                                std::optional<Point> pointer) {
     for (ScrollElement *element : elements()) {
         if (element->window() == &window) {
             bool const visible = element->grab_ || (pointer && contains(element->visible_rect(), *pointer) && !OverlayElement::covers(*element));
-            element->bar_opacity_.write(element->bar_, L"Opacity", visible ? 1 : 0, &kFade, [&](float value) { element->bar_.Opacity(value); });
+            element->bar_opacity_.write(
+               element->bar_,
+               L"Opacity",
+               visible ? 1 : 0,
+               &kFade,
+               [&](float value) {
+                   element->bar_.Opacity(value);
+               });
         }
     }
 }

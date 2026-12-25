@@ -12,7 +12,10 @@
 
 namespace notes {
 
-Component const icon_button([](char const *file, std::string label, bool active, std::function<void()> action) {
+Component const icon_button([](char const *file,
+                               std::string label,
+                               bool active,
+                               std::function<void()> action) {
     State hovered{false};
 
     Image(file, Fit::Contain)
@@ -26,7 +29,11 @@ Component const icon_button([](char const *file, std::string label, bool active,
          }}
        | OnClick{action}
        | Hovered{hovered}
-       | Accessibility{.role = Role::Button, .label = label, .selected = active}
+       | Accessibility{
+           .role = Role::Button,
+           .label = label,
+           .selected = active,
+       }
        | Tooltip{label};
 });
 

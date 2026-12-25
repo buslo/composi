@@ -21,31 +21,46 @@ public:
     Size measure(Proposal proposal);
 
     /// Sets the frame to `origin` with the size for `proposal`, and places the children.
-    void place(Point origin, Proposal proposal);
+    void place(Point origin,
+               Proposal proposal);
 
     /// The place in the parent, from the top left corner. place() sets it.
-    Rect const &frame() const { return frame_; }
+    Rect const &frame() const {
+        return frame_;
+    }
 
     /// The children in their paint order: a later child is in front. A hidden element shows none, so that no walk of the tree
     /// finds something to place, to click, or to read there.
-    std::span<Element *const> children() const { return is_hidden_ ? std::span<Element *const>() : children_; }
+    std::span<Element *const> children() const {
+        return is_hidden_ ? std::span<Element *const>() : children_;
+    }
 
     /// The same, but also while the element is hidden.
-    std::span<Element *const> all_children() const { return children_; }
+    std::span<Element *const> all_children() const {
+        return children_;
+    }
 
     /// True for an element that keeps its children, but does not show them.
-    bool is_hidden() const { return is_hidden_; }
+    bool is_hidden() const {
+        return is_hidden_;
+    }
 
-    void set_children(std::vector<Element *> children) { children_ = std::move(children); }
+    void set_children(std::vector<Element *> children) {
+        children_ = std::move(children);
+    }
 
     /// Drops the cached sizes of this element and of all elements below it.
     void reset();
 
     /// True for an element that takes only the space that its siblings in a stack leave.
-    virtual bool is_spacer() const { return false; }
+    virtual bool is_spacer() const {
+        return false;
+    }
 
 protected:
-    void set_hidden(bool hidden) { is_hidden_ = hidden; }
+    void set_hidden(bool hidden) {
+        is_hidden_ = hidden;
+    }
 
     virtual Size pick_size(Proposal proposal) = 0;
 

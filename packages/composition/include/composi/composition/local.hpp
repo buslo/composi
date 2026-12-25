@@ -26,7 +26,8 @@ struct LocalEntry {
 Locals const &current_locals();
 
 /// Returns `outer` with the new values in front.
-Locals extend_locals(Locals outer, std::span<LocalValue const> values);
+Locals extend_locals(Locals outer,
+                     std::span<LocalValue const> values);
 
 /// Returns the innermost value for `local`, or null.
 void const *find_local(void const *local);
@@ -50,7 +51,8 @@ private:
 template <class T>
 class Local {
 public:
-    explicit Local(T default_value) : default_(std::move(default_value)) {}
+    explicit Local(T default_value)
+        : default_(std::move(default_value)) {}
 
     Local(Local const &) = delete;
     Local &operator=(Local const &) = delete;
@@ -65,7 +67,9 @@ public:
     }
 
     /// Pairs this Local with a value, for Node::provided_locals().
-    LocalValue with(T value) const { return {this, std::make_shared<T const>(std::move(value))}; }
+    LocalValue with(T value) const {
+        return {this, std::make_shared<T const>(std::move(value))};
+    }
 
 private:
     T default_;

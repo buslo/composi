@@ -17,7 +17,8 @@ namespace chat {
 
 namespace {
 
-Component const channel_row([](ChannelPtr channel, State<ChannelPtr> open) {
+Component const channel_row([](ChannelPtr channel,
+                               State<ChannelPtr> open) {
     State hovered{false};
     bool const selected = *open == channel;
     int const unread = *channel->unread;
@@ -46,22 +47,32 @@ Component const channel_row([](ChannelPtr channel, State<ChannelPtr> open) {
        | Hovered{hovered};
 });
 
-Component const section_list([](Section section, State<ChannelPtr> open) {
+Component const section_list([](Section section,
+                                State<ChannelPtr> open) {
     State folded{false};
 
     Column({.spacing = 2}, [=] {
         Row({.spacing = 4}, [=] {
             icon(*folded ? assets::icons::chevron_right : assets::icons::chevron_down, 12);
             Text(section.name)
-               | Font{.size = 11, .weight = Weight::Semibold};
+               | Font{
+                   .size = 11,
+                   .weight = Weight::Semibold,
+               };
         }) | Foreground{foreground::muted}
-           | kLeft | Padding{4, 4} | OnClick{[=] {
+           | kLeft
+           | Padding{4, 4}
+           | OnClick{[=] {
                  folded = !*folded;
              }};
         for (ChannelPtr const &channel : section.channels) {
             // A folded section still shows the open channel and the unread ones.
             if (!*folded || *open == channel || *channel->unread > 0) {
-                Keyed(channel->name, channel_row, channel, open);
+                Keyed(
+                   channel->name,
+                   channel_row,
+                   channel,
+                   open);
             }
         }
     });
@@ -71,7 +82,10 @@ Component const user_panel([] {
     State muted{false};
 
     Row({.spacing = 8}, [=] {
-        avatar(0, 32, background::panel);
+        avatar(
+           0,
+           32,
+           background::panel);
         Column({.align = Align::Start}, [] {
             Text(people[0].name)
                | Font{.weight = Weight::Semibold};
@@ -91,7 +105,11 @@ Component const user_panel([] {
            | OnClick{[=] {
                  muted = !*muted;
              }}
-           | Accessibility{.role = Role::Toggle, .label = "Mute", .selected = *muted};
+           | Accessibility{
+               .role = Role::Toggle,
+               .label = "Mute",
+               .selected = *muted,
+           };
     }) | Padding{8}
        | Background{background::panel};
 });
@@ -102,7 +120,10 @@ Component const sidebar([](ServerPtr server) {
     Column([=] {
         WindowDragBox({.window_buttons = std::nullopt}, [=] {
             Text(server->name)
-               | Font{.size = 15, .weight = Weight::Bold}
+               | Font{
+                   .size = 15,
+                   .weight = Weight::Bold,
+               }
                | MaxLines{1}
                | Foreground{foreground::strong}
                | kLeft
@@ -113,7 +134,11 @@ Component const sidebar([](ServerPtr server) {
         Scroll([=] {
             Column({.spacing = 12}, [=] {
                 for (Section const &section : server->sections) {
-                    Keyed(section.name, section_list, section, server->open);
+                    Keyed(
+                       section.name,
+                       section_list,
+                       section,
+                       server->open);
                 }
             }) | Padding{8, 12};
         });

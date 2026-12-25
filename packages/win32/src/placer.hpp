@@ -17,16 +17,25 @@ public:
 
     /// Places everything inside `element`. `parent` is its Visual, or null for the window.
     /// `front` goes in front of the children.
-    void place_all(layout::Element const &element, Point origin, Visual *parent, std::vector<wuc::Visual> front = {}, Motion motion = nullptr);
+    void place_all(layout::Element const &element,
+                   Point origin,
+                   Visual *parent,
+                   std::vector<wuc::Visual> front = {},
+                   Motion motion = nullptr);
 
     /// The place on whole pixels, so that a text and a thin line stay sharp.
-    Rect on_pixels(Point origin, Size size) const;
+    Rect on_pixels(Point origin,
+                   Size size) const;
 
     /// Starts the way in of each new element.
     void animate_in() const;
 
 private:
-    void place(layout::Element const &element, Point origin, Visual *parent, std::vector<wuc::Visual> &shown, Motion motion);
+    void place(layout::Element const &element,
+               Point origin,
+               Visual *parent,
+               std::vector<wuc::Visual> &shown,
+               Motion motion);
 
     WindowElement &window_;
     double scale_;

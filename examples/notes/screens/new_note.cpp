@@ -17,7 +17,11 @@ namespace notes {
 namespace {
 
 /// The real folders. "All notes" and "Starred" only find notes of the others.
-constexpr std::array kChoices{Folder::Ideas, Folder::Recipes, Folder::Trips};
+constexpr std::array kChoices{
+    Folder::Ideas,
+    Folder::Recipes,
+    Folder::Trips,
+};
 
 /// A capsule for each folder, in the color of the folder. The labels come in the order of kChoices.
 PickerStyle const folder_picker{[](PickerStyleConfiguration const &configuration) {
@@ -30,10 +34,18 @@ PickerStyle const folder_picker{[](PickerStyleConfiguration const &configuration
                     Image(folder.icon, Fit::Contain)
                        | Frame{14, 14};
                     Text(configuration.labels[i])
-                       | Font{.size = 12, .weight = Weight::Medium};
+                       | Font{
+                           .size = 12,
+                           .weight = Weight::Medium,
+                       };
                 }) | Foreground{selected ? background::page : *folder.color}
                    | Padding{11, 6}
-                   | Background{[=] { Fill(Capsule{}, selected ? *folder.color : background::card, Border{selected ? *folder.color : background::line}); }};
+                   | Background{[=] {
+                         Fill(
+                            Capsule{},
+                            selected ? *folder.color : background::card,
+                            Border{selected ? *folder.color : background::line});
+                     }};
             });
         }
     });
@@ -41,7 +53,8 @@ PickerStyle const folder_picker{[](PickerStyleConfiguration const &configuration
 
 } // namespace
 
-Component const new_note([](Notebook book, Folder folder) {
+Component const new_note([](Notebook book,
+                            Folder folder) {
     State title{""};
     State body{""};
     State focused{true};
@@ -55,18 +68,33 @@ Component const new_note([](Notebook book, Folder folder) {
     Column({.spacing = 12}, [=] {
         TextField(title, {.placeholder = "Title"})
            | Focused{focused}
-           | Font{.size = 28, .weight = Weight::Bold};
+           | Font{
+               .size = 28,
+               .weight = Weight::Bold,
+           };
         Picker(target, choices)
            | folder_picker
            | kLeft;
         TextEditor(body, {.placeholder = "Write something"})
            | Font{.size = 15};
     }) | Padding{24, 8, 24, 16}
-       | Frame{.width = kInfinity, .height = kInfinity, .max_width = 680}
+       | Frame{
+           .width = kInfinity,
+           .height = kInfinity,
+           .max_width = 680,
+       }
        | Frame{kInfinity, kInfinity}
        | NavigationTitle{"New note"}
        | NavigationActions{[=] {
-             Button("Save", [=] { book.add(*target, *title, *body); }, ink_button)
+             Button(
+                "Save",
+                [=] {
+                    book.add(
+                       *target,
+                       *title,
+                       *body);
+                },
+                ink_button)
                 | Shortcut{"s"}
                 | Disabled{(*title).empty()};
          }}

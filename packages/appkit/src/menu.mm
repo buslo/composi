@@ -118,7 +118,9 @@ std::vector<MenuBarElement *> &menu_bars() {
 
 } // namespace
 
-MenuBarElement::MenuBarElement() { menu_bars().push_back(this); }
+MenuBarElement::MenuBarElement() {
+    menu_bars().push_back(this);
+}
 
 MenuBarElement::~MenuBarElement() {
     std::erase(menu_bars(), this);
@@ -162,7 +164,8 @@ std::vector<ShortcutElement *> &elements() {
 }
 
 /// Clicks the first element below `element` that accepts it. `window` is a window of the app, and not a popup.
-bool activate(layout::Element &element, NSWindow *window) {
+bool activate(layout::Element &element,
+              NSWindow *window) {
     if (auto *visual = dynamic_cast<Visual *>(&element); visual != nullptr && owner_of(visual->view().window) == window && !OverlayElement::covers(visual->view()) && visual->activate()) {
         return true;
     }
@@ -175,7 +178,8 @@ bool activate(layout::Element &element, NSWindow *window) {
 }
 
 /// True if a text input must get a key without cmd and control.
-bool belongs_to_input(std::string const &key, NSWindow *window) {
+bool belongs_to_input(std::string const &key,
+                      NSWindow *window) {
     if (![window.firstResponder isKindOfClass:NSTextView.class]) {
         return false;
     }
@@ -189,10 +193,15 @@ bool belongs_to_input(std::string const &key, NSWindow *window) {
 
 } // namespace
 
-ShortcutElement::ShortcutElement() { elements().push_back(this); }
-ShortcutElement::~ShortcutElement() { std::erase(elements(), this); }
+ShortcutElement::ShortcutElement() {
+    elements().push_back(this);
+}
+ShortcutElement::~ShortcutElement() {
+    std::erase(elements(), this);
+}
 
-bool ShortcutElement::perform(NSEvent *event, NSWindow *window) {
+bool ShortcutElement::perform(NSEvent *event,
+                              NSWindow *window) {
     NSWindow *owner = owner_of(window);
     if (owner == nil) {
         return false;
@@ -217,21 +226,36 @@ namespace {
 
 struct ShortcutNode : layout::WrapperNode {
     Shortcut shortcut;
-    ShortcutNode(NodePtr node, Shortcut s) : WrapperNode(std::move(node)), shortcut(std::move(s)) {}
-    std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<ShortcutElement>(); }
-    void update(layout::Element &element) const override { static_cast<ShortcutElement &>(element).shortcut = shortcut; }
+    ShortcutNode(NodePtr node,
+                 Shortcut s)
+        : WrapperNode(std::move(node)),
+          shortcut(std::move(s)) {}
+    std::unique_ptr<layout::Element> make_element() const override {
+        return std::make_unique<ShortcutElement>();
+    }
+    void update(layout::Element &element) const override {
+        static_cast<ShortcutElement &>(element).shortcut = shortcut;
+    }
 };
 
 struct MenuBarNode : layout::LayoutNode {
     MenuBarElement::Menus menus;
-    explicit MenuBarNode(MenuBarElement::Menus m) : menus(std::move(m)) {}
-    std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<MenuBarElement>(); }
-    void update(layout::Element &element) const override { static_cast<MenuBarElement &>(element).set(menus); }
+    explicit MenuBarNode(MenuBarElement::Menus m)
+        : menus(std::move(m)) {}
+    std::unique_ptr<layout::Element> make_element() const override {
+        return std::make_unique<MenuBarElement>();
+    }
+    void update(layout::Element &element) const override {
+        static_cast<MenuBarElement &>(element).set(menus);
+    }
 };
 
 } // namespace
 
-Chain operator|(Chain chain, Shortcut shortcut) { return Chain{std::make_shared<ShortcutNode>(std::move(chain).release(), std::move(shortcut))}; }
+Chain operator|(Chain chain,
+                Shortcut shortcut) {
+    return Chain{std::make_shared<ShortcutNode>(std::move(chain).release(), std::move(shortcut))};
+}
 
 Chain MenuBar(NodeBuilder content) {
     return component([=] {

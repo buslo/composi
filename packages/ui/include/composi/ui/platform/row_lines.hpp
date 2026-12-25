@@ -18,7 +18,9 @@ public:
     std::vector<Line> lines;
 
 protected:
-    layout::Size pick_size(layout::Proposal proposal) override { return {proposal.width.value_or(0), proposal.height.value_or(0)}; }
+    layout::Size pick_size(layout::Proposal proposal) override {
+        return {proposal.width.value_or(0), proposal.height.value_or(0)};
+    }
 };
 
 /// The platform makes a LayoutNode whose element is a RowLinesElement.

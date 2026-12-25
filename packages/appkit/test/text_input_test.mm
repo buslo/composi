@@ -13,22 +13,32 @@
 namespace composi::ui {
 namespace {
 
-NSTextField *field(Fixture &f) { return static_cast<NSTextField *>(f.root().subviews[0]); }
-NSTextView *editor(Fixture &f) { return static_cast<NSTextView *>(static_cast<NSScrollView *>(f.root().subviews[0]).documentView); }
+NSTextField *field(Fixture &f) {
+    return static_cast<NSTextField *>(f.root().subviews[0]);
+}
+NSTextView *editor(Fixture &f) {
+    return static_cast<NSTextView *>(static_cast<NSScrollView *>(f.root().subviews[0]).documentView);
+}
 
 /// Gives the focus to the input, and returns the view that gets the keys.
-NSTextView *focus(Fixture &f, NSView *input) {
+NSTextView *focus(Fixture &f,
+                  NSView *input) {
     [f.window() makeFirstResponder:input];
     return static_cast<NSTextView *>(f.window().firstResponder);
 }
 
-void type(NSTextView *view, NSString *text) { [view insertText:text replacementRange:NSMakeRange(NSNotFound, 0)]; }
+void type(NSTextView *view,
+          NSString *text) {
+    [view insertText:text replacementRange:NSMakeRange(NSNotFound, 0)];
+}
 
 } // namespace
 
 TEST(TextField, TheTextGoesToTheStateAndBack) {
     State text{"a"};
-    Fixture f([=] { TextField(text); });
+    Fixture f([=] {
+        TextField(text);
+    });
     EXPECT_STREQ(field(f).stringValue.UTF8String, "a");
 
     NSTextView *keys = focus(f, field(f));
@@ -60,10 +70,12 @@ TEST(TextField, EnterSubmitsAndCanClearTheText) {
     State text{""};
     std::string sent;
     Fixture f([=, &sent] {
-        TextField(text, {.on_submit = [=, &sent] {
-                      sent = *text;
-                      text = "";
-                  }});
+        TextField(
+           text,
+           {.on_submit = [=, &sent] {
+               sent = *text;
+               text = "";
+           }});
     });
     NSTextView *keys = focus(f, field(f));
     type(keys, @"hi");
@@ -77,7 +89,11 @@ TEST(TextField, EnterSubmitsAndCanClearTheText) {
 
 TEST(TextField, HasTheFontOfTheModifiersAndNoDecoration) {
     State text{"a"};
-    Fixture f([=] { TextField(text) | Font{.size = 30} | Foreground{{1, 0, 0}}; });
+    Fixture f([=] {
+        TextField(text)
+           | Font{.size = 30}
+           | Foreground{{1, 0, 0}};
+    });
     EXPECT_EQ(field(f).font.pointSize, 30);
     EXPECT_EQ(field(f).textColor.redComponent, 1);
     EXPECT_GT(field(f).frame.size.height, 30);
@@ -88,11 +104,15 @@ TEST(TextField, HasTheFontOfTheModifiersAndNoDecoration) {
 
 TEST(TextEditor, FillsTheSpaceOrFollowsItsText) {
     State text{""};
-    Fixture fill([=] { TextEditor(text); });
+    Fixture fill([=] {
+        TextEditor(text);
+    });
     EXPECT_TRUE(NSEqualSizes(fill.root().subviews[0].frame.size, NSMakeSize(200, 100)));
     EXPECT_GT(editor(fill).frame.size.height, 90); // a click below the text goes to the text. AppKit takes a few points away
 
-    Fixture f([=] { TextEditor(text, {.max_lines = 3}); });
+    Fixture f([=] {
+        TextEditor(text, {.max_lines = 3});
+    });
     auto const height = [&](std::string const &value) {
         text = value;
         f.app.update();
@@ -100,23 +120,43 @@ TEST(TextEditor, FillsTheSpaceOrFollowsItsText) {
     };
     double const one = height("");
     EXPECT_EQ(height("a"), one);
-    EXPECT_NEAR(height("a\n"), one * 2, 1); // the empty line has the cursor
-    EXPECT_NEAR(height("many words that do not fit on one line"), one * 2, 1);
-    EXPECT_NEAR(height("1\n2\n3\n4\n5"), one * 3, 1);
-    EXPECT_NEAR(editor(f).frame.size.height, one * 5, 2); // the rest scrolls
+    EXPECT_NEAR(
+       height("a\n"),
+       one * 2,
+       1); // the empty line has the cursor
+    EXPECT_NEAR(
+       height("many words that do not fit on one line"),
+       one * 2,
+       1);
+    EXPECT_NEAR(
+       height("1\n2\n3\n4\n5"),
+       one * 3,
+       1);
+    EXPECT_NEAR(
+       editor(f).frame.size.height,
+       one * 5,
+       2); // the rest scrolls
     EXPECT_EQ(height("a"), one);
 }
 
 TEST(TextEditor, EnterSubmitsOnlyWithAFunction) {
     State text{""};
-    Fixture plain([=] { TextEditor(text); });
+    Fixture plain([=] {
+        TextEditor(text);
+    });
     NSTextView *keys = focus(plain, editor(plain));
     type(keys, @"a");
     [keys doCommandBySelector:@selector(insertNewline:)];
     EXPECT_EQ(*text, "a\n");
 
     int sent = 0;
-    Fixture f([=, &sent] { TextEditor(text, {.on_submit = [&sent] { ++sent; }}); });
+    Fixture f([=, &sent] {
+        TextEditor(
+           text,
+           {.on_submit = [&sent] {
+               ++sent;
+           }});
+    });
     [focus(f, editor(f)) doCommandBySelector:@selector(insertNewline:)];
     EXPECT_EQ(sent, 1);
     EXPECT_EQ(*text, "a\n");
@@ -124,7 +164,9 @@ TEST(TextEditor, EnterSubmitsOnlyWithAFunction) {
 
 TEST(TextField, AnUndoWritesTheState) {
     State text{""};
-    Fixture f([=] { TextField(text); });
+    Fixture f([=] {
+        TextField(text);
+    });
     [f.window() makeFirstResponder:field(f)];
     auto *editor = static_cast<NSTextView *>(f.window().firstResponder);
     type(editor, @"hello");
@@ -141,7 +183,9 @@ TEST(TextEditor, UndoBelongsToOneState) {
     State first{""};
     State second{"other"};
     State use_first{true};
-    Fixture f([=] { TextEditor(*use_first ? first : second); });
+    Fixture f([=] {
+        TextEditor(*use_first ? first : second);
+    });
     NSTextView *keys = focus(f, editor(f));
     type(keys, @"hello");
     f.app.update();
@@ -162,7 +206,9 @@ TEST(TextEditor, UndoBelongsToOneState) {
 
 TEST(SelectableText, IsAsLargeAsItsTextAndWraps) {
     State text{"a"};
-    Fixture f([=] { SelectableText(*text) | kWindow; });
+    Fixture f([=] {
+        SelectableText(*text) | kWindow;
+    });
     auto *view = static_cast<NSTextView *>(f.root().subviews[0]);
     double const line = view.frame.size.height;
     EXPECT_LT(view.frame.size.width, 20);
@@ -178,7 +224,12 @@ TEST(SelectableText, KeepsTheSelectionButTakesNoTextAndNoTab) {
     Fixture f([=, &clicks] {
         Column([=, &clicks] {
             SelectableText("some text") | Font{.size = *size};
-            Button("OK", [&clicks] { ++clicks; }) | Shortcut{.key = kReturnKey, .command = false};
+            Button("OK", [&clicks] {
+                ++clicks;
+            }) | Shortcut{
+                .key = kReturnKey,
+                .command = false,
+            };
         });
     });
     auto *view = static_cast<NSTextView *>(f.root().subviews[0]);

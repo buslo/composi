@@ -41,7 +41,9 @@ TEST(Binding, SignalFormEvaluatedInScopeSubscribes) {
     State<int> s{1};
     Binding<int> b{s};
     int seen = -1;
-    Scope scope([&] { seen = b.evaluate(); }); // evaluate inside a scope records the dep
+    Scope scope([&] {
+        seen = b.evaluate();
+    }); // evaluate inside a scope records the dep
     scope.run();
     EXPECT_EQ(seen, 1);
 
@@ -53,11 +55,15 @@ TEST(Binding, SignalFormEvaluatedInScopeSubscribes) {
 TEST(Binding, ClosureFormIsReactiveAndTracksReads) {
     State<int> a{2};
     State<int> b{3};
-    Binding<int> sum{[a = a, b = b] { return *a + *b; }};
+    Binding<int> sum{[a = a, b = b] {
+        return *a + *b;
+    }};
     EXPECT_TRUE(sum.reactive());
 
     int seen = -1;
-    Scope scope([&] { seen = sum.evaluate(); });
+    Scope scope([&] {
+        seen = sum.evaluate();
+    });
     scope.run();
     EXPECT_EQ(seen, 5);
 

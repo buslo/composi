@@ -13,7 +13,8 @@ std::chrono::local_seconds to_local(std::chrono::sys_seconds date);
 std::chrono::sys_seconds from_local(std::chrono::local_seconds local);
 
 /// The short date and the time without seconds, for the button.
-std::string date_label(std::chrono::local_seconds local, DateParts parts);
+std::string date_label(std::chrono::local_seconds local,
+                       DateParts parts);
 
 /// The full name of a day, for a screen reader.
 std::string day_label(std::chrono::local_days day);

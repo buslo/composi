@@ -34,10 +34,13 @@ struct Draggable {
 
     template <class T>
         requires(std::copy_constructible<std::decay_t<T>> && !std::same_as<std::decay_t<T>, Draggable>)
-    explicit Draggable(T &&v) : value(std::forward<T>(v)) {}
-    explicit Draggable(char const *text) : value(std::string(text)) {}
+    explicit Draggable(T &&v)
+        : value(std::forward<T>(v)) {}
+    explicit Draggable(char const *text)
+        : value(std::string(text)) {}
 };
-Chain operator|(Chain chain, Draggable draggable);
+Chain operator|(Chain chain,
+                Draggable draggable);
 
 /// Runs `action` when the user drops a value of the type T on the element. Files and std::string also come from other apps.
 /// `over` is true while such a value is on the element, so that the content can show it:
@@ -53,13 +56,23 @@ struct DropTarget {
 
 namespace detail {
 /// `type` is the only one that `action` gets.
-Chain drop_target(Chain chain, std::type_info const &type, std::function<void(std::any const &)> action, std::function<void(bool)> over);
+Chain drop_target(Chain chain,
+                  std::type_info const &type,
+                  std::function<void(std::any const &)> action,
+                  std::function<void(bool)> over);
 } // namespace detail
 
 template <class T>
-Chain operator|(Chain chain, DropTarget<T> target) {
-    auto const drop = [action = std::move(target.action)](std::any const &value) { action(std::any_cast<T const &>(value)); };
-    return detail::drop_target(std::move(chain), typeid(T), drop, target.over ? target.over->write : nullptr);
+Chain operator|(Chain chain,
+                DropTarget<T> target) {
+    auto const drop = [action = std::move(target.action)](std::any const &value) {
+        action(std::any_cast<T const &>(value));
+    };
+    return detail::drop_target(
+       std::move(chain),
+       typeid(T),
+       drop,
+       target.over ? target.over->write : nullptr);
 }
 
 } // namespace composi::ui

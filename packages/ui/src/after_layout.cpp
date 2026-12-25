@@ -15,7 +15,9 @@ std::vector<std::function<void()>> &tasks() {
 
 } // namespace
 
-void after_layout(std::function<void()> write) { tasks().push_back(std::move(write)); }
+void after_layout(std::function<void()> write) {
+    tasks().push_back(std::move(write));
+}
 
 bool run_after_layout() {
     auto const all = std::exchange(tasks(), {});

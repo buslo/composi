@@ -25,10 +25,16 @@ Component const member_row([](std::size_t person) {
     bool const online = who.status != kOffline;
 
     Row({.spacing = 10}, [=] {
-        avatar(person, 32, background::panel);
+        avatar(
+           person,
+           32,
+           background::panel);
         Column({.align = Align::Start}, [=] {
             Text(who.name)
-               | Font{.size = 14, .weight = Weight::Medium}
+               | Font{
+                   .size = 14,
+                   .weight = Weight::Medium,
+               }
                | Foreground{online ? ColorStyle(who.color) : foreground::muted};
             if (!who.activity.empty()) {
                 Text(who.activity)
@@ -38,7 +44,8 @@ Component const member_row([](std::size_t person) {
             }
         });
     }) | kLeft
-       | Padding{8, 4} | Background{[=] {
+       | Padding{8, 4}
+       | Background{[=] {
              if (*hovered) {
                  Fill(RoundedRectangle{4}, background::hovered);
              }
@@ -60,12 +67,18 @@ Component const member_list([] {
             }
         }
         Text(name + " — " + std::to_string(found.size()))
-           | Font{.size = 11, .weight = Weight::Semibold}
+           | Font{
+               .size = 11,
+               .weight = Weight::Semibold,
+           }
            | Foreground{foreground::muted}
            | kLeft
            | Padding{8, 12, 8, 4};
         for (std::size_t const person : found) {
-            Keyed(person, member_row, person);
+            Keyed(
+               person,
+               member_row,
+               person);
         }
     };
 
@@ -83,7 +96,12 @@ Component const member_list([] {
            | Background{[] {
                  Fill(RoundedRectangle{4}, background::rail);
              }}
-           | Padding{12, has_buttons ? 0.0 : 12.0, 12, 0};
+           | Padding{
+               12,
+               has_buttons ? 0.0 : 12.0,
+               12,
+               0,
+           };
         Scroll([=] {
             Column([=] {
                 group("ONLINE", true);

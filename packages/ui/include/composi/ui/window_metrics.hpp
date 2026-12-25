@@ -18,21 +18,31 @@ struct WindowButtons {
     double height = 0;
 
     /// The width to keep free at one side of the top row, or 0 if the buttons are not there.
-    double width_at(layout::Align side) const { return visible && side == edge ? width : 0; }
+    double width_at(layout::Align side) const {
+        return visible && side == edge ? width : 0;
+    }
 
     bool operator==(WindowButtons const &) const = default;
 };
 
 /// How much space a window has on one axis, for a layout with more than one form. The tiers have an order: `tier >= SizeTier::Medium`.
-enum class SizeTier { Compact, // a narrow window, with one column
-                      Medium,
-                      Expanded };
+enum class SizeTier {
+    Compact, // a narrow window, with one column
+    Medium,
+    Expanded
+};
 
 /// The tier of a width in points. Medium starts at 600, and Expanded starts at 840.
-constexpr SizeTier width_tier_of(double width) { return width < 600 ? SizeTier::Compact : width < 840 ? SizeTier::Medium : SizeTier::Expanded; }
+constexpr SizeTier width_tier_of(double width) {
+    return width < 600 ? SizeTier::Compact : width < 840 ? SizeTier::Medium
+                                                         : SizeTier::Expanded;
+}
 
 /// The tier of a height in points. Medium starts at 480, and Expanded starts at 900.
-constexpr SizeTier height_tier_of(double height) { return height < 480 ? SizeTier::Compact : height < 900 ? SizeTier::Medium : SizeTier::Expanded; }
+constexpr SizeTier height_tier_of(double height) {
+    return height < 480 ? SizeTier::Compact : height < 900 ? SizeTier::Medium
+                                                           : SizeTier::Expanded;
+}
 
 /// The space of a window, and what the system puts in front of its content.
 struct WindowMetrics {

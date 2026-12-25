@@ -14,19 +14,24 @@ namespace composi::ui {
 
 /// One entry of a menu. No tree can show it, so a MenuItem() in a window is an error.
 struct EntryNode : Node {
-    enum class Kind { Item,
-                      SubMenu,
-                      Divider };
+    enum class Kind {
+        Item,
+        SubMenu,
+        Divider
+    };
     Kind kind;
     std::string title;
     std::function<void()> action;
     MenuItemOptions options;
     NodeBuilder content;
-    explicit EntryNode(Kind k) : kind(k) {}
+    explicit EntryNode(Kind k)
+        : kind(k) {}
     void apply(PlatformHandle) const override {}
 
     /// False for a line and for a disabled item.
-    bool can_choose() const { return kind == Kind::SubMenu || (kind == Kind::Item && !options.disabled); }
+    bool can_choose() const {
+        return kind == Kind::SubMenu || (kind == Kind::Item && !options.disabled);
+    }
 };
 using Entries = std::vector<std::shared_ptr<EntryNode const>>;
 

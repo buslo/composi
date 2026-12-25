@@ -25,7 +25,8 @@ Size BoxElement::pick_size(Proposal proposal) {
     return size;
 }
 
-void BoxElement::place_children(Proposal proposal, Size size) {
+void BoxElement::place_children(Proposal proposal,
+                                Size size) {
     for (Element *child : children()) {
         child->place(align.place(size, child->measure(proposal)), proposal);
     }
@@ -36,7 +37,8 @@ namespace {
 /// The code of a stack works along its direction (`main`) and across it (`cross`), for both axes.
 class StackElement : public Element {
 public:
-    explicit StackElement(Axis axis) : axis_(axis) {}
+    explicit StackElement(Axis axis)
+        : axis_(axis) {}
 
     Stack options;
 
@@ -51,11 +53,17 @@ protected:
         return make<Size>(main, cross);
     }
 
-    void place_children(Proposal proposal, Size size) override {
+    void place_children(Proposal proposal,
+                        Size size) override {
         double const space = axis_ == Axis::Horizontal ? size.height : size.width;
         double main = 0;
         for (Item const &item : offer(proposal)) {
-            item.child->place(make<Point>(main, aligned(options.align, space, item.cross)), item.proposal);
+            item.child->place(
+               make<Point>(main, aligned(
+                                    options.align,
+                                    space,
+                                    item.cross)),
+               item.proposal);
             main += item.main + options.spacing;
         }
     }
@@ -69,13 +77,18 @@ private:
     };
 
     template <class T>
-    T make(auto main, auto cross) const {
+    T make(auto main,
+           auto cross) const {
         return axis_ == Axis::Horizontal ? T{main, cross} : T{cross, main};
     }
 
-    double gaps() const { return children().empty() ? 0 : options.spacing * static_cast<double>(children().size() - 1); }
+    double gaps() const {
+        return children().empty() ? 0 : options.spacing * static_cast<double>(children().size() - 1);
+    }
 
-    void measure(Item &item, std::optional<double> main, std::optional<double> cross) const {
+    void measure(Item &item,
+                 std::optional<double> main,
+                 std::optional<double> cross) const {
         item.proposal = make<Proposal>(main, cross);
         Size const size = item.child->measure(item.proposal);
         item.main = axis_ == Axis::Horizontal ? size.width : size.height;
@@ -85,9 +98,14 @@ private:
         }
     }
 
-    double main_size(Element *child, double main, std::optional<double> cross) const {
+    double main_size(Element *child,
+                     double main,
+                     std::optional<double> cross) const {
         Item item{child};
-        measure(item, main, cross);
+        measure(
+           item,
+           main,
+           cross);
         return item.main;
     }
 
@@ -104,7 +122,10 @@ private:
         }
         if (!space.has_value() || *space == kInfinity) {
             for (Item &item : items) {
-                measure(item, space, cross);
+                measure(
+                   item,
+                   space,
+                   cross);
             }
             return items;
         }
@@ -119,17 +140,35 @@ private:
         turns.reserve(items.size());
         double reserved = 0; // the smallest sizes of the children that did not pick yet
         for (Item &item : items) {
-            double const smallest = main_size(item.child, 0, cross);
-            turns.push_back({item.child->is_spacer(), main_size(item.child, kInfinity, cross) - smallest, smallest, &item});
+            double const smallest = main_size(
+               item.child,
+               0,
+               cross);
+            turns.push_back({
+                item.child->is_spacer(),
+                main_size(item.child, kInfinity, cross) - smallest,
+                smallest,
+                &item,
+            });
             reserved += smallest;
         }
-        std::ranges::stable_sort(turns, [](Turn const &a, Turn const &b) { return std::pair(a.spacer, a.flexibility) < std::pair(b.spacer, b.flexibility); });
+        std::ranges::stable_sort(turns, [](Turn const &a, Turn const &b) {
+            return std::pair(a.spacer, a.flexibility) < std::pair(b.spacer, b.flexibility);
+        });
 
         double rest = std::max(0.0, *space - gaps());
         for (std::size_t i = 0; i < turns.size(); ++i) {
-            auto const same_group = std::count_if(turns.begin() + static_cast<std::ptrdiff_t>(i), turns.end(), [&](Turn const &turn) { return turn.spacer == turns[i].spacer; });
+            auto const same_group = std::count_if(
+               turns.begin() + static_cast<std::ptrdiff_t>(i),
+               turns.end(),
+               [&](Turn const &turn) {
+                   return turn.spacer == turns[i].spacer;
+               });
             reserved -= turns[i].smallest;
-            measure(*turns[i].item, std::max(0.0, std::min(rest / static_cast<double>(same_group), rest - reserved)), cross);
+            measure(
+               *turns[i].item,
+               std::max(0.0, std::min(rest / static_cast<double>(same_group), rest - reserved)),
+               cross);
             rest = std::max(0.0, rest - turns[i].item->main);
         }
         return items;
@@ -140,49 +179,91 @@ private:
 
 class SpacerElement : public Element {
 public:
-    bool is_spacer() const override { return true; }
+    bool is_spacer() const override {
+        return true;
+    }
 
 protected:
-    Size pick_size(Proposal proposal) override { return {proposal.width.value_or(0), proposal.height.value_or(0)}; }
+    Size pick_size(Proposal proposal) override {
+        return {proposal.width.value_or(0), proposal.height.value_or(0)};
+    }
 };
 
 struct ContainerNode : LayoutNode {
     NodeBuilder content;
-    explicit ContainerNode(NodeBuilder c) : content(std::move(c)) {}
-    NodeList build_content() const override { return content_scope(content); }
-    std::size_t identity_salt() const override { return content.identity(); }
+    explicit ContainerNode(NodeBuilder c)
+        : content(std::move(c)) {}
+    NodeList build_content() const override {
+        return content_scope(content);
+    }
+    std::size_t identity_salt() const override {
+        return content.identity();
+    }
 };
 
 template <Axis axis>
 struct StackNode : ContainerNode {
     Stack options;
-    StackNode(Stack o, NodeBuilder c) : ContainerNode(std::move(c)), options(o) {}
-    std::unique_ptr<Element> make_element() const override { return std::make_unique<StackElement>(axis); }
-    void update(Element &element) const override { static_cast<StackElement &>(element).options = options; }
+    StackNode(Stack o,
+              NodeBuilder c)
+        : ContainerNode(std::move(c)),
+          options(o) {}
+    std::unique_ptr<Element> make_element() const override {
+        return std::make_unique<StackElement>(axis);
+    }
+    void update(Element &element) const override {
+        static_cast<StackElement &>(element).options = options;
+    }
 };
 
 struct BoxNode : ContainerNode {
     Alignment align;
-    BoxNode(Alignment a, NodeBuilder c) : ContainerNode(std::move(c)), align(a) {}
-    std::unique_ptr<Element> make_element() const override { return std::make_unique<BoxElement>(); }
-    void update(Element &element) const override { static_cast<BoxElement &>(element).align = align; }
+    BoxNode(Alignment a,
+            NodeBuilder c)
+        : ContainerNode(std::move(c)),
+          align(a) {}
+    std::unique_ptr<Element> make_element() const override {
+        return std::make_unique<BoxElement>();
+    }
+    void update(Element &element) const override {
+        static_cast<BoxElement &>(element).align = align;
+    }
 };
 
 struct SpacerNode : LayoutNode {
-    std::unique_ptr<Element> make_element() const override { return std::make_unique<SpacerElement>(); }
+    std::unique_ptr<Element> make_element() const override {
+        return std::make_unique<SpacerElement>();
+    }
 };
 
 } // namespace
 
-Chain Row(NodeBuilder content) { return Row({}, std::move(content)); }
-Chain Row(Stack options, NodeBuilder content) { return Chain{std::make_shared<StackNode<Axis::Horizontal>>(options, std::move(content))}; }
+Chain Row(NodeBuilder content) {
+    return Row({}, std::move(content));
+}
+Chain Row(Stack options,
+          NodeBuilder content) {
+    return Chain{std::make_shared<StackNode<Axis::Horizontal>>(options, std::move(content))};
+}
 
-Chain Column(NodeBuilder content) { return Column({}, std::move(content)); }
-Chain Column(Stack options, NodeBuilder content) { return Chain{std::make_shared<StackNode<Axis::Vertical>>(options, std::move(content))}; }
+Chain Column(NodeBuilder content) {
+    return Column({}, std::move(content));
+}
+Chain Column(Stack options,
+             NodeBuilder content) {
+    return Chain{std::make_shared<StackNode<Axis::Vertical>>(options, std::move(content))};
+}
 
-Chain Box(NodeBuilder content) { return Box({}, std::move(content)); }
-Chain Box(Alignment align, NodeBuilder content) { return Chain{std::make_shared<BoxNode>(align, std::move(content))}; }
+Chain Box(NodeBuilder content) {
+    return Box({}, std::move(content));
+}
+Chain Box(Alignment align,
+          NodeBuilder content) {
+    return Chain{std::make_shared<BoxNode>(align, std::move(content))};
+}
 
-Chain Spacer() { return Chain{std::make_shared<SpacerNode>()}; }
+Chain Spacer() {
+    return Chain{std::make_shared<SpacerNode>()};
+}
 
 } // namespace composi::layout

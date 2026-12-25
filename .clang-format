@@ -27,12 +27,29 @@ BreakBeforeBinaryOperators: NonAssignment
 ContinuationIndentWidth: 3
 BracedInitializerIndentWidth: 4
 
-# ColumnLimit 0 disables width-based reflow: clang-format PRESERVES the manual
-# line breaks in the source. This is the only way to keep one pipe per line —
-# clang-format has no option to force a break per binary operator. Trade-off:
-# nothing auto-wraps; long lines are managed by hand.
+# With 0, clang-format keeps the line breaks of the source and adds none for the width.
+# The linter adds the break before each modifier: see docs/lint.md.
 ColumnLimit: 0
 
 # Attached braces with a space before: `if (x) {`.
 BreakBeforeBraces: Attach
 SpaceBeforeParens: ControlStatements
+
+# A body with code is never on one line, so a breakpoint and a diff can point at each statement.
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortEnumsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLambdasOnASingleLine: Empty
+AllowShortLoopsOnASingleLine: false
+
+# If a chain has more than one line, each part has its own line.
+BreakBinaryOperations: OnePerLine
+
+# Keeps the parameters on one line each. The linter adds the breaks, because AlwaysOnePerLine also breaks `std::map<int, Mail>`.
+BinPackParameters: OnePerLine
+
+# The members that a constructor sets come below it, one on each line.
+PackConstructorInitializers: Never
+ConstructorInitializerIndentWidth: 4

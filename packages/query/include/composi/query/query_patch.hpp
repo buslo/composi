@@ -17,7 +17,8 @@ public:
     /// Changes the value for one input: `patch.update<GetMail>(id, [=](Mail &mail) { mail.starred = true; })`.
     /// For a method with `next`, the value is the std::vector of all loaded items.
     template <QueryMethod M, std::invocable<detail::ShownBy<M> &> F>
-    void update(InputOf<M> const &input, F change) {
+    void update(InputOf<M> const &input,
+                F change) {
         add<M>([=](InputOf<M> const &one, detail::ShownBy<M> &value) {
             if (one == input) {
                 change(value);
@@ -33,20 +34,27 @@ public:
         if constexpr (std::invocable<F const &, InputOf<M> const &, detail::ShownBy<M> &>) {
             add<M>(std::move(change));
         } else {
-            add<M>([change = std::move(change)](InputOf<M> const &, detail::ShownBy<M> &value) { change(value); });
+            add<M>([change = std::move(change)](InputOf<M> const &, detail::ShownBy<M> &value) {
+                change(value);
+            });
         }
     }
 
 private:
     template <QueryMethod M>
     friend class Mutation;
-    QueryPatch(detail::QueryCore &core, std::size_t mutation) : core_(core), mutation_(mutation) {}
+    QueryPatch(detail::QueryCore &core,
+               std::size_t mutation)
+        : core_(core),
+          mutation_(mutation) {}
 
     template <class M, class F>
     void add(F const &change) {
         using Entry = typename detail::EntryType<M>::type;
         core_.template for_each<Entry>([&](Entry &entry) {
-            entry.patch(mutation_, [change, input = entry.input](void *value) { change(input, *static_cast<detail::ShownBy<M> *>(value)); });
+            entry.patch(mutation_, [change, input = entry.input](void *value) {
+                change(input, *static_cast<detail::ShownBy<M> *>(value));
+            });
         });
     }
 

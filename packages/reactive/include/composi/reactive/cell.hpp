@@ -27,14 +27,22 @@ public:
     void mark_staged();
 
     /// Moves the pending value to the committed value. Returns true if the committed value changed.
-    virtual bool commit_pending() { return false; }
+    virtual bool commit_pending() {
+        return false;
+    }
 
     /// The scope that computes this cell. It is null for a State cell.
-    Scope *producer() const { return producer_; }
-    void set_producer(Scope *scope) { producer_ = scope; }
+    Scope *producer() const {
+        return producer_;
+    }
+    void set_producer(Scope *scope) {
+        producer_ = scope;
+    }
 
     /// The number of subscribed scopes. Use it in tests only.
-    std::size_t subscriber_count() const { return subscribers_.size(); }
+    std::size_t subscriber_count() const {
+        return subscribers_.size();
+    }
 
 private:
     friend class Scope;
@@ -48,12 +56,15 @@ private:
 /// A cell that holds a T. Each State<T> that points to it keeps it alive.
 template <class T>
 struct StateCell : CellBase {
-    explicit StateCell(T v) : committed(std::move(v)) {}
+    explicit StateCell(T v)
+        : committed(std::move(v)) {}
 
     T committed;
 
     /// The pending value, or the committed value if there is no pending one.
-    T const &newest() const { return pending_.has_value() ? *pending_ : committed; }
+    T const &newest() const {
+        return pending_.has_value() ? *pending_ : committed;
+    }
 
     /// Parks `value` until the next commit. A value equal to the current pending or committed value is dropped.
     void stage(T value) {

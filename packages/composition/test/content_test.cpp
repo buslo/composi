@@ -37,16 +37,22 @@ namespace {
 struct Container : Node {
     std::vector<std::shared_ptr<Node>> kids;
     void apply(PlatformHandle) const override {}
-    std::vector<std::shared_ptr<Node>> build_content() const override { return kids; }
+    std::vector<std::shared_ptr<Node>> build_content() const override {
+        return kids;
+    }
 };
 
 struct Leaf : Node {
     void apply(PlatformHandle) const override {}
 };
 
-std::shared_ptr<Leaf> leaf() { return std::make_shared<Leaf>(); }
+std::shared_ptr<Leaf> leaf() {
+    return std::make_shared<Leaf>();
+}
 
-Instance root_instance() { return Instance{0}; }
+Instance root_instance() {
+    return Instance{0};
+}
 
 } // namespace
 
@@ -56,7 +62,10 @@ TEST(Content, ChildrenCreatedUnderParentHandle) {
     auto c = std::make_shared<Container>();
     c->kids = {leaf(), leaf()};
 
-    reconcile({c}, root, ap);
+    reconcile(
+       {c},
+       root,
+       ap);
 
     ASSERT_EQ(ap.count('c'), 3); // container + 2 children
     PlatformHandle container = ap.ops.at(0).handle;
@@ -72,13 +81,19 @@ TEST(Content, UpdateReusesChildHandles) {
     Instance root = root_instance();
     auto c = std::make_shared<Container>();
     c->kids = {leaf()};
-    reconcile({c}, root, ap);
+    reconcile(
+       {c},
+       root,
+       ap);
     ASSERT_EQ(ap.count('c'), 2);
 
     ap.clear();
     auto c2 = std::make_shared<Container>(); // same type+position -> matched; content re-descends
     c2->kids = {leaf()};
-    reconcile({c2}, root, ap);
+    reconcile(
+       {c2},
+       root,
+       ap);
     EXPECT_EQ(ap.count('c'), 0); // child handle reused
     EXPECT_EQ(ap.count('u'), 2); // container + child updated
     EXPECT_EQ(ap.count('d'), 0);
@@ -89,20 +104,33 @@ TEST(Content, RemovingContentDestroysChildren) {
     Instance root = root_instance();
     auto c = std::make_shared<Container>();
     c->kids = {leaf(), leaf()};
-    reconcile({c}, root, ap);
+    reconcile(
+       {c},
+       root,
+       ap);
 
     ap.clear();
     auto empty = std::make_shared<Container>(); // now builds no content
-    reconcile({empty}, root, ap);
+    reconcile(
+       {empty},
+       root,
+       ap);
     EXPECT_EQ(ap.count('d'), 2); // both children torn down
 }
 
 TEST(Content, WindowDescendsIntoSurface) {
     RecordingApplier ap;
     Instance root = root_instance();
-    NodeBuilder b([] { Window("game", [] { Box(); }); });
+    NodeBuilder b([] {
+        Window("game", [] {
+            Box();
+        });
+    });
 
-    reconcile(b.build(), root, ap);
+    reconcile(
+       b.build(),
+       root,
+       ap);
 
     ASSERT_EQ(ap.count('c'), 2); // window + its content surface
     PlatformHandle window = ap.ops.at(0).handle;
@@ -118,10 +146,15 @@ TEST(Content, WindowContentDescendsThroughModifiers) {
     RecordingApplier ap;
     Instance root = root_instance();
     NodeBuilder b([] {
-        Window("g", [] { Box(); }) | Width{800};
+        Window("g", [] {
+            Box();
+        }) | Width{800};
     });
 
-    reconcile(b.build(), root, ap);
+    reconcile(
+       b.build(),
+       root,
+       ap);
 
     ASSERT_EQ(ap.count('c'), 2); // window + content surface, despite the Width modifier
     PlatformHandle window = ap.ops.at(0).handle;
@@ -145,7 +178,9 @@ TEST(Content, StateDrivenChildIsReconciledInAndOut) {
             }
         });
     });
-    NodeBuilder body([&] { screen(); });
+    NodeBuilder body([&] {
+        screen();
+    });
     Composition comp(body, ap);
 
     comp.mount();
@@ -181,7 +216,9 @@ TEST(Content, WindowContentIsItsOwnScope) {
             }
         });
     });
-    NodeBuilder body([&] { screen(); });
+    NodeBuilder body([&] {
+        screen();
+    });
     Composition comp(body, ap);
 
     comp.mount();
@@ -225,7 +262,9 @@ TEST(Content, ContainerContentScopesAreLocalBoundaries) {
             });
         });
     });
-    NodeBuilder body([&] { screen(); });
+    NodeBuilder body([&] {
+        screen();
+    });
     Composition comp(body, ap);
 
     comp.mount();
@@ -268,7 +307,9 @@ TEST(Content, NestedContentIsItsOwnScope) {
             });
         });
     });
-    NodeBuilder body([&] { screen(); });
+    NodeBuilder body([&] {
+        screen();
+    });
     Composition comp(body, ap);
 
     comp.mount();
@@ -290,10 +331,19 @@ TEST(Content, NestedContentIsItsOwnScope) {
 TEST(Content, ChildOfNestedComponentAttachesToNearestRealHandle) {
     RecordingApplier ap;
     Instance root = root_instance();
-    Component Inner([] { Box(); });
-    NodeBuilder b([&] { Window("w", [&] { Inner(); }); });
+    Component Inner([] {
+        Box();
+    });
+    NodeBuilder b([&] {
+        Window("w", [&] {
+            Inner();
+        });
+    });
 
-    reconcile(b.build(), root, ap);
+    reconcile(
+       b.build(),
+       root,
+       ap);
 
     ASSERT_EQ(ap.count('c'), 2); // window + surface; Inner is grouping -> no handle of its own
     PlatformHandle window = ap.ops.at(0).handle;
@@ -316,7 +366,9 @@ TEST(Content, ChildSinkRerunsWithoutReconcilingContent) {
             });
         });
     });
-    NodeBuilder body([&] { screen(); });
+    NodeBuilder body([&] {
+        screen();
+    });
     Composition comp(body, ap);
 
     comp.mount();

@@ -12,10 +12,16 @@ namespace composi::ui {
 Color accent_color() {
     static auto const &settings = forever(winrt::Windows::UI::ViewManagement::UISettings());
     WinColor const color = settings.GetColorValue(winrt::Windows::UI::ViewManagement::UIColorType::Accent);
-    return {color.R / 255.0, color.G / 255.0, color.B / 255.0};
+    return {
+        color.R / 255.0,
+        color.G / 255.0,
+        color.B / 255.0,
+    };
 }
 
-Appearance read_system_appearance() { return system_is_dark() ? Appearance::Dark : Appearance::Light; }
+Appearance read_system_appearance() {
+    return system_is_dark() ? Appearance::Dark : Appearance::Light;
+}
 
 std::string shortcut_label(Shortcut const &shortcut) {
     static std::array<std::pair<std::string, char const *>, 14> const names{{
@@ -46,6 +52,12 @@ std::string shortcut_label(Shortcut const &shortcut) {
     return std::string(ctrl ? "Ctrl+" : "") + (shortcut.option ? "Alt+" : "") + (shortcut.shift ? "Shift+" : "") + label;
 }
 
-Shortcut back_shortcut() { return {.key = kLeftKey, .command = false, .option = true}; }
+Shortcut back_shortcut() {
+    return {
+        .key = kLeftKey,
+        .command = false,
+        .option = true,
+    };
+}
 
 } // namespace composi::ui

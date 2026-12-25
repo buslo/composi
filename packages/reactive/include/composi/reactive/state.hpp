@@ -17,14 +17,23 @@ namespace detail {
 
 /// Returns the cell that the active scope keeps for `site`, or a new cell if no scope is active.
 template <class T>
-std::shared_ptr<StateCell<T>> cell_at(T initial, std::source_location const &site) {
-    auto const make = [&] { return std::make_shared<StateCell<T>>(std::move(initial)); };
+std::shared_ptr<StateCell<T>> cell_at(T initial,
+                                      std::source_location const &site) {
+    auto const make = [&] {
+        return std::make_shared<StateCell<T>>(std::move(initial));
+    };
     Scope *scope = Scope::current();
     if (scope == nullptr) {
         return make();
     }
     using Slot = Holder<std::shared_ptr<StateCell<T>>>;
-    return slot_at<Slot>(*scope, site, [&] { return std::make_unique<Slot>(make()); }).value;
+    return slot_at<Slot>(
+              *scope,
+              site,
+              [&] {
+                  return std::make_unique<Slot>(make());
+              })
+       .value;
 }
 
 } // namespace detail
@@ -40,10 +49,14 @@ std::shared_ptr<StateCell<T>> cell_at(T initial, std::source_location const &sit
 /// Copies share one cell and keep it alive. Capture a State by value, because a body outlives its caller.
 template <class T>
 class State {
-    static_assert(std::equality_comparable<T>, "State<T> requires T == T for the write equality gate");
+    static_assert(
+       std::equality_comparable<T>,
+       "State<T> requires T == T for the write equality gate");
 
 public:
-    explicit State(T initial, std::source_location site = std::source_location::current()) : cell_(detail::cell_at(std::move(initial), site)) {}
+    explicit State(T initial,
+                   std::source_location site = std::source_location::current())
+        : cell_(detail::cell_at(std::move(initial), site)) {}
 
     State(State const &) = default;
     State(State &&) noexcept = default;
@@ -57,7 +70,9 @@ public:
     }
 
     /// Returns the value, and does not subscribe.
-    T peek() const { return Scope::current() != nullptr ? cell_->committed : cell_->newest(); }
+    T peek() const {
+        return Scope::current() != nullptr ? cell_->committed : cell_->newest();
+    }
 
     /// Stages a write. The next drain() commits it and runs the scopes that read this State.
     State const &operator=(T value) const {
@@ -65,7 +80,9 @@ public:
         return *this;
     }
 
-    StateCell<T> *cell() const { return cell_.get(); }
+    StateCell<T> *cell() const {
+        return cell_.get();
+    }
 
 private:
     std::shared_ptr<StateCell<T>> cell_;

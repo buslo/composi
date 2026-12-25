@@ -6,7 +6,8 @@
 
 namespace mail {
 
-Component const problem_page([](std::string text, std::function<void()> retry) {
+Component const problem_page([](std::string text,
+                                std::function<void()> retry) {
     Column({.spacing = 12}, [=] {
         Text(text)
            | Foreground{foreground::muted};

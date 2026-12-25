@@ -30,11 +30,18 @@ struct RevealItem {
 /// An item loses its State when it goes far out of view, so keep a State that must stay in the model.
 /// The item with the keyboard focus stays, also out of view.
 /// It needs a vertical Scroll around it, or the layout gives a std::logic_error. Other elements can come before and after it in the same Scroll.
-Chain LazyColumn(std::size_t count, std::function<std::size_t(std::size_t)> const &key, std::function<void(std::size_t)> item, Stack options = {}, RevealItem reveal = {});
+Chain LazyColumn(std::size_t count,
+                 std::function<std::size_t(std::size_t)> const &key,
+                 std::function<void(std::size_t)> item,
+                 Stack options = {},
+                 RevealItem reveal = {});
 
 /// The same as LazyColumn, from left to right, in a horizontal Scroll: `Scroll({.axis = Axis::Horizontal}, [=] { LazyRow(...); })`.
 /// It is as high as the highest item that exists now. Use a Frame with a height if the items have different heights.
-Chain LazyRow(std::size_t count, std::function<std::size_t(std::size_t)> const &key, std::function<void(std::size_t)> item, Stack options = {});
+Chain LazyRow(std::size_t count,
+              std::function<std::size_t(std::size_t)> const &key,
+              std::function<void(std::size_t)> item,
+              Stack options = {});
 
 /// The items [first, last).
 struct ItemRange {
@@ -57,21 +64,30 @@ class LazyStackElement : public Element {
 public:
     using Keys = std::shared_ptr<std::vector<std::size_t> const>;
 
-    explicit LazyStackElement(Axis axis) : axis_(axis) {}
+    explicit LazyStackElement(Axis axis)
+        : axis_(axis) {}
 
     /// `indices` has the item of each child, and `request` asks for other items.
-    void set(Keys keys, LazyItems items, std::vector<std::size_t> indices, Stack options, std::function<void(LazyItems)> request);
+    void set(Keys keys,
+             LazyItems items,
+             std::vector<std::size_t> indices,
+             Stack options,
+             std::function<void(LazyItems)> request);
 
     /// Asks for the items around the visible part, from `start` to `end` along this element.
     /// `focused` is the child with the keyboard focus, or null. Its item stays, also out of view.
     /// Returns true if a drain() and a layout must follow.
-    bool show(double start, double end, Element const *focused = nullptr);
+    bool show(double start,
+              double end,
+              Element const *focused = nullptr);
 
     /// The place that the `start` of the last show() has now. The items before it can have other lengths since then.
     /// Empty if no item was there, or if that item is gone.
     std::optional<double> anchor() const;
 
-    void set_reveal(RevealItem reveal) { reveal_ = reveal; }
+    void set_reveal(RevealItem reveal) {
+        reveal_ = reveal;
+    }
 
     /// A part of the stack, from `start` to `end`.
     struct Part {
@@ -82,15 +98,22 @@ public:
     /// The item that must become visible, or nothing. The part is an estimate until the item exists, so the scroll asks again after each layout.
     std::optional<Part> take_reveal();
 
-    Axis axis() const { return axis_; }
+    Axis axis() const {
+        return axis_;
+    }
 
     /// A scroll of the platform calls connect() when it finds this element. Without that, nobody calls show().
-    void connect() { connected_ = true; }
-    bool is_connected() const { return connected_; }
+    void connect() {
+        connected_ = true;
+    }
+    bool is_connected() const {
+        return connected_;
+    }
 
 protected:
     Size pick_size(Proposal proposal) override;
-    void place_children(Proposal proposal, Size size) override;
+    void place_children(Proposal proposal,
+                        Size size) override;
 
 private:
     struct Anchor {
@@ -102,11 +125,15 @@ private:
     void keep_lengths(Keys const &next);
     void measure_items(Proposal space);
     bool has_new_length() const; // the frame is from the layout before
-    double end() const { return offsets_.back(); }
+    double end() const {
+        return offsets_.back();
+    }
     double length() const; // of all items, without the last spacing
     std::size_t item_at(double place) const;
-    ItemRange items_between(double start, double end) const;
-    ItemRange range_for(double start, double end) const;
+    ItemRange items_between(double start,
+                            double end) const;
+    ItemRange range_for(double start,
+                        double end) const;
 
     Axis axis_;
     bool connected_ = false;

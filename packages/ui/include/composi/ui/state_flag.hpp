@@ -14,12 +14,25 @@ struct StateFlag {
     std::function<bool()> read;
     std::function<void(bool)> write;
 
-    StateFlag(std::function<bool()> r, std::function<void(bool)> w) : read(std::move(r)), write(std::move(w)) {}
-    StateFlag(State<bool> state) : read([=] { return *state; }), write([=](bool on) { state = on; }) {}
+    StateFlag(std::function<bool()> r,
+              std::function<void(bool)> w)
+        : read(std::move(r)),
+          write(std::move(w)) {}
+    StateFlag(State<bool> state)
+        : read([=] {
+              return *state;
+          }),
+          write([=](bool on) {
+              state = on;
+          }) {}
 
     template <class T>
-    StateFlag(State<std::optional<T>> state, std::type_identity_t<T> value)
-        : read([=] { return *state == value; }), write([=](bool on) {
+    StateFlag(State<std::optional<T>> state,
+              std::type_identity_t<T> value)
+        : read([=] {
+              return *state == value;
+          }),
+          write([=](bool on) {
               if (on) {
                   state = value;
               } else if (*state == value) { // it can hold the value of another element already

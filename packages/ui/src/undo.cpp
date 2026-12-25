@@ -18,8 +18,13 @@ constexpr std::size_t kMaxSteps = 100;
 
 struct UndoNode : layout::WrapperNode {
     UndoHistory history;
-    UndoNode(NodePtr node, UndoHistory h) : WrapperNode(std::move(node)), history(std::move(h)) {}
-    std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<UndoElement>(); }
+    UndoNode(NodePtr node,
+             UndoHistory h)
+        : WrapperNode(std::move(node)),
+          history(std::move(h)) {}
+    std::unique_ptr<layout::Element> make_element() const override {
+        return std::make_unique<UndoElement>();
+    }
     void update(layout::Element &element) const override {
         auto &own = static_cast<UndoElement &>(element);
         own.history.reset(); // a State has no assignment of the handle
@@ -29,7 +34,9 @@ struct UndoNode : layout::WrapperNode {
 
 } // namespace
 
-void UndoHistory::run(std::string name, std::vector<UndoValue> const &values, std::function<void()> const &action) const {
+void UndoHistory::run(std::string name,
+                      std::vector<UndoValue> const &values,
+                      std::function<void()> const &action) const {
     std::vector<std::function<UndoValue::Change()>> watched;
     for (UndoValue const &value : values) {
         watched.push_back(value.watch_());
@@ -50,17 +57,25 @@ void UndoHistory::run(std::string name, std::vector<UndoValue> const &values, st
         .undo = [all] {
             for (auto const &change : *all) {
                 change.undo();
-            } },
+            }
+        },
         .redo = [all] {
             for (auto const &change : *all) {
                 change.redo();
-            } },
+            }
+        },
     });
 }
 
-void UndoHistory::run(std::string name, std::function<void()> action, std::function<void()> undo) const {
+void UndoHistory::run(std::string name,
+                      std::function<void()> action,
+                      std::function<void()> undo) const {
     action();
-    add({.name = std::move(name), .undo = std::move(undo), .redo = std::move(action)});
+    add({
+        .name = std::move(name),
+        .undo = std::move(undo),
+        .redo = std::move(action),
+    });
 }
 
 void UndoHistory::add(Step step) const {
@@ -97,7 +112,9 @@ void UndoHistory::redo() const {
     step->redo();
 }
 
-void UndoHistory::clear() const { steps_ = Steps{}; }
+void UndoHistory::clear() const {
+    steps_ = Steps{};
+}
 
 std::string UndoHistory::undo_name() const {
     Steps const steps = *steps_;
@@ -121,6 +138,11 @@ UndoHistory const *UndoElement::find(layout::Element const &root) {
     return nullptr;
 }
 
-Chain operator|(Chain chain, Undoable undoable) { return Chain{std::make_shared<UndoNode>(std::move(chain).release(), std::move(undoable.history))}; }
+Chain operator|(Chain chain,
+                Undoable undoable) {
+    return Chain{std::make_shared<UndoNode>(
+       std::move(chain).release(),
+       std::move(undoable.history))};
+}
 
 } // namespace composi::ui

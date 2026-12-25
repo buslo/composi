@@ -13,12 +13,14 @@ namespace mail {
 
 using namespace composi;
 
-enum class Folder { Inbox,
-                    Starred, // each message with a star, from all folders except Trash
-                    Drafts,
-                    Sent,
-                    Archive,
-                    Trash };
+enum class Folder {
+    Inbox,
+    Starred, // each message with a star, from all folders except Trash
+    Drafts,
+    Sent,
+    Archive,
+    Trash
+};
 
 struct FolderInfo {
     Folder folder;
@@ -27,12 +29,36 @@ struct FolderInfo {
 };
 
 inline constexpr std::array<FolderInfo, 6> kFolders{{
-    {Folder::Inbox, "Inbox", assets::icons::inbox},
-    {Folder::Starred, "Starred", assets::icons::star},
-    {Folder::Drafts, "Drafts", assets::icons::file_pen},
-    {Folder::Sent, "Sent", assets::icons::send},
-    {Folder::Archive, "Archive", assets::icons::archive},
-    {Folder::Trash, "Trash", assets::icons::trash_2},
+    {
+        Folder::Inbox,
+        "Inbox",
+        assets::icons::inbox,
+    },
+    {
+        Folder::Starred,
+        "Starred",
+        assets::icons::star,
+    },
+    {
+        Folder::Drafts,
+        "Drafts",
+        assets::icons::file_pen,
+    },
+    {
+        Folder::Sent,
+        "Sent",
+        assets::icons::send,
+    },
+    {
+        Folder::Archive,
+        "Archive",
+        assets::icons::archive,
+    },
+    {
+        Folder::Trash,
+        "Trash",
+        assets::icons::trash_2,
+    },
 }};
 
 struct Mail {

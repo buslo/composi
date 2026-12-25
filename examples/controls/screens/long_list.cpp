@@ -25,7 +25,9 @@ using Route = std::variant<Rows, Details, About>;
 
 constexpr int kCount = 1000;
 
-std::string row_name(int row) { return "Row " + std::to_string(row); }
+std::string row_name(int row) {
+    return "Row " + std::to_string(row);
+}
 
 Component const all_rows([](NavigationPath<Route> path) {
     State filter{""};
@@ -43,13 +45,25 @@ Component const all_rows([](NavigationPath<Route> path) {
     std::optional<int> const selected_row = selected != nullptr ? std::optional(selected->row) : std::nullopt;
 
     Box([=] {
-        List(rows, {selected_row, [=](int row) { path.select(Details{row}); }}, [](int row) { Text(row_name(row)); });
+        List(
+           rows,
+           {selected_row, [=](int row) {
+                path.select(Details{row});
+            }},
+           [](int row) {
+               Text(row_name(row));
+           });
     }) | NavigationTitle{"Rows"}
        | Searchable{filter, {.placeholder = "Filter"}}
-       | NavigationActions{[=] { Button("About", [=] { path.select(About{}); }); }};
+       | NavigationActions{[=] {
+             Button("About", [=] {
+                 path.select(About{});
+             });
+         }};
 });
 
-Component const details([](NavigationPath<Route> path, int row) {
+Component const details([](NavigationPath<Route> path,
+                           int row) {
     State note{""};
 
     Form([=] {
@@ -58,18 +72,28 @@ Component const details([](NavigationPath<Route> path, int row) {
                 TextField(note, {.placeholder = "Stays until you go back"});
             });
         });
-    }) | Frame{.width = kInfinity, .height = kInfinity, .align = {Align::Center, Align::Start}}
+    })
+       | Frame{
+           .width = kInfinity,
+           .height = kInfinity,
+           .align = {Align::Center, Align::Start},
+       }
        | NavigationTitle{row_name(row)}
        | NavigationActions{[=] {
              if (row < kCount) {
-                 Button("Next row", [=] { path.push(Details{row + 1}); });
+                 Button("Next row", [=] {
+                     path.push(Details{row + 1});
+                 });
              }
          }};
 });
 
 /// In a small window, this screen comes from the bottom, and the others from the side.
 Component const about([] {
-    Text("A list with 1000 rows") | Frame{kInfinity, kInfinity} | NavigationTitle{"About"} | NavigationTransition::SlideUp;
+    Text("A list with 1000 rows")
+       | Frame{kInfinity, kInfinity}
+       | NavigationTitle{"About"}
+       | NavigationTransition::SlideUp;
 });
 
 } // namespace
@@ -78,11 +102,27 @@ Component const long_list([] {
     NavigationPath<Route> path{Rows{}};
     State width{200.0};
     // The tabs can be at the left of this view, so it needs a wide window.
-    NavigationSplitView(path, width, {.split_from = SizeTier::Expanded, .min_rest = 340, .placeholder = [] { Text("Select a row") | Foreground{Color{0.5, 0.5, 0.5}}; }}, {
-                                                                                                                                           [=](Rows) { all_rows(path); },
-                                                                                                                                           [=](Details const &route) { details(path, route.row); },
-                                                                                                                                           [](About) { about(); },
-                                                                                                                                       });
+    NavigationSplitView(
+       path,
+       width,
+       {
+           .split_from = SizeTier::Expanded,
+           .min_rest = 340,
+           .placeholder = [] {
+               Text("Select a row") | Foreground{Color{0.5, 0.5, 0.5}};
+           },
+       },
+       {
+           [=](Rows) {
+               all_rows(path);
+           },
+           [=](Details const &route) {
+               details(path, route.row);
+           },
+           [](About) {
+               about();
+           },
+       });
 });
 
 } // namespace controls

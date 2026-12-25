@@ -35,7 +35,8 @@ struct WindowOptions {
 };
 
 /// Declares a window. It is open while the content of run() declares it. A window cannot be inside another window.
-Chain Window(WindowOptions options, NodeBuilder content);
+Chain Window(WindowOptions options,
+             NodeBuilder content);
 
 /// Runs an app. `content` declares the windows, and it can have its own State:
 ///   int main() { return run([] { Window({.title = "Counter"}, [] { counter(); }); }); }

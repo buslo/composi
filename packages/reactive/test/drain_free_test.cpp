@@ -24,8 +24,12 @@ namespace composi {
 namespace {
 
 struct PolicyGuard {
-    explicit PolicyGuard(DrainPolicy p) { set_drain_policy(p); }
-    ~PolicyGuard() { set_drain_policy(DrainPolicy::Cascade); }
+    explicit PolicyGuard(DrainPolicy p) {
+        set_drain_policy(p);
+    }
+    ~PolicyGuard() {
+        set_drain_policy(DrainPolicy::Cascade);
+    }
 };
 
 void scope_freed_mid_batch_does_not_dangle(DrainPolicy policy) {

@@ -27,7 +27,9 @@ public:
     static void refresh_all();
 
 protected:
-    layout::Size pick_size(layout::Proposal) override { return {}; }
+    layout::Size pick_size(layout::Proposal) override {
+        return {};
+    }
 
 private:
     std::vector<NSMenuItem *> items_;
@@ -42,7 +44,8 @@ public:
     Shortcut shortcut;
 
     /// Clicks the element in `window` that has the key of `event`. Returns false if there is none.
-    static bool perform(NSEvent *event, NSWindow *window);
+    static bool perform(NSEvent *event,
+                        NSWindow *window);
 };
 
 } // namespace composi::ui

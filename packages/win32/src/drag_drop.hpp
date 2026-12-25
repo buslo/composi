@@ -28,8 +28,12 @@ public:
     std::any value;
     bool enabled = true;
 
-    Hits hits() const override { return Hits::All; }
-    bool takes_press() const override { return true; }
+    Hits hits() const override {
+        return Hits::All;
+    }
+    bool takes_press() const override {
+        return true;
+    }
 
     /// Returns after the user ends the drag. This element can be gone then.
     void run_drag(Pointer const &pointer);
@@ -45,15 +49,21 @@ public:
     std::function<void(bool)> over;
     bool enabled = true;
 
-    Hits hits() const override { return Hits::All; }
+    Hits hits() const override {
+        return Hits::All;
+    }
 
     // These functions look for the nearest target around `visual` that accepts the value.
     // An input gives `keeps_text`, and then no target gets a text.
 
     /// Writes `over` of the target, and returns what the drop does.
-    static DWORD enter(Visual *visual, IDataObject &data, bool keeps_text = false);
+    static DWORD enter(Visual *visual,
+                       IDataObject &data,
+                       bool keeps_text = false);
     static void leave();
-    static bool drop(Visual *visual, IDataObject &data, bool keeps_text = false);
+    static bool drop(Visual *visual,
+                     IDataObject &data,
+                     bool keeps_text = false);
 };
 
 /// Gets each drag over a window, and gives it to the element below the pointer.
@@ -62,17 +72,32 @@ public:
     explicit WindowDropTarget(WindowElement &window);
 
     /// The window goes away.
-    void disconnect() { window_ = nullptr; }
+    void disconnect() {
+        window_ = nullptr;
+    }
 
-    HRESULT STDMETHODCALLTYPE DragEnter(IDataObject *data, DWORD keys, POINTL at, DWORD *effect) noexcept override;
-    HRESULT STDMETHODCALLTYPE DragOver(DWORD keys, POINTL at, DWORD *effect) noexcept override;
+    HRESULT STDMETHODCALLTYPE DragEnter(IDataObject *data,
+                                        DWORD keys,
+                                        POINTL at,
+                                        DWORD *effect) noexcept override;
+    HRESULT STDMETHODCALLTYPE DragOver(DWORD keys,
+                                       POINTL at,
+                                       DWORD *effect) noexcept override;
     HRESULT STDMETHODCALLTYPE DragLeave() noexcept override;
-    HRESULT STDMETHODCALLTYPE Drop(IDataObject *data, DWORD keys, POINTL at, DWORD *effect) noexcept override;
+    HRESULT STDMETHODCALLTYPE Drop(IDataObject *data,
+                                   DWORD keys,
+                                   POINTL at,
+                                   DWORD *effect) noexcept override;
 
 private:
     Visual *hit(POINTL at) const;
-    DWORD move(DWORD keys, POINTL at, DWORD allowed);
-    void set_input(com_ptr<IDropTarget> const &input, DWORD keys, POINTL at, DWORD *effect);
+    DWORD move(DWORD keys,
+               POINTL at,
+               DWORD allowed);
+    void set_input(com_ptr<IDropTarget> const &input,
+                   DWORD keys,
+                   POINTL at,
+                   DWORD *effect);
 
     WindowElement *window_;
     com_ptr<IDataObject> data_;

@@ -24,7 +24,8 @@ std::filesystem::path path_of(IShellItem &item) {
 }
 
 /// Sets what both dialogs have.
-void configure(IFileDialog &dialog, auto const &options) {
+void configure(IFileDialog &dialog,
+               auto const &options) {
     if (!options.extensions.empty()) {
         std::wstring pattern;
         for (std::string const &extension : options.extensions) {
@@ -43,13 +44,18 @@ void configure(IFileDialog &dialog, auto const &options) {
     if (options.folder) {
         std::filesystem::path folder = *options.folder;
         com_ptr<IShellItem> item;
-        if (SUCCEEDED(SHCreateItemFromParsingName(folder.make_preferred().c_str(), nullptr, winrt::guid_of<IShellItem>(), item.put_void()))) {
+        if (SUCCEEDED(SHCreateItemFromParsingName(
+               folder.make_preferred().c_str(),
+               nullptr,
+               winrt::guid_of<IShellItem>(),
+               item.put_void()))) {
             dialog.SetFolder(item.get());
         }
     }
 }
 
-void add_options(IFileDialog &dialog, FILEOPENDIALOGOPTIONS more) {
+void add_options(IFileDialog &dialog,
+                 FILEOPENDIALOGOPTIONS more) {
     FILEOPENDIALOGOPTIONS options{};
     dialog.GetOptions(&options);
     winrt::check_hresult(dialog.SetOptions(options | FOS_FORCEFILESYSTEM | more));
@@ -72,7 +78,9 @@ HWND owner() {
 com_ptr<IFileOpenDialog> open_dialog(OpenFileOptions const &options) {
     auto dialog = winrt::create_instance<IFileOpenDialog>(CLSID_FileOpenDialog);
     bool const folders = options.kind == FileDialogKind::Folders;
-    add_options(*dialog, (folders ? FOS_PICKFOLDERS : 0) | (options.multiple ? FOS_ALLOWMULTISELECT : 0));
+    add_options(
+       *dialog,
+       (folders ? FOS_PICKFOLDERS : 0) | (options.multiple ? FOS_ALLOWMULTISELECT : 0));
     if (folders) {
         OpenFileOptions without = options;
         without.extensions.clear();
@@ -93,7 +101,8 @@ com_ptr<IFileSaveDialog> save_dialog(SaveFileOptions const &options) {
 
 // The dialog has its own loop until the user closes it, so it starts in a later turn, when no element runs an action.
 
-void open_file_dialog(OpenFileOptions options, std::function<void(std::vector<std::filesystem::path>)> on_choose) {
+void open_file_dialog(OpenFileOptions options,
+                      std::function<void(std::vector<std::filesystem::path>)> on_choose) {
     run_later([options = std::move(options), on_choose = std::move(on_choose)] {
         auto const dialog = open_dialog(options);
         com_ptr<IShellItemArray> items;
@@ -117,7 +126,8 @@ void open_file_dialog(OpenFileOptions options, std::function<void(std::vector<st
     });
 }
 
-void save_file_dialog(SaveFileOptions options, std::function<void(std::filesystem::path)> on_choose) {
+void save_file_dialog(SaveFileOptions options,
+                      std::function<void(std::filesystem::path)> on_choose) {
     run_later([options = std::move(options), on_choose = std::move(on_choose)] {
         auto const dialog = save_dialog(options);
         com_ptr<IShellItem> item;

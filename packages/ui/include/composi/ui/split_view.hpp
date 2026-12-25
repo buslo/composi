@@ -9,8 +9,10 @@
 
 namespace composi::ui {
 
-enum class Pane { First,
-                  Second };
+enum class Pane {
+    First,
+    Second
+};
 
 struct SplitViewOptions {
     layout::Axis axis = layout::Axis::Horizontal; // the panes are side by side. Vertical puts them below each other
@@ -32,7 +34,12 @@ struct SplitViewOptions {
 ///   SplitView(width, {.min = 160, .max = 320}, [] { sidebar(); }, [] { content(); });
 /// It takes all the space that the parent offers. For three panes, put a SplitView into a pane.
 /// In a small window, the pane is shorter than `length`, and gets its length back when the window grows. Only a drag writes `length`.
-Chain SplitView(State<double> length, NodeBuilder first, NodeBuilder second);
-Chain SplitView(State<double> length, SplitViewOptions options, NodeBuilder first, NodeBuilder second);
+Chain SplitView(State<double> length,
+                NodeBuilder first,
+                NodeBuilder second);
+Chain SplitView(State<double> length,
+                SplitViewOptions options,
+                NodeBuilder first,
+                NodeBuilder second);
 
 } // namespace composi::ui

@@ -27,24 +27,30 @@ struct Tooltip {
     std::string text;
 };
 
-enum class CursorShape { Arrow,
-                         Hand,
-                         Text,
-                         Crosshair,
-                         NotAllowed,
-                         Grab,
-                         Grabbing,
-                         ResizeHorizontal,
-                         ResizeVertical };
+enum class CursorShape {
+    Arrow,
+    Hand,
+    Text,
+    Crosshair,
+    NotAllowed,
+    Grab,
+    Grabbing,
+    ResizeHorizontal,
+    ResizeVertical
+};
 
 /// The shape of the pointer on the element.
 struct Cursor {
     CursorShape shape = CursorShape::Arrow;
 };
 
-Chain operator|(Chain chain, Opacity opacity);
-Chain operator|(Chain chain, Shadow shadow);
-Chain operator|(Chain chain, Tooltip tooltip);
-Chain operator|(Chain chain, Cursor cursor);
+Chain operator|(Chain chain,
+                Opacity opacity);
+Chain operator|(Chain chain,
+                Shadow shadow);
+Chain operator|(Chain chain,
+                Tooltip tooltip);
+Chain operator|(Chain chain,
+                Cursor cursor);
 
 } // namespace composi::ui

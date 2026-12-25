@@ -41,21 +41,37 @@ public:
     void request_close();
 
     /// False after the user closed a window that has no on_close.
-    bool is_open() const { return open_; }
+    bool is_open() const {
+        return open_;
+    }
 
-    HWND handle() const { return handle_; }
-    double scale() const { return scale_; }
+    HWND handle() const {
+        return handle_;
+    }
+    double scale() const {
+        return scale_;
+    }
     Size size() const; // of the content, in points
-    bool has_title_bar() const { return options_.title_bar; }
-    ShownChildren &shown_children() { return children_; }
+    bool has_title_bar() const {
+        return options_.title_bar;
+    }
+    ShownChildren &shown_children() {
+        return children_;
+    }
 
     // The pointer. Each place is in points, from the top left corner of the content.
     Visual *hit(Point at);
-    void pointer_moved(std::optional<Point> at, WPARAM keys = 0);
-    void pointer_pressed(Point at, int clicks = 1, WPARAM keys = 0);
-    void pointer_released(Point at, WPARAM keys = 0);
+    void pointer_moved(std::optional<Point> at,
+                       WPARAM keys = 0);
+    void pointer_pressed(Point at,
+                         int clicks = 1,
+                         WPARAM keys = 0);
+    void pointer_released(Point at,
+                          WPARAM keys = 0);
     void secondary_pressed(Point at);
-    void wheel_turned(Point at, Point distance, bool smooth);
+    void wheel_turned(Point at,
+                      Point distance,
+                      bool smooth);
 
     /// Ends a press without a click, for example because a drag starts.
     void cancel_press();
@@ -65,14 +81,20 @@ public:
 
     // The keyboard.
     /// `message` is the one that has the key. A text input needs it. Returns true if something used the key.
-    bool key_pressed(KeyPress const &press, MSG const &message);
-    Visual *focused() const { return focused_; }
+    bool key_pressed(KeyPress const &press,
+                     MSG const &message);
+    Visual *focused() const {
+        return focused_;
+    }
     /// The ring is visible only after a key moved the focus.
-    void set_focus(Visual *visual, bool from_keyboard = false);
+    void set_focus(Visual *visual,
+                   bool from_keyboard = false);
     void move_focus(bool forward);
     Visual *first_tab_stop(layout::Element const &element) const;
     void update_focus_ring();
-    bool is_active() const { return active_; }
+    bool is_active() const {
+        return active_;
+    }
 
     /// Removes a Visual that goes away from the values above.
     void forget(Visual &visual);
@@ -86,15 +108,21 @@ public:
     IDropTarget *drop_target() const; // also for its popups
 
     /// Handles a message of a popup of this window as if it is its own. Empty if the popup must handle it.
-    std::optional<LRESULT> popup_message(HWND popup, UINT message, WPARAM wparam, LPARAM lparam);
+    std::optional<LRESULT> popup_message(HWND popup,
+                                         UINT message,
+                                         WPARAM wparam,
+                                         LPARAM lparam);
 
-    com_ptr<::IRawElementProviderSimple> &accessibility() { return accessibility_; }
+    com_ptr<::IRawElementProviderSimple> &accessibility() {
+        return accessibility_;
+    }
     Point to_screen(Point at) const; // in pixels
     Point from_screen(POINT at) const;
 
 protected:
     layout::Size pick_size(layout::Proposal proposal) override;
-    void place_children(layout::Proposal proposal, layout::Size size) override;
+    void place_children(layout::Proposal proposal,
+                        layout::Size size) override;
 
 private:
     class Tooltip;
@@ -102,10 +130,17 @@ private:
     /// Runs Ctrl+Z, Ctrl+Y, and Ctrl+Shift+Z in the history of an Undoable. Returns false for another key, or without a history.
     bool change_history(KeyPress const &press) const;
 
-    static LRESULT CALLBACK handle_message(HWND window, UINT message, WPARAM wparam, LPARAM lparam) noexcept;
-    LRESULT message(UINT message, WPARAM wparam, LPARAM lparam);
+    static LRESULT CALLBACK handle_message(HWND window,
+                                           UINT message,
+                                           WPARAM wparam,
+                                           LPARAM lparam) noexcept;
+    LRESULT message(UINT message,
+                    WPARAM wparam,
+                    LPARAM lparam);
     LRESULT hit_frame(LPARAM lparam);
-    bool caption_message(UINT message, WPARAM wparam, LPARAM lparam);
+    bool caption_message(UINT message,
+                         WPARAM wparam,
+                         LPARAM lparam);
     SIZE window_size(Size content) const; // in pixels, with the frame around the content
     void resize(Size content);
     void apply_theme();
@@ -114,7 +149,9 @@ private:
     bool moves_window(Point at);
     void start_drag(Point at);
     void give_focus_back(bool active);
-    LRESULT text_message(UINT message, WPARAM wparam, LPARAM lparam);
+    LRESULT text_message(UINT message,
+                         WPARAM wparam,
+                         LPARAM lparam);
     void track_leave(DWORD flags);
     void show_cursor();
     bool open_menu();

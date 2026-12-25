@@ -18,15 +18,19 @@
 namespace composi::ui {
 namespace {
 
-enum class Page { One,
-                  Two };
+enum class Page {
+    One,
+    Two
+};
 
 /// The bar is 20 high, and the pages are below it.
 TabViewStyle const plain{[](TabViewStyleConfiguration const &configuration) {
     Column([=] {
         Row([=] {
             for (std::size_t i = 0; i < configuration.tabs.size(); ++i) {
-                configuration.tab(i, [] { Fill(Rectangle{}, {}) | Frame{40, 20}; });
+                configuration.tab(i, [] {
+                    Fill(Rectangle{}, {}) | Frame{40, 20};
+                });
             }
         });
         configuration.pages();
@@ -35,18 +39,32 @@ TabViewStyle const plain{[](TabViewStyleConfiguration const &configuration) {
 
 void rows(int count) {
     Scroll([=] {
-        LazyColumn(static_cast<std::size_t>(count), [](std::size_t i) { return i; }, [](std::size_t) { Fill(Rectangle{}, {}) | Frame{.height = 30}; });
+        LazyColumn(
+           static_cast<std::size_t>(count),
+           [](std::size_t i) {
+               return i;
+           },
+           [](std::size_t) {
+               Fill(Rectangle{}, {}) | Frame{.height = 30};
+           });
     });
 }
 
-NSScrollView *scroll(Fixture &f) { return find<NSScrollView>(f.root()); }
+NSScrollView *scroll(Fixture &f) {
+    return find<NSScrollView>(f.root());
+}
 
 } // namespace
 
 TEST(KeptAlive, AHiddenElementLeavesTheWindowAndKeepsItsText) {
     State hidden{false};
     State text{""};
-    Fixture f([=] { Box([=] { TextField(text); }) | KeptAlive{.hidden = *hidden} | kWindow; });
+    Fixture f([=] {
+        Box([=] {
+            TextField(text);
+        }) | KeptAlive{.hidden = *hidden}
+           | kWindow;
+    });
     NSTextField *field = find<NSTextField>(f.root());
     ASSERT_NE(field, nil);
     [f.window() makeFirstResponder:field];
@@ -69,7 +87,9 @@ TEST(KeptAlive, AHiddenElementTakesNoSpaceAndCanStartHidden) {
     State hidden{true};
     Fixture f([=] {
         Column([=] {
-            Button("a", [] {}) | Frame{40, 30} | KeptAlive{.hidden = *hidden};
+            Button("a", [] {})
+               | Frame{40, 30}
+               | KeptAlive{.hidden = *hidden};
             Button("b", [] {}) | Frame{40, 30};
         }) | kWindow;
     });
@@ -87,7 +107,13 @@ TEST(KeptAlive, AHiddenElementIsNotHoveredAndHasNoFocus) {
     State hovered{false};
     State focused{true};
     State text{""};
-    Fixture f([=] { Box([=] { TextField(text) | Focused{focused}; }) | Frame{200, 100} | Hovered{hovered} | KeptAlive{.hidden = *hidden}; });
+    Fixture f([=] {
+        Box([=] {
+            TextField(text) | Focused{focused};
+        }) | Frame{200, 100}
+           | Hovered{hovered}
+           | KeptAlive{.hidden = *hidden};
+    });
     static_cast<ComposiPointerView *>(f.root()).pointer = NSMakePoint(100, 50);
     f.app.update();
     EXPECT_TRUE(hovered.peek());
@@ -102,7 +128,12 @@ TEST(KeptAlive, AHiddenElementIsNotHoveredAndHasNoFocus) {
 TEST(KeptAlive, AShortcutAndVoiceOverDoNotFindAHiddenElement) {
     State hidden{false};
     State clicks{0};
-    Fixture f([=] { Button("a", [=] { clicks = *clicks + 1; }) | Shortcut{"k"} | KeptAlive{.hidden = *hidden}; });
+    Fixture f([=] {
+        Button("a", [=] {
+            clicks = *clicks + 1;
+        }) | Shortcut{"k"}
+           | KeptAlive{.hidden = *hidden};
+    });
     EXPECT_EQ([f.root() accessibilityChildren].count, 1U);
     hidden = true;
     f.app.update();
@@ -121,8 +152,15 @@ TEST(KeptAlive, AnOverlayHidesAndComesBack) {
         State text{"x"};
         Fixture f([=] {
             Chain base = Text("a");
-            NodeBuilder const content = [=] { TextField(text) | Frame{50, 20}; };
-            (dialog ? std::move(base) | Sheet{open, content} : std::move(base) | Popover{open, content}) | KeptAlive{.hidden = *hidden};
+            NodeBuilder const content = [=] {
+                TextField(text) | Frame{50, 20};
+            };
+            (dialog ? std::move(base) | Sheet{
+                          open,
+                          content,
+                      }
+                    : std::move(base) | Popover{open, content})
+               | KeptAlive{.hidden = *hidden};
         });
         ASSERT_NE(OverlayElement::front(f.window()), nullptr);
         NSTextField *field = find<NSTextField>(f.front_root());
@@ -154,7 +192,14 @@ TEST(KeptAlive, ALazyListCanChangeWhileItIsHidden) {
         Box([=] {
             Scroll([=] {
                 if (*exists) {
-                    LazyColumn(static_cast<std::size_t>(*count), [](std::size_t i) { return i; }, [](std::size_t) { Fill(Rectangle{}, {}) | Frame{.height = 30}; });
+                    LazyColumn(
+                       static_cast<std::size_t>(*count),
+                       [](std::size_t i) {
+                           return i;
+                       },
+                       [](std::size_t) {
+                           Fill(Rectangle{}, {}) | Frame{.height = 30};
+                       });
                 }
             });
         }) | KeptAlive{.hidden = *hidden};
@@ -175,11 +220,33 @@ TEST(TabView, AClickShowsThePageAndEachPageKeepsItsState) {
     State page{Page::One};
     auto const starts = std::make_shared<std::vector<int>>();
     Fixture f([=] {
-        TabView(page, {
-                          {Page::One, "One", "", [=] { Effect([=] { starts->push_back(1); }); rows(100); }},
-                          {Page::Two, "Two", "", [=] { Effect([=] { starts->push_back(2); }); Text("b"); }},
-                      })
-            | plain;
+        TabView(
+           page,
+           {
+               {
+                   Page::One,
+                   "One",
+                   "",
+                   [=] {
+                       Effect([=] {
+                           starts->push_back(1);
+                       });
+                       rows(100);
+                   },
+               },
+               {
+                   Page::Two,
+                   "Two",
+                   "",
+                   [=] {
+                       Effect([=] {
+                           starts->push_back(2);
+                       });
+                       Text("b");
+                   },
+               },
+           })
+           | plain;
     });
     EXPECT_EQ(*starts, std::vector{1}); // the other page does not exist yet
     NSScrollView *list = scroll(f);
@@ -206,9 +273,28 @@ TEST(TabView, ARemovedPageStartsAgain) {
     State has_two{true};
     auto const starts = std::make_shared<int>(0);
     Fixture f([=] {
-        std::vector<TabPage<Page>> pages{{Page::One, "One", "", [] { Text("a"); }}};
+        std::vector<TabPage<Page>> pages{
+            {
+                Page::One,
+                "One",
+                "",
+                [] {
+                    Text("a");
+                },
+            },
+        };
         if (*has_two) {
-            pages.push_back({Page::Two, "Two", "", [=] { Effect([=] { ++*starts; }); Text("b"); }});
+            pages.push_back({
+                Page::Two,
+                "Two",
+                "",
+                [=] {
+                    Effect([=] {
+                        ++*starts;
+                    });
+                    Text("b");
+                },
+            });
         }
         TabView(page, pages) | plain;
     });
@@ -227,7 +313,29 @@ TEST(TabView, ARemovedPageStartsAgain) {
 TEST(TabView, EachOfOurStylesShowsTheTabsToVoiceOver) {
     for (TabViewStyle const &style : {TabViewStyle::Top, TabViewStyle::Segments, TabViewStyle::Sidebar}) {
         State page{Page::One};
-        Fixture f([=] { TabView(page, {{Page::One, "One", "", [] { Text("a"); }}, {Page::Two, "Two", "", [] { Text("b"); }}}) | style; });
+        Fixture f([=] {
+            TabView(
+               page,
+               {
+                   {
+                       Page::One,
+                       "One",
+                       "",
+                       [] {
+                           Text("a");
+                       },
+                   },
+                   {
+                       Page::Two,
+                       "Two",
+                       "",
+                       [] {
+                           Text("b");
+                       },
+                   },
+               })
+               | style;
+        });
         NSArray *children = [f.root() accessibilityChildren];
         ASSERT_EQ(children.count, 3U); // two tabs, and the text of the page
         EXPECT_STREQ([children[1] accessibilityLabel].UTF8String, "Two");

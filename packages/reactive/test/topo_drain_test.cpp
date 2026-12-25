@@ -16,15 +16,27 @@ namespace {
 // RAII guard: select a drain policy for the test body, restore the default (cascade) after, so
 // policy never leaks across tests (mirrors the scheduler's set_current/clear discipline).
 struct PolicyGuard {
-    explicit PolicyGuard(DrainPolicy p) { set_drain_policy(p); }
-    ~PolicyGuard() { set_drain_policy(DrainPolicy::Cascade); }
+    explicit PolicyGuard(DrainPolicy p) {
+        set_drain_policy(p);
+    }
+    ~PolicyGuard() {
+        set_drain_policy(DrainPolicy::Cascade);
+    }
 };
 
-int count(std::vector<std::string> const &log, std::string const &what) {
-    return static_cast<int>(std::count(log.begin(), log.end(), what));
+int count(std::vector<std::string> const &log,
+          std::string const &what) {
+    return static_cast<int>(std::count(
+       log.begin(),
+       log.end(),
+       what));
 }
-int position(std::vector<std::string> const &log, std::string const &what) {
-    auto it = std::find(log.begin(), log.end(), what);
+int position(std::vector<std::string> const &log,
+             std::string const &what) {
+    auto it = std::find(
+       log.begin(),
+       log.end(),
+       what);
     return it == log.end() ? -1 : static_cast<int>(it - log.begin());
 }
 
@@ -114,7 +126,8 @@ void expect_maximum_update_depth(DrainPolicy policy) {
         FAIL() << "drain() should have thrown the runaway guard";
     } catch (std::runtime_error const &e) {
         EXPECT_NE(std::string(e.what()).find("maximum update depth exceeded"), std::string::npos)
-           << "actual message: " << e.what();
+           << "actual message: "
+           << e.what();
     }
     EXPECT_EQ(runs, 100); // one run per pass; the cap throws at the top of pass 101
 }

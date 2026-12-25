@@ -30,16 +30,27 @@ namespace {
 
 /// The tests have no platform objects.
 struct NoApplier : Applier {
-    PlatformHandle create(Node const &, PlatformHandle) override { return this; }
-    void update(PlatformHandle, Node const &) override {}
+    PlatformHandle create(Node const &,
+                          PlatformHandle) override {
+        return this;
+    }
+    void update(PlatformHandle,
+                Node const &) override {}
     void destroy(PlatformHandle) override {}
-    void arrange(PlatformHandle, std::span<PlatformHandle const>) override {}
+    void arrange(PlatformHandle,
+                 std::span<PlatformHandle const>) override {}
 };
 
 struct App {
     NoApplier applier;
     Composition composition;
-    App(QueryClient client, std::function<void()> body) : composition([=] { ProvideQueries(client, Component(body)); }, applier) {
+    App(QueryClient client,
+        std::function<void()> body)
+        : composition(
+             [=] {
+                 ProvideQueries(client, Component(body));
+             },
+             applier) {
         composition.mount();
         drain();
     }
@@ -47,7 +58,9 @@ struct App {
 
 struct Error : std::runtime_error {
     int code;
-    explicit Error(int c) : std::runtime_error("code " + std::to_string(c)), code(c) {}
+    explicit Error(int c)
+        : std::runtime_error("code " + std::to_string(c)),
+          code(c) {}
 };
 
 struct Api {
@@ -59,7 +72,9 @@ struct Api {
 /// Its value is fresh for the whole test.
 struct Square {
     static constexpr std::chrono::hours stale_time{1};
-    static int run(Api &api, int const &input, std::stop_token) {
+    static int run(Api &api,
+                   int const &input,
+                   std::stop_token) {
         ++api.calls;
         api.thread = std::this_thread::get_id();
         if (input < 0) {
@@ -71,18 +86,32 @@ struct Square {
 
 struct Old {
     static constexpr std::chrono::seconds stale_time{0};
-    static QueryKey key(int const &input) { return QueryKey{"old", input}; }
-    static int run(Api &, int const &, std::stop_token) { return 0; }
+    static QueryKey key(int const &input) {
+        return QueryKey{"old", input};
+    }
+    static int run(
+       Api &,
+       int const &,
+       std::stop_token) {
+        return 0;
+    }
 };
 
 struct Names {
-    static std::vector<std::string> run(Api &, std::stop_token) { return {}; }
+    static std::vector<std::string> run(Api &, std::stop_token) {
+        return {};
+    }
 };
 
 /// Writes the value that Old reads.
 struct SetOld {
-    static std::vector<QueryKey> invalidates(int const &input, int const &output) { return {QueryKey{"old", input + output}}; }
-    static int run(Api &api, int const &input, std::stop_token) {
+    static std::vector<QueryKey> invalidates(int const &input,
+                                             int const &output) {
+        return {QueryKey{"old", input + output}};
+    }
+    static int run(Api &api,
+                   int const &input,
+                   std::stop_token) {
         std::this_thread::sleep_for(20ms);
         ++api.calls;
         return input;
@@ -90,12 +119,19 @@ struct SetOld {
 };
 
 struct Clear {
-    static std::vector<QueryKey> invalidates() { return {QueryKey{"old"}}; }
-    static void run(Api &api, std::stop_token) { ++api.calls; }
+    static std::vector<QueryKey> invalidates() {
+        return {QueryKey{"old"}};
+    }
+    static void run(Api &api,
+                    std::stop_token) {
+        ++api.calls;
+    }
 };
 
 struct Forever {
-    static int run(Api &api, int const &, std::stop_token stop) {
+    static int run(Api &api,
+                   int const &,
+                   std::stop_token stop) {
         ++api.calls;
         while (!stop.stop_requested()) {
             std::this_thread::sleep_for(1ms);
@@ -121,9 +157,15 @@ template <class M>
 std::string look(Query<M> const &query) {
     std::string seen = "nothing";
     query.match({
-        {when::failure, [&](Failure const &failure) { seen = failure.message(); }},
-        {when::value, [&](auto const &value) { seen = std::to_string(value); }},
-        {when::loading, [&] { seen = "loading"; }},
+        {when::failure, [&](Failure const &failure) {
+             seen = failure.message();
+         }},
+        {when::value, [&](auto const &value) {
+             seen = std::to_string(value);
+         }},
+        {when::loading, [&] {
+             seen = "loading";
+         }},
     });
     return seen + (query.is_loading() ? "+" : "");
 }
@@ -131,7 +173,12 @@ std::string look(Query<M> const &query) {
 } // namespace
 
 TEST(QueryKey, StartsWithAShorterKey) {
-    EXPECT_TRUE((QueryKey{"mails", 1, true}.starts_with(QueryKey{std::string("mails"), std::size_t{1}})));
+    EXPECT_TRUE((QueryKey{
+        "mails",
+        1,
+        true,
+    }
+                    .starts_with(QueryKey{std::string("mails"), std::size_t{1}})));
     EXPECT_FALSE((QueryKey{"mails", 1}.starts_with(QueryKey{"mails", 2})));
     EXPECT_FALSE((QueryKey{"mails"}.starts_with(QueryKey{"mails", 2})));
     EXPECT_EQ(QueryKey::of<Square>(), QueryKey::of<Square>());
@@ -142,16 +189,22 @@ TEST(QueryKey, StartsWithAShorterKey) {
 TEST(Query, LoadsOnAnotherThread) {
     auto const api = std::make_shared<Api>();
     std::vector<std::string> seen;
-    App app(QueryClient{api}, [&] { seen.push_back(look(Query<Square>{4})); });
+    App app(QueryClient{api}, [&] {
+        seen.push_back(look(Query<Square>{4}));
+    });
     EXPECT_TRUE(seen.front().starts_with("loading"));
-    EXPECT_TRUE(wait_for([&] { return seen.back() == "16"; }));
+    EXPECT_TRUE(wait_for([&] {
+        return seen.back() == "16";
+    }));
     EXPECT_NE(api->thread.load(), std::this_thread::get_id());
 }
 
 TEST(Query, AnErrorKeepsItsTypeAndReloadTriesAgain) {
     QueryClient const client;
     bool works = false;
-    client.mock<Square>([&](int input) { return works ? input : throw Error(7); });
+    client.mock<Square>([&](int input) {
+        return works ? input : throw Error(7);
+    });
     std::string seen;
     std::optional<Query<Square>> query;
     App app(client, [&] {
@@ -178,7 +231,10 @@ TEST(Query, AnErrorKeepsItsTypeAndReloadTriesAgain) {
 TEST(Query, ComponentsShareOneRequestAndTheCache) {
     QueryClient const client;
     int calls = 0;
-    client.mock<Square>([&](int input) { ++calls; return input; });
+    client.mock<Square>([&](int input) {
+        ++calls;
+        return input;
+    });
     State both{true};
     State shown{true};
     std::string first;
@@ -205,7 +261,9 @@ TEST(Query, ComponentsShareOneRequestAndTheCache) {
 
 TEST(Query, ANewInputLoads) {
     QueryClient const client;
-    client.mock<Square>([](int input) { return input; });
+    client.mock<Square>([](int input) {
+        return input;
+    });
     State input{1};
     std::vector<std::string> plain;
     std::vector<std::string> kept;
@@ -226,9 +284,14 @@ TEST(Query, ANewInputLoads) {
 TEST(Query, AnInvalidKeyLoadsTheVisibleValuesAgain) {
     QueryClient const client;
     int calls = 0;
-    client.mock<Old>([&](int input) { ++calls; return input * 10 + calls; });
+    client.mock<Old>([&](int input) {
+        ++calls;
+        return input * 10 + calls;
+    });
     std::string seen;
-    App app(client, [&] { seen = look(Query<Old>{1}); });
+    App app(client, [&] {
+        seen = look(Query<Old>{1});
+    });
     EXPECT_EQ(seen, "11");
     client.invalidate({QueryKey{"old", 2}, QueryKey{"other"}});
     drain();
@@ -248,19 +311,25 @@ TEST(Query, AnInvalidKeyDuringALoadLoadsOneMoreTime) {
         return calls;
     });
     std::string seen;
-    App app(client, [&] { seen = look(Query<Square>{1}); });
+    App app(client, [&] {
+        seen = look(Query<Square>{1});
+    });
     EXPECT_EQ(seen, "2");
     EXPECT_EQ(calls, 2);
 }
 
 TEST(Query, AnEqualValueDoesNotRunTheReaders) {
     QueryClient const client;
-    client.mock<Square>([](int input) { return input; });
+    client.mock<Square>([](int input) {
+        return input;
+    });
     int runs = 0;
     App app(client, [&] {
         ++runs;
         Query<Square> const query{1};
-        query.match({{when::value, [](int) {}}});
+        query.match({
+            {when::value, [](int) {}},
+        });
     });
     runs = 0;
     client.invalidate({QueryKey::of<Square>()});
@@ -280,7 +349,9 @@ TEST(Query, StopsWhenNoComponentNeedsIt) {
             Query<Forever> const query{1};
         }
     });
-    ASSERT_TRUE(wait_for([&] { return api->calls == 1; }));
+    ASSERT_TRUE(wait_for([&] {
+        return api->calls == 1;
+    }));
     shown = false; // the other one takes over
     other = true;
     drain();
@@ -288,20 +359,34 @@ TEST(Query, StopsWhenNoComponentNeedsIt) {
     EXPECT_FALSE(api->stopped);
     other = false;
     drain();
-    EXPECT_TRUE(wait_for([&] { return api->stopped.load(); }));
+    EXPECT_TRUE(wait_for([&] {
+        return api->stopped.load();
+    }));
     EXPECT_EQ(api->calls, 1);
 }
 
 TEST(Query, AnotherClientStartsAgain) {
     QueryClient const first;
     QueryClient const second;
-    first.mock<Square>([](int) { return 1; });
-    second.mock<Square>([](int) { return 2; });
+    first.mock<Square>([](int) {
+        return 1;
+    });
+    second.mock<Square>([](int) {
+        return 2;
+    });
     State use_first{true};
     std::string seen;
     NoApplier applier;
-    Component const body([&] { seen = look(Query<Square>{1}); });
-    Composition composition([&] { ProvideQueries(*use_first ? first : second, [&] { body(); }); }, applier);
+    Component const body([&] {
+        seen = look(Query<Square>{1});
+    });
+    Composition composition(
+       [&] {
+           ProvideQueries(*use_first ? first : second, [&] {
+               body();
+           });
+       },
+       applier);
     composition.mount();
     drain();
     EXPECT_EQ(seen, "1");
@@ -313,13 +398,19 @@ TEST(Query, AnotherClientStartsAgain) {
 TEST(Query, AMethodCanHaveNoInput) {
     QueryClient const client;
     std::vector<std::string> names;
-    client.mock<Names>([&] { return names; });
+    client.mock<Names>([&] {
+        return names;
+    });
     std::string seen;
     App app(client, [&] {
         Query<Names> const query;
         query.match({
-            {when::value, [&](auto const &all) { seen = all.front(); }},
-            {when::empty, [&] { seen = "empty"; }},
+            {when::value, [&](auto const &all) {
+                 seen = all.front();
+             }},
+            {when::empty, [&] {
+                 seen = "empty";
+             }},
         });
     });
     EXPECT_EQ(seen, "empty");
@@ -332,28 +423,54 @@ TEST(Query, AMethodCanHaveNoInput) {
 TEST(QueryClient, PreloadsAValue) {
     QueryClient const client;
     int calls = 0;
-    client.mock<Square>([&](int input) { ++calls; return input; });
+    client.mock<Square>([&](int input) {
+        ++calls;
+        return input;
+    });
     client.preload<Square>(3);
     drain();
     client.preload<Square>(3);
     drain();
     std::vector<std::string> seen;
-    App app(client, [&] { seen.push_back(look(Query<Square>{3})); });
+    App app(client, [&] {
+        seen.push_back(look(Query<Square>{3}));
+    });
     EXPECT_EQ(seen, std::vector<std::string>{"3"});
     EXPECT_EQ(calls, 1);
 }
 
 TEST(Query, FindsAWrongUse) {
     NoApplier applier;
-    Composition alone([] { Query<Square> const query{1}; }, applier);
+    Composition alone(
+       [] {
+           Query<Square> const query{1};
+       },
+       applier);
     EXPECT_THROW(alone.mount(), std::logic_error);
 
     QueryClient const client; // no session and no mock
-    Composition mocks([=] { ProvideQueries(client, [] { Query<Square> const query{1}; }); }, applier);
+    Composition mocks(
+       [=] {
+           ProvideQueries(client, [] {
+               Query<Square> const query{1};
+           });
+       },
+       applier);
     EXPECT_THROW(mocks.mount(), std::logic_error);
 
-    client.mock<Square>([](int input) { return input; });
-    Composition twice([=] { ProvideQueries(client, [] { Query<Square>{1}.match({{when::loading, [] {}}, {when::loading, [] {}}}); }); }, applier);
+    client.mock<Square>([](int input) {
+        return input;
+    });
+    Composition twice(
+       [=] {
+           ProvideQueries(client, [] {
+               Query<Square>{1}.match({
+                   {when::loading, [] {}},
+                   {when::loading, [] {}},
+               });
+           });
+       },
+       applier);
     EXPECT_THROW(twice.mount(), std::logic_error);
     drain();
 }
@@ -361,8 +478,13 @@ TEST(Query, FindsAWrongUse) {
 TEST(Mutation, LoadsTheQueriesAgainAfterASuccess) {
     QueryClient const client;
     int stored = 1;
-    client.mock<Old>([&](int) { return stored; });
-    client.mock<SetOld>([&](int input) { stored = input + 6; return 0; });
+    client.mock<Old>([&](int) {
+        return stored;
+    });
+    client.mock<SetOld>([&](int input) {
+        stored = input + 6;
+        return 0;
+    });
     std::string seen;
     std::optional<Mutation<SetOld>> set;
     std::vector<bool> loading;
@@ -373,7 +495,11 @@ TEST(Mutation, LoadsTheQueriesAgainAfterASuccess) {
     });
     EXPECT_EQ(seen, "1");
     int result = -1;
-    (*set)(3, {.on_success = [&](int output) { result = output; }});
+    (*set)(
+       3,
+       {.on_success = [&](int output) {
+           result = output;
+       }});
     EXPECT_EQ(result, -1);
     drain();
     EXPECT_EQ(result, 0);
@@ -388,7 +514,9 @@ TEST(Mutation, LoadsTheQueriesAgainAfterASuccess) {
 TEST(Mutation, AnErrorStaysUntilTheNextCall) {
     QueryClient const client;
     bool works = false;
-    client.mock<SetOld>([&](int input) { return works ? input : throw Error(input); });
+    client.mock<SetOld>([&](int input) {
+        return works ? input : throw Error(input);
+    });
     std::optional<Mutation<SetOld>> set;
     std::string shown;
     App app(client, [&] {
@@ -397,13 +525,26 @@ TEST(Mutation, AnErrorStaysUntilTheNextCall) {
     });
     int code = 0;
     int ends = 0;
-    (*set)(7, {.on_success = [&] { ++ends; }, .on_error = [&](Failure const &failure) { code = failure.as<Error>()->code; }});
+    (*set)(
+       7,
+       {
+           .on_success = [&] {
+               ++ends;
+           },
+           .on_error = [&](Failure const &failure) {
+               code = failure.as<Error>()->code;
+           },
+       });
     drain();
     EXPECT_EQ(code, 7);
     EXPECT_EQ(ends, 0);
     EXPECT_EQ(shown, "code 7");
     works = true;
-    (*set)(7, {.on_success = [&] { ++ends; }}); // without the parameter
+    (*set)(
+       7,
+       {.on_success = [&] {
+           ++ends;
+       }}); // without the parameter
     drain();
     EXPECT_EQ(ends, 1);
     EXPECT_EQ(shown, "");
@@ -418,21 +559,31 @@ TEST(Mutation, ContinuesWithoutItsComponent) {
     App app(QueryClient{api}, [&] {
         if (*shown) {
             Mutation<SetOld> const set;
-            start = [=, &result] { set(5, {.on_success = [&](int output) { result = output; }}); };
+            start = [=, &result] {
+                set(
+                   5,
+                   {.on_success = [&](int output) {
+                       result = output;
+                   }});
+            };
         }
     });
     start();
     start = nullptr;
     shown = false;
     drain();
-    EXPECT_TRUE(wait_for([&] { return result == 5; }));
+    EXPECT_TRUE(wait_for([&] {
+        return result == 5;
+    }));
 }
 
 TEST(Mutation, TheEndOfTheClientWaitsForIt) {
     auto const api = std::make_shared<Api>();
     {
         std::optional<Mutation<SetOld>> set;
-        App app(QueryClient{api}, [&] { set.emplace(); });
+        App app(QueryClient{api}, [&] {
+            set.emplace();
+        });
         for (int i = 0; i < 12; ++i) {
             (*set)(i);
         }
@@ -449,11 +600,17 @@ TEST(Mutation, AMethodCanHaveNoInputAndNoOutput) {
     App app(QueryClient{api}, [&] {
         Mutation<Clear> const mutation;
         clear = mutation; // for a Button
-        clear_and_count = [=, &ends] { mutation({.on_success = [&] { ++ends; }}); };
+        clear_and_count = [=, &ends] {
+            mutation({.on_success = [&] {
+                ++ends;
+            }});
+        };
     });
     clear();
     clear_and_count();
-    EXPECT_TRUE(wait_for([&] { return ends == 1 && api->calls == 2; }));
+    EXPECT_TRUE(wait_for([&] {
+        return ends == 1 && api->calls == 2;
+    }));
 }
 
 namespace {
@@ -471,12 +628,20 @@ struct After {
 
 /// Pages of two items.
 struct ListItems {
-    static std::vector<Item> run(Api &api, After const &input, std::stop_token) {
+    static std::vector<Item> run(Api &api,
+                                 After const &input,
+                                 std::stop_token) {
         ++api.calls;
         std::this_thread::sleep_for(2ms);
-        return {{input.id + 1}, {input.id + 2}};
+        return {
+            {input.id + 1},
+            {input.id + 2},
+        };
     }
-    static std::optional<After> next(After const &, std::vector<Item> const &page) { return page.size() == 2 ? std::optional(After{page.back().id}) : std::nullopt; }
+    static std::optional<After> next(After const &,
+                                     std::vector<Item> const &page) {
+        return page.size() == 2 ? std::optional(After{page.back().id}) : std::nullopt;
+    }
 };
 
 std::string ids(PagedQuery<ListItems> const &list) {
@@ -492,7 +657,13 @@ std::string ids(PagedQuery<ListItems> const &list) {
 /// A server with the items 1 to 5.
 struct Pages : ::testing::Test {
     QueryClient const client;
-    std::vector<Item> stored{{1}, {2}, {3}, {4}, {5}};
+    std::vector<Item> stored{
+        {1},
+        {2},
+        {3},
+        {4},
+        {5},
+    };
     int calls = 0;
     bool works = true;
     std::optional<PagedQuery<ListItems>> list;
@@ -567,9 +738,18 @@ TEST_F(Pages, AReloadReadsAllLoadedPagesAgain) {
 }
 
 TEST_F(Pages, AnItemIsThereOnlyOneTime) {
-    stored = {{1}, {2}, {1}, {3}};
+    stored = {
+        {1},
+        {2},
+        {1},
+        {3},
+    };
     list->load_more();
-    stored = {{2}, {2}, {4}};
+    stored = {
+        {2},
+        {2},
+        {4},
+    };
     drain();
     EXPECT_EQ(seen, "124+");
 }
@@ -593,11 +773,17 @@ TEST(PagedQuery, LoadsOnAnotherThreadAndStops) {
             list.emplace(After{});
         }
     });
-    ASSERT_TRUE(wait_for([&] { return ids(*list) == "12+"; }));
+    ASSERT_TRUE(wait_for([&] {
+        return ids(*list) == "12+";
+    }));
     list->load_more();
-    ASSERT_TRUE(wait_for([&] { return ids(*list) == "1234+"; }));
+    ASSERT_TRUE(wait_for([&] {
+        return ids(*list) == "1234+";
+    }));
     list->reload();
-    ASSERT_TRUE(wait_for([&] { return !list->is_loading(); }));
+    ASSERT_TRUE(wait_for([&] {
+        return !list->is_loading();
+    }));
     EXPECT_EQ(ids(*list), "1234+");
     EXPECT_EQ(api->calls, 4);
     list->load_more();
@@ -611,8 +797,11 @@ namespace {
 
 /// Writes the text of an item, and shows it at once.
 struct SetText {
-    static std::vector<QueryKey> invalidates() { return {QueryKey::of<ListItems>(), QueryKey{"old"}}; }
-    static void optimistic(QueryPatch &patch, Item const &input) {
+    static std::vector<QueryKey> invalidates() {
+        return {QueryKey::of<ListItems>(), QueryKey{"old"}};
+    }
+    static void optimistic(QueryPatch &patch,
+                           Item const &input) {
         patch.update<ListItems>([=](std::vector<Item> &all) {
             for (Item &one : all) {
                 if (one.id == input.id) {
@@ -620,9 +809,14 @@ struct SetText {
                 }
             }
         });
-        patch.update<Old>(input.id, [](int &value) { value = 100; });
+        patch.update<Old>(input.id, [](int &value) {
+            value = 100;
+        });
     }
-    static void run(Api &, Item const &, std::stop_token) {}
+    static void run(
+       Api &,
+       Item const &,
+       std::stop_token) {}
 };
 
 struct Optimistic : Pages {
@@ -631,7 +825,9 @@ struct Optimistic : Pages {
     bool save_works = true;
 
     void SetUp() override {
-        client.mock<Old>([](int input) { return input; });
+        client.mock<Old>([](int input) {
+            return input;
+        });
         client.mock<SetText>([this](Item const &input) {
             if (!save_works && input.id == 1) {
                 throw Error(5);
@@ -656,7 +852,9 @@ struct Optimistic : Pages {
         auto const value = input == 1 ? Query<Old>{1}.value() : Query<Old>{2}.value();
         return value ? value : none;
     }
-    std::string now() const { return ids(*list); }
+    std::string now() const {
+        return ids(*list);
+    }
 };
 
 } // namespace
@@ -672,9 +870,11 @@ TEST_F(Optimistic, ShowsTheChangeAtOnceAndThenTheRealValue) {
 
 TEST_F(Optimistic, AnErrorBringsOnlyItsOwnValueBack) {
     save_works = false;
-    (*set)({1, "a"}, {.on_error = [&] {
-        EXPECT_EQ(now(), "12b+"); // the second one still runs
-    }});
+    (*set)(
+       {1, "a"},
+       {.on_error = [&] {
+           EXPECT_EQ(now(), "12b+"); // the second one still runs
+       }});
     (*set)({2, "b"});
     EXPECT_EQ(now(), "1a2b+");
     drain();
@@ -683,7 +883,11 @@ TEST_F(Optimistic, AnErrorBringsOnlyItsOwnValueBack) {
 
 TEST_F(Optimistic, AnOlderLoadDoesNotRemoveTheChange) {
     list->reload(); // reads the old text, and arrives during the save
-    (*set)({1, "a"}, {.on_success = [&] { EXPECT_EQ(now(), "1a2+"); }});
+    (*set)(
+       {1, "a"},
+       {.on_success = [&] {
+           EXPECT_EQ(now(), "1a2+");
+       }});
     list->reload();
     EXPECT_EQ(now(), "1a2+");
     drain();
@@ -691,7 +895,11 @@ TEST_F(Optimistic, AnOlderLoadDoesNotRemoveTheChange) {
 }
 
 TEST_F(Optimistic, TheChangeStaysWhenTheReloadFails) {
-    (*set)({1, "a"}, {.on_success = [&] { works = false; }});
+    (*set)(
+       {1, "a"},
+       {.on_success = [&] {
+           works = false;
+       }});
     drain();
     EXPECT_TRUE(list->failure());
     EXPECT_EQ(now(), "1a2+");
@@ -718,7 +926,9 @@ namespace {
 
 /// An earlier call takes longer.
 struct Slow {
-    static int run(Api &api, int const &input, std::stop_token) {
+    static int run(Api &api,
+                   int const &input,
+                   std::stop_token) {
         std::this_thread::sleep_for(std::chrono::milliseconds(input));
         api.calls = input;
         return input;
@@ -731,11 +941,19 @@ TEST(Mutation, TheCallsOfOneMethodKeepTheirOrder) {
     auto const api = std::make_shared<Api>();
     std::optional<Mutation<Slow>> slow;
     std::vector<int> ends;
-    App app(QueryClient{api}, [&] { slow.emplace(); });
+    App app(QueryClient{api}, [&] {
+        slow.emplace();
+    });
     for (int const time : {30, 10, 1}) {
-        (*slow)(time, {.on_success = [&](int input) { ends.push_back(input); }});
+        (*slow)(
+           time,
+           {.on_success = [&](int input) {
+               ends.push_back(input);
+           }});
     }
-    EXPECT_TRUE(wait_for([&] { return ends.size() == 3; }));
+    EXPECT_TRUE(wait_for([&] {
+        return ends.size() == 3;
+    }));
     EXPECT_EQ(ends, (std::vector<int>{30, 10, 1}));
     EXPECT_EQ(api->calls, 1);
     slow.reset();

@@ -112,8 +112,12 @@ TEST(Staging, WriteDuringDrainConvergesInSameDrain) {
     State<int> a{0};
     State<int> b{0};
     int b_seen = -1;
-    Scope writer([&] { b = *a + 10; }); // reads a, stages b
-    Scope reader([&] { b_seen = *b; });
+    Scope writer([&] {
+        b = *a + 10;
+    }); // reads a, stages b
+    Scope reader([&] {
+        b_seen = *b;
+    });
     writer.run();
     drain(); // settle the initial b write staged by writer.run()
     reader.run();

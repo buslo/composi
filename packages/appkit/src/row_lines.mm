@@ -15,9 +15,15 @@ namespace {
 /// Each line has a layer, so that it can move with its row.
 class LayerLinesElement : public RowLinesElement, public Visual {
 public:
-    ~LayerLinesElement() override { detach(layer_); }
-    CALayer *layer() const override { return layer_; }
-    NSArray<CALayer *> *parts() const override { return layer_.sublayers; }
+    ~LayerLinesElement() override {
+        detach(layer_);
+    }
+    CALayer *layer() const override {
+        return layer_;
+    }
+    NSArray<CALayer *> *parts() const override {
+        return layer_.sublayers;
+    }
     void placed() override {
         double const scale = layer_.contentsScale;
         auto old = std::exchange(layers_, {});
@@ -31,7 +37,11 @@ public:
                 CGColorRelease(color);
                 [layer_ addSublayer:layer];
             }
-            layer.frame = CGRectMake(0, std::round(line.place * scale) / scale, layer_.bounds.size.width, 1 / scale);
+            layer.frame = CGRectMake(
+               0,
+               std::round(line.place * scale) / scale,
+               layer_.bounds.size.width,
+               1 / scale);
             layers_[line.row] = layer;
         }
         for (auto const &[row, layer] : old) {
@@ -45,11 +55,15 @@ private:
 };
 
 struct RowLinesNode : layout::LayoutNode {
-    std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<LayerLinesElement>(); }
+    std::unique_ptr<layout::Element> make_element() const override {
+        return std::make_unique<LayerLinesElement>();
+    }
 };
 
 } // namespace
 
-NodePtr row_lines() { return std::make_shared<RowLinesNode>(); }
+NodePtr row_lines() {
+    return std::make_shared<RowLinesNode>();
+}
 
 } // namespace composi::ui

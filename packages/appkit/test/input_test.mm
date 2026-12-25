@@ -15,9 +15,16 @@ namespace composi::ui {
 namespace {
 
 /// The view that a press at a point goes to, from the top left corner.
-NSView *hit(Fixture &f, NSPoint point) { return [f.root() hitTest:[f.root().superview convertPoint:point fromView:f.root()]]; }
+NSView *hit(Fixture &f,
+            NSPoint point) {
+    return [f.root() hitTest:[f.root().superview convertPoint:point fromView:f.root()]];
+}
 
-NSEvent *mouse_at(Fixture &f, NSEventType type, NSPoint point) { return mouse(type, [f.root() convertPoint:point toView:nil]); }
+NSEvent *mouse_at(Fixture &f,
+                  NSEventType type,
+                  NSPoint point) {
+    return mouse(type, [f.root() convertPoint:point toView:nil]);
+}
 
 } // namespace
 
@@ -25,18 +32,35 @@ TEST(OnDrag, ReportsThePointsFromThePressToTheRelease) {
     State x{10.0};
     std::vector<Drag> drags;
     Fixture f([=, &drags] {
-        Fill(Rectangle{}, {1, 0, 0}) | Frame{40, 20} | OnDrag{[=, &drags](Drag const &drag) {
-            drags.push_back(drag);
-            x = 10 + drag.at.x - drag.start.x;
-        }} | Padding{*x, 30, 0, 0} |
-            kWindow;
+        Fill(Rectangle{}, {1, 0, 0})
+           | Frame{40, 20}
+           | OnDrag{[=, &drags](Drag const &drag) {
+                 drags.push_back(drag);
+                 x = 10 + drag.at.x - drag.start.x;
+             }}
+           | Padding{
+               *x,
+               30,
+               0,
+               0,
+           }
+           | kWindow;
     });
     NSView *view = hit(f, NSMakePoint(15, 35));
-    [view mouseDown:mouse_at(f, NSEventTypeLeftMouseDown, NSMakePoint(15, 35))];
-    [view mouseDragged:mouse_at(f, NSEventTypeLeftMouseDragged, NSMakePoint(35, 35))];
+    [view mouseDown:mouse_at(
+                       f,
+                       NSEventTypeLeftMouseDown,
+                       NSMakePoint(15, 35))];
+    [view mouseDragged:mouse_at(
+                          f,
+                          NSEventTypeLeftMouseDragged,
+                          NSMakePoint(35, 35))];
     f.app.update();
     EXPECT_EQ(view.frame.origin.x, 30);
-    [view mouseUp:mouse_at(f, NSEventTypeLeftMouseUp, NSMakePoint(115, 5))]; // the element moved, and the pointer is outside of it
+    [view mouseUp:mouse_at(
+                     f,
+                     NSEventTypeLeftMouseUp,
+                     NSMakePoint(115, 5))]; // the element moved, and the pointer is outside of it
     f.app.update();
     EXPECT_EQ(view.frame.origin.x, 110);
 
@@ -57,10 +81,16 @@ TEST(OnDrag, LeavesAButtonInsideAndStopsWhenDisabled) {
     int clicks = 0;
     Fixture f([=, &drags, &clicks] {
         Row([&clicks] {
-            Button("a", [&clicks] { ++clicks; });
+            Button("a", [&clicks] {
+                ++clicks;
+            });
             Spacer();
-        }) | OnDrag{[&drags](Drag const &) { ++drags; }} |
-            Disabled{*off} | kWindow;
+        })
+           | OnDrag{[&drags](Drag const &) {
+                 ++drags;
+             }}
+           | Disabled{*off}
+           | kWindow;
     });
     click(f.root(), NSMakePoint(10, 10));
     EXPECT_EQ(clicks, 1);
@@ -77,13 +107,16 @@ TEST(OnKey, TheNearestOneThatUsesTheKeyGetsIt) {
     std::vector<std::string> inner;
     std::vector<std::string> outer;
     Fixture f([&] {
-        Spacer() | OnDrag{[](Drag const &) {}} | OnKey{[&](KeyPress const &press) {
-            inner.push_back(press.key);
-            return press.key == kLeftKey;
-        }} | OnKey{[&](KeyPress const &press) {
-            outer.push_back(press.key);
-            return true;
-        }};
+        Spacer()
+           | OnDrag{[](Drag const &) {}}
+           | OnKey{[&](KeyPress const &press) {
+                 inner.push_back(press.key);
+                 return press.key == kLeftKey;
+             }}
+           | OnKey{[&](KeyPress const &press) {
+                 outer.push_back(press.key);
+                 return true;
+             }};
     });
     click(f.root(), NSMakePoint(50, 50)); // the press on the drag view gives the focus to the OnKey around it
     NSResponder *focused = f.window().firstResponder;
@@ -97,7 +130,13 @@ TEST(OnKey, TheNearestOneThatUsesTheKeyGetsIt) {
 
 TEST(OnKey, ConvertsAnEvent) {
     EXPECT_EQ(key_press(key(@"\r")), (KeyPress{.key = kReturnKey}));
-    EXPECT_EQ(key_press(key(@"S", NSEventModifierFlagCommand | NSEventModifierFlagShift)), (KeyPress{.key = "s", .command = true, .shift = true}));
+    EXPECT_EQ(
+       key_press(key(@"S", NSEventModifierFlagCommand | NSEventModifierFlagShift)),
+       (KeyPress{
+           .key = "s",
+           .command = true,
+           .shift = true,
+       }));
     EXPECT_EQ([native_key(kUpKey) characterAtIndex:0], NSUpArrowFunctionKey);
     EXPECT_STREQ(native_key("s").UTF8String, "s");
 }
@@ -106,7 +145,13 @@ TEST(OnDrag, KeepsTheCursorUntilTheRelease) {
     State shown{true};
     Fixture f([=] {
         if (*shown) {
-            Fill(Rectangle{}, {}) | Frame{9, 40} | OnDrag{[](Drag const &) {}} | Cursor{CursorShape::ResizeHorizontal} | kWindow;
+            Fill(
+               Rectangle{},
+               {})
+               | Frame{9, 40}
+               | OnDrag{[](Drag const &) {}}
+               | Cursor{CursorShape::ResizeHorizontal}
+               | kWindow;
         }
     });
     NSView *source = find_named(f.root(), "ComposiDragSourceView");

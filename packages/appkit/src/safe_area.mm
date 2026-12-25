@@ -49,23 +49,38 @@ Size SafeAreaInsetElement::pick_size(Proposal proposal) {
     return children()[0]->measure(proposal);
 }
 
-void SafeAreaInsetElement::place_children(Proposal proposal, Size size) {
+void SafeAreaInsetElement::place_children(Proposal proposal,
+                                          Size size) {
     double const own = inset(size.width);
     children()[0]->place({}, proposal);
     if (children().size() > 1) {
-        children()[1]->place({0, edge == Edge::Top ? insets.top : size.height - insets.bottom - own}, {size.width, std::nullopt});
+        children()[1]->place(
+           {0, edge == Edge::Top ? insets.top : size.height - insets.bottom - own},
+           {size.width, std::nullopt});
         static_cast<BarElement *>(children()[1])->set_scroll(scroll_view());
     }
 }
 
-BarElement::BarElement() : view_([[ComposiBarView alloc] initWithFrame:NSZeroRect]) { view_.wantsLayer = YES; }
-BarElement::~BarElement() { detach(view_); }
+BarElement::BarElement()
+    : view_([[ComposiBarView alloc] initWithFrame:NSZeroRect]) {
+    view_.wantsLayer = YES;
+}
+BarElement::~BarElement() {
+    detach(view_);
+}
 
-NSView *BarElement::view() const { return view_; }
-CALayer *BarElement::layer() const { return view_.layer; }
-void BarElement::set_scroll(NSView *scroll) { view_.scroll = scroll; }
+NSView *BarElement::view() const {
+    return view_;
+}
+CALayer *BarElement::layer() const {
+    return view_.layer;
+}
+void BarElement::set_scroll(NSView *scroll) {
+    view_.scroll = scroll;
+}
 
-bool BarElement::covers(NSView *view, NSPoint pointer) {
+bool BarElement::covers(NSView *view,
+                        NSPoint pointer) {
     NSView *root = view.window.contentView;
     for (NSView *hit = [root hitTest:[root.superview convertPoint:pointer fromView:nil]]; hit != nil; hit = hit.superview) {
         if ([hit isKindOfClass:ComposiBarView.class]) {

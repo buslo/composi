@@ -27,7 +27,13 @@
 namespace composi::ui {
 namespace {
 
-id native(Color const &color) { return CFBridgingRelease(CGColorCreateSRGB(color.red, color.green, color.blue, color.alpha)); }
+id native(Color const &color) {
+    return CFBridgingRelease(CGColorCreateSRGB(
+       color.red,
+       color.green,
+       color.blue,
+       color.alpha));
+}
 
 NSVisualEffectMaterial native(MaterialKind kind) {
     switch (kind) {
@@ -59,7 +65,8 @@ NSAppearance *native(std::optional<Appearance> appearance) {
 }
 
 /// AppKit cuts a material only to an image. A rectangle needs none.
-NSImage *mask(Shape const &shape, CGSize size) {
+NSImage *mask(Shape const &shape,
+              CGSize size) {
     if (std::holds_alternative<Rectangle>(shape) || size.width <= 0 || size.height <= 0) {
         return nil;
     }
@@ -81,10 +88,16 @@ FillElement::~FillElement() {
     detach(view_);
 }
 
-NSView *FillElement::view() const { return view_; }
-CALayer *FillElement::layer() const { return view_ != nil ? view_.layer : layer_; }
+NSView *FillElement::view() const {
+    return view_;
+}
+CALayer *FillElement::layer() const {
+    return view_ != nil ? view_.layer : layer_;
+}
 
-void FillElement::set(Shape const &shape, Paint const &paint, std::optional<Line> const &line) {
+void FillElement::set(Shape const &shape,
+                      Paint const &paint,
+                      std::optional<Line> const &line) {
     shape_ = shape;
     paint_ = paint;
     line_ = line;
@@ -144,7 +157,9 @@ void FillElement::placed() {
 
 Size FillElement::pick_size(Proposal proposal) {
     if (std::holds_alternative<Circle>(shape_) && (proposal.width || proposal.height)) {
-        double const side = std::min(proposal.width.value_or(kInfinity), proposal.height.value_or(kInfinity));
+        double const side = std::min(
+           proposal.width.value_or(kInfinity),
+           proposal.height.value_or(kInfinity));
         return {side, side};
     }
     return {proposal.width.value_or(10), proposal.height.value_or(10)};

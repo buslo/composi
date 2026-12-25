@@ -14,13 +14,19 @@ namespace composi::ui {
 namespace {
 
 NodeBuilder rectangle(PaintStyle style) {
-    return [style] { Fill(Rectangle{}, style); };
+    return [style] {
+        Fill(Rectangle{}, style);
+    };
 }
 
 } // namespace
 
-Color::operator NodeBuilder() const { return rectangle(*this); }
-Material::operator NodeBuilder() const { return rectangle(*this); }
+Color::operator NodeBuilder() const {
+    return rectangle(*this);
+}
+Material::operator NodeBuilder() const {
+    return rectangle(*this);
+}
 
 template <class T>
 StyleKey<T>::operator NodeBuilder() const {
@@ -53,7 +59,8 @@ Theme::Theme(std::initializer_list<Entry> entries) {
     }
 }
 
-void ProvideTheme(Theme const &theme, NodeBuilder content) {
+void ProvideTheme(Theme const &theme,
+                  NodeBuilder content) {
     auto node = std::make_shared<ComponentNode>(content.body(), content.identity());
     node->locals = theme.values();
     BuildContext::emit(std::move(node));

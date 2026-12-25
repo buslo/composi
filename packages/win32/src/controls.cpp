@@ -12,7 +12,8 @@
 
 namespace composi::ui {
 
-Chain Link(std::string label, std::string url) {
+Chain Link(std::string label,
+           std::string url) {
     constexpr Color kLink{0.2, 0.5, 0.95};
     auto const open = [=] {
         // The shell can start any program, so only an address with a scheme goes there.
@@ -22,7 +23,11 @@ Chain Link(std::string label, std::string url) {
             OutputDebugStringW((L"composi: cannot open the URL: " + address + L"\n").c_str());
         }
     };
-    return Text(std::move(label)) | Foreground{kLink} | OnClick{open} | Accessibility{.role = Role::Link} | Cursor{CursorShape::Hand};
+    return Text(std::move(label))
+           | Foreground{kLink}
+           | OnClick{open}
+           | Accessibility{.role = Role::Link}
+           | Cursor{CursorShape::Hand};
 }
 
 } // namespace composi::ui

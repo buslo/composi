@@ -30,7 +30,9 @@ struct Runtime {
     std::vector<std::function<void()>> posted;
     std::function<void()> listener;
 
-    bool idle() const { return dirty.empty() && staged.empty(); }
+    bool idle() const {
+        return dirty.empty() && staged.empty();
+    }
 };
 
 /// The one runtime. It is never destroyed, so a static State or Scope can die at any time.

@@ -13,13 +13,18 @@
 namespace composi::ui {
 namespace {
 
-std::string text(id value) { return value == nil ? "" : [value description].UTF8String; }
+std::string text(id value) {
+    return value == nil ? "" : [value description].UTF8String;
+}
 
 /// The elements of the window without its title bar.
-NSArray *elements(Fixture &f) { return f.front_window() == f.window() ? f.root().accessibilityChildren : @[ f.front_root() ]; }
+NSArray *elements(Fixture &f) {
+    return f.front_window() == f.window() ? f.root().accessibilityChildren : @[ f.front_root() ];
+}
 
 /// One line for an element and for each one inside it: the role, the label, and the value.
-void describe(NSArray *all, std::string &lines) {
+void describe(NSArray *all,
+              std::string &lines) {
     for (id element in all) {
         std::string const role = text([element accessibilityRole]).substr(2);
         lines += role + "|" + text([element accessibilityLabel]) + "|" + text([element accessibilityValue]) + "\n";
@@ -35,7 +40,9 @@ std::string tree(Fixture &f) {
     return lines;
 }
 
-id first(Fixture &f) { return elements(f).firstObject; }
+id first(Fixture &f) {
+    return elements(f).firstObject;
+}
 
 } // namespace
 
@@ -76,8 +83,19 @@ TEST(Accessibility, AnElementThatIsGoneIsEmpty) {
 }
 
 TEST(Accessibility, ATextHasItsPlaceOnTheScreen) {
-    Fixture f([] { Text("a") | Frame{20, 10} | Padding{30, 40, 0, 0} | Opacity{1} | kWindow; });
-    NSRect const window = [f.window() convertRectToScreen:[f.root() convertRect:NSMakeRect(30, 40, 20, 10) toView:nil]];
+    Fixture f([] {
+        Text("a")
+           | Frame{20, 10}
+           | Padding{30, 40, 0, 0}
+           | Opacity{1}
+           | kWindow;
+    });
+    NSRect const window = [f.window() convertRectToScreen:[f.root() convertRect:NSMakeRect(
+                                                                                   30,
+                                                                                   40,
+                                                                                   20,
+                                                                                   10)
+                                                                         toView:nil]];
     NSRect const frame = [first(f) accessibilityFrame];
     EXPECT_TRUE(NSContainsRect(NSInsetRect(window, -2, -4), frame)) << NSStringFromRect(frame).UTF8String << NSStringFromRect(window).UTF8String;
     EXPECT_EQ([f.root() accessibilityHitTest:NSMakePoint(NSMidX(frame), NSMidY(frame))], first(f));
@@ -89,10 +107,19 @@ TEST(Accessibility, ALabelNamesTheControlInside) {
     int clicks = 0;
     Fixture f([=, &clicks] {
         Column([=, &clicks] {
-            Button("x", [&clicks] { ++clicks; }) | Accessibility{.label = "Close", .hint = "Closes the tab"};
+            Button("x", [&clicks] {
+                ++clicks;
+            }) | Accessibility{
+                .label = "Close",
+                .hint = "Closes the tab",
+            };
             Toggle(on) | Accessibility{.label = "Wi-Fi"};
             TextField(name) | Accessibility{.label = "Name"};
-            Button([] { Image("none.png") | Accessibility{.label = "Add"}; }, [] {});
+            Button(
+               [] {
+                   Image("none.png") | Accessibility{.label = "Add"};
+               },
+               [] {});
         });
     });
     EXPECT_EQ(tree(f), "Button|Close|\nCheckBox|Wi-Fi|0\nTextField|Name|\nButton|Add|\n");
@@ -118,7 +145,14 @@ TEST(Accessibility, ARoleMakesOneElementOutOfItsContent) {
         Row([] {
             Text("a");
             Button("b", [] {});
-        }) | Accessibility{.role = Role::Slider, .label = "Volume", .value = "40 %", .on_step = [&steps](int by) { steps += by; }};
+        }) | Accessibility{
+            .role = Role::Slider,
+            .label = "Volume",
+            .value = "40 %",
+            .on_step = [&steps](int by) {
+                steps += by;
+            },
+        };
     });
     EXPECT_EQ(tree(f), "Slider|Volume|40 %\n");
     EXPECT_FALSE(button(f.root()).accessibilityElement);
@@ -133,7 +167,10 @@ TEST(Accessibility, AGroupKeepsItsElements) {
         Column([] {
             Text("a");
             Button("b", [] {});
-        }) | Accessibility{.role = Role::Group, .label = "Members"};
+        }) | Accessibility{
+            .role = Role::Group,
+            .label = "Members",
+        };
     });
     EXPECT_EQ(tree(f), "Group|Members|\nStaticText||a\nButton|b|\n");
     EXPECT_EQ([[first(f) accessibilityChildren].firstObject accessibilityParent], first(f));
@@ -146,11 +183,32 @@ TEST(Accessibility, TheControlsHaveARoleAndAValue) {
     State plan{1};
     Fixture f([=] {
         Column([=] {
-            LabeledContent("Mic", [=] { Toggle(on); });
-            LabeledContent("Volume", [=] { Slider(volume); });
-            LabeledContent("Copies", [=] { Stepper(copies); });
-            LabeledContent("Plan", [=] { Picker(plan, {{0, "Free"}, {1, "Pro"}}); });
-            LabeledContent("Tabs", [=] { Picker(plan, {{0, "Free"}, {1, "Pro"}}) | PickerStyle::Segments; });
+            LabeledContent("Mic", [=] {
+                Toggle(on);
+            });
+            LabeledContent("Volume", [=] {
+                Slider(volume);
+            });
+            LabeledContent("Copies", [=] {
+                Stepper(copies);
+            });
+            LabeledContent("Plan", [=] {
+                Picker(
+                   plan,
+                   {
+                       {0, "Free"},
+                       {1, "Pro"},
+                   });
+            });
+            LabeledContent("Tabs", [=] {
+                Picker(
+                   plan,
+                   {
+                       {0, "Free"},
+                       {1, "Pro"},
+                   })
+                   | PickerStyle::Segments;
+            });
             ProgressView(0.25);
             Spinner();
         });
@@ -191,7 +249,14 @@ TEST(Accessibility, ADisabledControlDoesNothing) {
 
 TEST(Accessibility, AScrollHasItsContentAndABarIsBeforeIt) {
     Fixture f([] {
-        Scroll([] { Text("row"); }) | SafeAreaInset{Edge::Top, [] { Text("bar"); }} | SafeAreaInset{Edge::Bottom, [] { Text("end"); }};
+        Scroll([] {
+            Text("row");
+        }) | SafeAreaInset{Edge::Top, [] {
+                               Text("bar");
+                           }}
+           | SafeAreaInset{Edge::Bottom, [] {
+                               Text("end");
+                           }};
     });
     NSArray *all = elements(f);
     ASSERT_EQ(all.count, 3u);
@@ -206,7 +271,9 @@ TEST(Accessibility, AScrollHasItsContentAndABarIsBeforeIt) {
 TEST(Accessibility, ADialogHidesTheWindowBehindIt) {
     State open{true};
     Fixture f([=] {
-        Button("behind", [] {}) | Sheet{open, [] { Text("in front"); }};
+        Button("behind", [] {}) | Sheet{open, [] {
+                                            Text("in front");
+                                        }};
     });
     EXPECT_EQ(tree(f), "Sheet||\nStaticText||in front\n");
     EXPECT_TRUE([first(f) isAccessibilityModal]);
@@ -219,9 +286,20 @@ TEST(Accessibility, ADialogHidesTheWindowBehindIt) {
 TEST(Accessibility, AMenuHasItemsAndTheFocusFollowsTheHighlight) {
     Fixture f([] {
         Menu("More", [] {
-            MenuItem("Pinned", [] {}, {.shortcut = Shortcut{"p"}, .checked = true});
-            MenuItem("Off", [] {}, {.disabled = true});
-            SubMenu("Sort", [] { MenuItem("Name", [] {}); });
+            MenuItem(
+               "Pinned",
+               [] {},
+               {
+                   .shortcut = Shortcut{"p"},
+                   .checked = true,
+               });
+            MenuItem(
+               "Off",
+               [] {},
+               {.disabled = true});
+            SubMenu("Sort", [] {
+                MenuItem("Name", [] {});
+            });
         }) | kWindow;
     });
     EXPECT_EQ(tree(f), "MenuButton|More|\n");
@@ -232,7 +310,9 @@ TEST(Accessibility, AMenuHasItemsAndTheFocusFollowsTheHighlight) {
     NSArray *items = [first(f) accessibilityChildren];
     EXPECT_EQ(text([items[0] accessibilityHelp]), "⌘P");
     EXPECT_FALSE([items[1] isAccessibilityEnabled]);
-    auto const focused = [&] { return [static_cast<NSView *>(f.front_window().firstResponder) accessibilityFocusedUIElement]; };
+    auto const focused = [&] {
+        return [static_cast<NSView *>(f.front_window().firstResponder) accessibilityFocusedUIElement];
+    };
     EXPECT_EQ(focused(), items[0]);
     unichar const down = NSDownArrowFunctionKey;
     [f.front_window().firstResponder keyDown:key([NSString stringWithCharacters:&down length:1])];
@@ -242,7 +322,9 @@ TEST(Accessibility, AMenuHasItemsAndTheFocusFollowsTheHighlight) {
 
 TEST(Accessibility, TheKeyboardFocusIsOnTheControl) {
     State on{false};
-    Fixture f([=] { Toggle("a", on) | kWindow; });
+    Fixture f([=] {
+        Toggle("a", on) | kWindow;
+    });
     id const toggle = elements(f)[1];
     EXPECT_FALSE([toggle isAccessibilityFocused]);
     [toggle setAccessibilityFocused:YES];

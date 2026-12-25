@@ -27,13 +27,24 @@ struct ComponentNode : Node {
     std::vector<LocalValue> locals;
 
     /// `id` separates this component from the other components among its siblings.
-    ComponentNode(std::function<void()> b, std::size_t id) : body(std::move(b)), identity(id) {}
+    ComponentNode(std::function<void()> b,
+                  std::size_t id)
+        : body(std::move(b)),
+          identity(id) {}
 
     void apply(PlatformHandle) const override {}
-    bool is_grouping() const override { return true; }
-    std::function<void()> const *recompose_body() const override { return &body; }
-    std::span<LocalValue const> provided_locals() const override { return locals; }
-    std::size_t identity_salt() const override { return identity; }
+    bool is_grouping() const override {
+        return true;
+    }
+    std::function<void()> const *recompose_body() const override {
+        return &body;
+    }
+    std::span<LocalValue const> provided_locals() const override {
+        return locals;
+    }
+    std::size_t identity_salt() const override {
+        return identity;
+    }
 };
 
 /// Returns the content of a container as one component, so that a change in the content does not run the parent.
@@ -60,7 +71,8 @@ struct component_signature<void (C::*)(P...)> {
 };
 
 /// Mixes the place of a call in the source code into `identity`.
-inline std::size_t at_site(std::size_t identity, std::source_location const &site) {
+inline std::size_t at_site(std::size_t identity,
+                           std::source_location const &site) {
     std::size_t const place = std::hash<std::string_view>{}(site.file_name()) ^ (std::size_t{site.line()} << 16) ^ site.column();
     return identity ^ (place + 0x9e3779b9 + (identity << 6) + (identity >> 2));
 }
@@ -78,20 +90,39 @@ class Component;
 template <class... Params>
 class Component<void(Params...)> {
 public:
-    explicit Component(std::function<void(Params...)> body) : body_(std::move(body)) {}
+    explicit Component(std::function<void(Params...)> body)
+        : body_(std::move(body)) {}
 
-    void operator()(Params... args, std::source_location site = std::source_location::current()) const {
-        emit(detail::at_site(body_identity(), site), std::nullopt, std::move(args)...);
+    void operator()(Params... args,
+                    std::source_location site = std::source_location::current()) const {
+        emit(
+           detail::at_site(body_identity(), site),
+           std::nullopt,
+           std::move(args)...);
     }
 
     /// The same as a call, with a key. Keyed() calls it.
-    void keyed(std::size_t key, Params... args) const { emit(body_identity(), key, std::move(args)...); }
+    void keyed(std::size_t key,
+               Params... args) const {
+        emit(
+           body_identity(),
+           key,
+           std::move(args)...);
+    }
 
 private:
-    std::size_t body_identity() const { return body_.target_type().hash_code(); }
+    std::size_t body_identity() const {
+        return body_.target_type().hash_code();
+    }
 
-    void emit(std::size_t identity, std::optional<std::size_t> key, Params... args) const {
-        auto node = std::make_shared<ComponentNode>([body = body_, ... args = std::move(args)] { body(args...); }, identity);
+    void emit(std::size_t identity,
+              std::optional<std::size_t> key,
+              Params... args) const {
+        auto node = std::make_shared<ComponentNode>(
+           [body = body_, ... args = std::move(args)] {
+               body(args...);
+           },
+           identity);
         node->key = key;
         BuildContext::emit(std::move(node));
     }
@@ -104,13 +135,17 @@ Component(F) -> Component<Signature>;
 
 /// Declares a component that keeps its state when its position changes. Use it in a loop.
 template <class Id, class... Params>
-void Keyed(Id const &id, Component<void(Params...)> const &component, std::type_identity_t<Params>... args) {
+void Keyed(Id const &id,
+           Component<void(Params...)> const &component,
+           std::type_identity_t<Params>... args) {
     component.keyed(std::hash<Id>{}(id), std::move(args)...);
 }
 
 /// Declares `content` with `local` set to `value` for each node inside it.
 template <class T>
-void ProvideLocal(Local<T> const &local, std::type_identity_t<T> value, NodeBuilder content) {
+void ProvideLocal(Local<T> const &local,
+                  std::type_identity_t<T> value,
+                  NodeBuilder content) {
     auto node = std::make_shared<ComponentNode>(content.body(), content.identity());
     node->locals.push_back(local.with(std::move(value)));
     BuildContext::emit(std::move(node));
@@ -118,9 +153,14 @@ void ProvideLocal(Local<T> const &local, std::type_identity_t<T> value, NodeBuil
 
 /// Sets `values` for the node of `chain` and for each node inside it. Use it to write a style modifier.
 /// The innermost value wins, so the modifier nearest to a node has priority.
-inline Chain wrap_locals(Chain chain, std::vector<LocalValue> values) {
+inline Chain wrap_locals(Chain chain,
+                         std::vector<LocalValue> values) {
     NodePtr wrapped = std::move(chain).release();
-    auto node = std::make_shared<ComponentNode>([wrapped] { BuildContext::emit(wrapped); }, 0);
+    auto node = std::make_shared<ComponentNode>(
+       [wrapped] {
+           BuildContext::emit(wrapped);
+       },
+       0);
     node->key = wrapped->key;
     node->locals = std::move(values);
     return Chain{std::move(node)};

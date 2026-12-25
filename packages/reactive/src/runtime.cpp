@@ -52,12 +52,20 @@ void remove_from_all_queues(Scope *scope) {
     std::erase(runtime().dirty, scope);
     // A null keeps the positions, because the topological order holds indices into the batch.
     for (std::vector<Scope *> *batch : runtime().active_batches) {
-        std::ranges::replace(*batch, scope, nullptr);
+        std::ranges::replace(
+           *batch,
+           scope,
+           nullptr);
     }
 }
 
-ActiveBatch::ActiveBatch() : scopes(std::exchange(runtime().dirty, {})) { runtime().active_batches.push_back(&scopes); }
-ActiveBatch::~ActiveBatch() { runtime().active_batches.pop_back(); }
+ActiveBatch::ActiveBatch()
+    : scopes(std::exchange(runtime().dirty, {})) {
+    runtime().active_batches.push_back(&scopes);
+}
+ActiveBatch::~ActiveBatch() {
+    runtime().active_batches.pop_back();
+}
 
 } // namespace detail
 

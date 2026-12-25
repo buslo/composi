@@ -32,17 +32,34 @@ public:
     std::optional<Point> anchor_point; // in the anchor. It replaces the whole anchor
     bool animated = true;              // false: it opens and closes at once
 
-    wuc::ContainerVisual visual() const override { return visual_; }
-    Hits hits() const override { return Hits::All; }
-    bool takes_press() const override { return true; }
+    wuc::ContainerVisual visual() const override {
+        return visual_;
+    }
+    Hits hits() const override {
+        return Hits::All;
+    }
+    bool takes_press() const override {
+        return true;
+    }
     bool press(Pointer const &pointer) override;
-    bool secondary_press(Pointer const &pointer) override { return press(pointer); }
-    bool wheel(Point, bool) override { return true; }
+    bool secondary_press(Pointer const &pointer) override {
+        return press(pointer);
+    }
+    bool wheel(Point,
+               bool) override {
+        return true;
+    }
 
     // It has the focus if the panel has no other place for it. Tab goes only to the content.
-    bool accepts_focus() const override { return true; }
-    bool takes_focus_from_click() const override { return false; }
-    bool is_tab_stop() const override { return false; }
+    bool accepts_focus() const override {
+        return true;
+    }
+    bool takes_focus_from_click() const override {
+        return false;
+    }
+    bool is_tab_stop() const override {
+        return false;
+    }
 
     /// The overlays below an element, in the order in which they opened.
     static std::vector<OverlayElement *> find_all(layout::Element const &element);
@@ -75,16 +92,24 @@ public:
     /// True if a popover is open in the window. It follows a move of the window.
     static bool has_popover(WindowElement const &window);
 
-    PopupWindow const *popup() const { return popup_.get(); }
+    PopupWindow const *popup() const {
+        return popup_.get();
+    }
 
     void animate_in_once() override;
     double start_exit() override;
 
-    OverlayKind kind() const { return kind_; }
-    bool is_menu() const { return kind_ == OverlayKind::Menu || kind_ == OverlayKind::SubMenu; }
+    OverlayKind kind() const {
+        return kind_;
+    }
+    bool is_menu() const {
+        return kind_ == OverlayKind::Menu || kind_ == OverlayKind::SubMenu;
+    }
 
     /// True for the ones that show their panel in a native window. A dialog belongs into its window.
-    bool has_popup() const { return kind_ != OverlayKind::Dialog; }
+    bool has_popup() const {
+        return kind_ != OverlayKind::Dialog;
+    }
 
 protected:
     /// Closes its native window. It gets a new one and the focus when it comes back.
@@ -92,11 +117,16 @@ protected:
         popup_.reset();
         has_focus_ = false;
     }
-    Size pick_size(layout::Proposal proposal) override { return {proposal.width.value_or(0), proposal.height.value_or(0)}; }
-    void place_children(layout::Proposal proposal, Size size) override;
+    Size pick_size(layout::Proposal proposal) override {
+        return {proposal.width.value_or(0), proposal.height.value_or(0)};
+    }
+    void place_children(layout::Proposal proposal,
+                        Size size) override;
 
 private:
-    bool has_in_panel(Point point) const { return contains(children()[0]->frame(), point); }
+    bool has_in_panel(Point point) const {
+        return contains(children()[0]->frame(), point);
+    }
 
     OverlayKind kind_;
     std::size_t number_;                // a later one is in front

@@ -49,7 +49,12 @@ TEST(Sink, EffectRunsOnMount) {
     Instance root{0};
     int runs = 0;
 
-    reconcile({effect_over_leaf([&] { ++runs; })}, root, ap);
+    reconcile(
+       {effect_over_leaf([&] {
+           ++runs;
+       })},
+       root,
+       ap);
 
     EXPECT_EQ(runs, 1);          // the sink scope ran once at mount
     EXPECT_EQ(ap.count('c'), 1); // node materialised
@@ -61,11 +66,13 @@ TEST(Sink, EffectRerunsOnDepChangeWithoutReconcile) {
     State<int> n{0};
     int runs = 0;
 
-    reconcile({effect_over_leaf([&] {
-                  ++runs;
-                  (void) *n; // subscribe the sink to n
-              })},
-              root, ap);
+    reconcile(
+       {effect_over_leaf([&] {
+           ++runs;
+           (void) *n; // subscribe the sink to n
+       })},
+       root,
+       ap);
     EXPECT_EQ(runs, 1);
 
     ap.clear();
@@ -83,11 +90,13 @@ TEST(Sink, IdleEffectDoesNotRerun) {
     State<int> untouched{0};
     int runs = 0;
 
-    reconcile({effect_over_leaf([&] {
-                  ++runs;
-                  (void) *touched;
-              })},
-              root, ap);
+    reconcile(
+       {effect_over_leaf([&] {
+           ++runs;
+           (void) *touched;
+       })},
+       root,
+       ap);
     EXPECT_EQ(runs, 1);
 
     untouched = 5; // the sink never read this -> not enqueued
@@ -101,16 +110,21 @@ TEST(Sink, EffectTornDownOnUnmount) {
     State<int> n{0};
     int runs = 0;
 
-    reconcile({effect_over_leaf([&] {
-                  ++runs;
-                  (void) *n;
-              })},
-              root, ap);
+    reconcile(
+       {effect_over_leaf([&] {
+           ++runs;
+           (void) *n;
+       })},
+       root,
+       ap);
     n = 1;
     drain();
     EXPECT_EQ(runs, 2);
 
-    reconcile({}, root, ap); // remove the node -> sink scope destroyed (unsubscribes)
+    reconcile(
+       {},
+       root,
+       ap); // remove the node -> sink scope destroyed (unsubscribes)
     int const before = runs;
 
     n = 2; // no live sink subscribes n now
@@ -133,7 +147,9 @@ TEST(Sink, EffectRerunDoesNotRecomposeComponent) {
             (void) *n;
         });
     });
-    NodeBuilder body([&] { screen(); });
+    NodeBuilder body([&] {
+        screen();
+    });
     Composition comp(body, ap);
 
     comp.mount();

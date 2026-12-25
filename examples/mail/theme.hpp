@@ -7,8 +7,14 @@ namespace mail {
 using namespace composi;
 using namespace composi::ui;
 
-constexpr Color rgb(unsigned hex, double alpha = 1) {
-    return {((hex >> 16) & 255) / 255.0, ((hex >> 8) & 255) / 255.0, (hex & 255) / 255.0, alpha};
+constexpr Color rgb(unsigned hex,
+                    double alpha = 1) {
+    return {
+        ((hex >> 16) & 255) / 255.0,
+        ((hex >> 8) & 255) / 255.0,
+        (hex & 255) / 255.0,
+        alpha,
+    };
 }
 
 inline constexpr Color kWhite = rgb(0xffffff);
@@ -36,7 +42,10 @@ namespace foreground = styles::foreground;
 namespace background = styles::background;
 
 /// Fills the width, with the content on the left.
-inline constexpr Frame kLeft{.width = kInfinity, .align = {Align::Start, Align::Center}};
+inline constexpr Frame kLeft{
+    .width = kInfinity,
+    .align = {Align::Start, Align::Center},
+};
 
 extern Theme const kLight;
 extern Theme const kDark;

@@ -10,9 +10,11 @@
 /// Motion between two states of an element.
 namespace composi::ui {
 
-enum class Curve { EaseInOut,
-                   EaseOut, // starts at full speed, for an answer to the user
-                   Linear };
+enum class Curve {
+    EaseInOut,
+    EaseOut, // starts at full speed, for an answer to the user
+    Linear
+};
 
 struct AnimationOptions {
     double duration = 0.2; // in seconds
@@ -32,13 +34,18 @@ struct Animated {
     AnimationOptions options;
 
     template <std::equality_comparable T>
-    explicit Animated(T const &value, AnimationOptions how = {}) : key(deps(value)), options(how) {}
+    explicit Animated(T const &value,
+                      AnimationOptions how = {})
+        : key(deps(value)),
+          options(how) {}
 
     /// Give the value of a State: `Animated{*on}`.
     template <class T>
-    explicit Animated(State<T> const &state, AnimationOptions how = {}) = delete;
+    explicit Animated(State<T> const &state,
+                      AnimationOptions how = {}) = delete;
 };
-Chain operator|(Chain chain, Animated animated);
+Chain operator|(Chain chain,
+                Animated animated);
 
 /// The look that an element comes from when it appears, and goes to when it disappears:
 ///   if (*open) {
@@ -49,14 +56,15 @@ Chain operator|(Chain chain, Animated animated);
 /// It does nothing for a row of a LazyColumn or of a LazyRow, because a scroll adds and removes these too.
 struct Transition {
     double opacity = 0;
-    double scale = 1;           // around the center
-    layout::Point offset = {}; // to the right and down
+    double scale = 1;                   // around the center
+    layout::Point offset = {};          // to the right and down
     layout::Point offset_fraction = {}; // the same as a part of its own size: {1, 0} is its whole width to the right
     AnimationOptions animation = {};
 
     bool operator==(Transition const &) const = default;
 };
-Chain operator|(Chain chain, Transition transition);
+Chain operator|(Chain chain,
+                Transition transition);
 
 /// The same with another look for each direction:
 ///   row() | AsymmetricTransition{
@@ -70,6 +78,7 @@ struct AsymmetricTransition {
 
     bool operator==(AsymmetricTransition const &) const = default;
 };
-Chain operator|(Chain chain, AsymmetricTransition transition);
+Chain operator|(Chain chain,
+                AsymmetricTransition transition);
 
 } // namespace composi::ui

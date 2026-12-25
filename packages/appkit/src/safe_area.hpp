@@ -22,7 +22,9 @@ public:
     virtual ~SafeArea() = default;
     Insets insets;
     virtual NSView *scroll_view() const = 0;
-    virtual bool accepts_insets() const { return true; }
+    virtual bool accepts_insets() const {
+        return true;
+    }
 };
 
 /// The element of SafeAreaInset. The first child is the Scroll or another SafeAreaInset. The second one is the bar, if there is one.
@@ -31,11 +33,14 @@ public:
     Edge edge = Edge::Bottom;
     double length = 0; // without a bar
 
-    NSView *scroll_view() const override { return inner().scroll_view(); }
+    NSView *scroll_view() const override {
+        return inner().scroll_view();
+    }
 
 protected:
     Size pick_size(Proposal proposal) override;
-    void place_children(Proposal proposal, Size size) override;
+    void place_children(Proposal proposal,
+                        Size size) override;
 
 private:
     SafeArea &inner() const;
@@ -55,7 +60,8 @@ public:
     void set_scroll(NSView *scroll);
 
     /// True if a bar at `pointer` covers `view`. `pointer` is a place in the window.
-    static bool covers(NSView *view, NSPoint pointer);
+    static bool covers(NSView *view,
+                       NSPoint pointer);
 
 private:
     ComposiBarView *view_;

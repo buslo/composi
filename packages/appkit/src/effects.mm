@@ -15,11 +15,21 @@ namespace {
 
 class EffectElement : public layout::WrapperElement, public Visual {
 public:
-    ~EffectElement() override { detach(view_); }
-    NSView *view() const override { return view_; }
-    CALayer *layer() const override { return view_.layer; }
-    ComposiPassView *pass_view() const { return view_; }
-    void placed() override { view_.alphaValue = opacity; }
+    ~EffectElement() override {
+        detach(view_);
+    }
+    NSView *view() const override {
+        return view_;
+    }
+    CALayer *layer() const override {
+        return view_.layer;
+    }
+    ComposiPassView *pass_view() const {
+        return view_;
+    }
+    void placed() override {
+        view_.alphaValue = opacity;
+    }
 
     double opacity = 1; // the view gets it in placed(), so that an animation knows the old one
 
@@ -51,7 +61,8 @@ NSCursor *native(CursorShape shape) {
     return NSCursor.arrowCursor;
 }
 
-void configure(ComposiPassView *view, Shadow const &style) {
+void configure(ComposiPassView *view,
+               Shadow const &style) {
     NSShadow *shadow = [[NSShadow alloc] init];
     shadow.shadowColor = native_color({.color = style.color.current()});
     shadow.shadowBlurRadius = style.radius;
@@ -59,44 +70,78 @@ void configure(ComposiPassView *view, Shadow const &style) {
     view.shadow = shadow;
 }
 
-void configure(ComposiPassView *view, Tooltip const &tooltip) {
+void configure(ComposiPassView *view,
+               Tooltip const &tooltip) {
     view.catches = YES;
     view.toolTip = tooltip.text.empty() ? nil : native_string(tooltip.text);
 }
 
-void configure(ComposiPassView *view, Cursor const &cursor) {
+void configure(ComposiPassView *view,
+               Cursor const &cursor) {
     view.catches = YES;
     view.pointer = native(cursor.shape);
 }
 
-void configure(ComposiPassView *view, SecondaryClick const &click) {
+void configure(ComposiPassView *view,
+               SecondaryClick const &click) {
     view.catches = YES;
     view.secondaryClick = click.action;
 }
 
 template <class Modifier>
-void configure(EffectElement &element, Modifier const &modifier) { configure(element.pass_view(), modifier); }
-void configure(EffectElement &element, Opacity const &opacity) { element.opacity = opacity.value; }
+void configure(EffectElement &element,
+               Modifier const &modifier) {
+    configure(element.pass_view(), modifier);
+}
+void configure(EffectElement &element,
+               Opacity const &opacity) {
+    element.opacity = opacity.value;
+}
 
 template <class Modifier>
 struct EffectNode : layout::WrapperNode {
     Modifier modifier;
-    EffectNode(NodePtr node, Modifier m) : WrapperNode(std::move(node)), modifier(std::move(m)) {}
-    std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<EffectElement>(); }
-    void update(layout::Element &element) const override { configure(static_cast<EffectElement &>(element), modifier); }
+    EffectNode(NodePtr node,
+               Modifier m)
+        : WrapperNode(std::move(node)),
+          modifier(std::move(m)) {}
+    std::unique_ptr<layout::Element> make_element() const override {
+        return std::make_unique<EffectElement>();
+    }
+    void update(layout::Element &element) const override {
+        configure(static_cast<EffectElement &>(element), modifier);
+    }
 };
 
 template <class Modifier>
-Chain effect(Chain chain, Modifier modifier) {
-    return Chain{std::make_shared<EffectNode<Modifier>>(std::move(chain).release(), std::move(modifier))};
+Chain effect(Chain chain,
+             Modifier modifier) {
+    return Chain{std::make_shared<EffectNode<Modifier>>(
+       std::move(chain).release(),
+       std::move(modifier))};
 }
 
 } // namespace
 
-Chain operator|(Chain chain, Opacity opacity) { return effect(std::move(chain), opacity); }
-Chain operator|(Chain chain, Shadow shadow) { return effect(std::move(chain), shadow); }
-Chain operator|(Chain chain, Tooltip tooltip) { return effect(std::move(chain), std::move(tooltip)); }
-Chain operator|(Chain chain, Cursor cursor) { return effect(std::move(chain), cursor); }
-Chain operator|(Chain chain, SecondaryClick click) { return effect(std::move(chain), std::move(click)); }
+Chain operator|(Chain chain,
+                Opacity opacity) {
+    return effect(std::move(chain), opacity);
+}
+Chain operator|(Chain chain,
+                Shadow shadow) {
+    return effect(std::move(chain), shadow);
+}
+Chain operator|(Chain chain,
+                Tooltip tooltip) {
+    return effect(std::move(chain), std::move(tooltip));
+}
+Chain operator|(Chain chain,
+                Cursor cursor) {
+    return effect(std::move(chain), cursor);
+}
+Chain operator|(Chain chain,
+                SecondaryClick click) {
+    return effect(std::move(chain), std::move(click));
+}
 
 } // namespace composi::ui

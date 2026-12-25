@@ -37,8 +37,11 @@ bool can_animate(NSView *view);
 
 /// Moves the layer of `view` between its normal look and the look of `transition`.
 /// With `from_shown`, the way in starts from what the user sees, because a way out still runs.
-void animate_in(NSView *view, Transition const &transition, bool from_shown = false);
-void animate_out(NSView *view, Transition const &transition);
+void animate_in(NSView *view,
+                Transition const &transition,
+                bool from_shown = false);
+void animate_out(NSView *view,
+                 Transition const &transition);
 
 /// Starts the way out of an element that the reconciler removes now. Until finish_exit(), detach() keeps the native views.
 /// Returns false if the element disappears at once.
@@ -48,13 +51,16 @@ bool begin_exit(layout::Element &element);
 void finish_exit();
 
 /// Starts the way out of a view whose element stays alive but is hidden now. Returns false if the view disappears at once.
-bool begin_hide(NSView *view, Transition const &transition);
+bool begin_hide(NSView *view,
+                Transition const &transition);
 
 /// Stops that way out, because the element is visible again. Returns false if none runs.
 bool stop_hide(NSView *view);
 
 /// Starts the way in of an element that was hidden. Give it the result of stop_hide().
-void animate_back(NSView *view, Transition const &transition, bool was_leaving);
+void animate_back(NSView *view,
+                  Transition const &transition,
+                  bool was_leaving);
 
 /// True if a view is in a window, and not in a part that only stays for its animation.
 bool is_in_use(NSView *view);

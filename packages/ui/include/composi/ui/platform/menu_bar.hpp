@@ -8,6 +8,7 @@
 namespace composi::ui {
 
 /// One title of a MenuBar that is inside a window. A click opens its menu below it.
-Chain menu_title(std::string title, NodeBuilder content);
+Chain menu_title(std::string title,
+                 NodeBuilder content);
 
 } // namespace composi::ui

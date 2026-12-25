@@ -80,7 +80,8 @@ NSMenu *make_main_menu() {
 
 } // namespace
 
-PlatformHandle App::WindowTree::create(Node const &node, PlatformHandle parent) {
+PlatformHandle App::WindowTree::create(Node const &node,
+                                       PlatformHandle parent) {
     PlatformHandle const handle = Tree::create(node, parent);
     auto *element = static_cast<layout::Element *>(handle);
     bool const is_window = dynamic_cast<WindowElement *>(element) != nullptr;
@@ -113,7 +114,8 @@ void App::WindowTree::destroy(PlatformHandle handle) {
     }
 }
 
-App::App(NodeBuilder content) : composition_(system_.around(std::move(content)), tree_) {
+App::App(NodeBuilder content)
+    : composition_(system_.around(std::move(content)), tree_) {
     composition_.mount();
     g_current = this;
     set_recompose_listener(schedule_update);
@@ -124,7 +126,9 @@ App::~App() {
     g_current = nullptr;
 }
 
-App *App::current() { return g_current; }
+App *App::current() {
+    return g_current;
+}
 
 void App::focus_moved() {
     if (g_current != nullptr && !g_current->updating_) {
@@ -213,13 +217,14 @@ int composi::ui::run(NodeBuilder content) {
         app.delegate = delegate;
         App const composition(std::move(content));
         // Before the menus and the views, for all windows and popovers.
-        id const keys = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown handler:^NSEvent *(NSEvent *event) {
-            if (ShortcutElement::perform(event, event.window) || (is_escape(event) && OverlayElement::escape(event.window))) {
-                return nil;
-            }
-            MenuBarElement::refresh_all();
-            return event;
-        }];
+        id const keys = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown
+                                                              handler:^NSEvent *(NSEvent *event) {
+                                                                  if (ShortcutElement::perform(event, event.window) || (is_escape(event) && OverlayElement::escape(event.window))) {
+                                                                      return nil;
+                                                                  }
+                                                                  MenuBarElement::refresh_all();
+                                                                  return event;
+                                                              }];
         schedule_update(); // shows the windows when the loop runs
         [app activateIgnoringOtherApps:YES];
         [app run];

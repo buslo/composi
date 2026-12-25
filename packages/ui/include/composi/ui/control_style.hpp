@@ -28,12 +28,17 @@ class ControlStyle {
 public:
     template <std::invocable<Configuration const &> F>
         requires(!std::derived_from<std::decay_t<F>, ControlStyle>)
-    explicit ControlStyle(F body) : body_(std::move(body)) {}
+    explicit ControlStyle(F body)
+        : body_(std::move(body)) {}
 
-    void operator()(Configuration const &configuration) const { body_(configuration); }
+    void operator()(Configuration const &configuration) const {
+        body_(configuration);
+    }
 
     /// A number for the lambda in the source code, so that a new style starts with a new State.
-    std::size_t identity() const { return body_.target_type().hash_code(); }
+    std::size_t identity() const {
+        return body_.target_type().hash_code();
+    }
 
 private:
     std::function<void(Configuration const &)> body_;
@@ -105,7 +110,7 @@ public:
 
 /// The state of a Picker.
 struct PickerStyleConfiguration {
-    std::vector<std::string> labels;              // one for each choice
+    std::vector<std::string> labels;                // one for each choice
     std::optional<std::size_t> selected_index = {}; // nothing if no choice has the value of the State
     bool is_enabled = true;
 
@@ -127,8 +132,8 @@ public:
 
 /// What a ProgressViewStyle can draw as a bar.
 struct ProgressViewParts {
-    NodeBuilder track;  // gets the width of the bar, and needs its own height
-    NodeBuilder filled; // as high as the track. Without a fraction it moves, and then it can have no material and no control
+    NodeBuilder track;         // gets the width of the bar, and needs its own height
+    NodeBuilder filled;        // as high as the track. Without a fraction it moves, and then it can have no material and no control
     Shape shape = Rectangle{}; // cuts both parts
 };
 
@@ -296,14 +301,30 @@ struct NavigationTransition {
 
     /// The screen in front: `enter` is where it comes from on a push, and `exit` is where it goes to on a pop.
     AsymmetricTransition top{
-        .enter = {.opacity = 1, .offset_fraction = {1, 0}, .animation = kSlide},
-        .exit = {.opacity = 1, .offset_fraction = {1, 0}, .animation = kSlide},
+        .enter = {
+            .opacity = 1,
+            .offset_fraction = {1, 0},
+            .animation = kSlide,
+        },
+        .exit = {
+            .opacity = 1,
+            .offset_fraction = {1, 0},
+            .animation = kSlide,
+        },
     };
 
     /// The screen below it: `exit` is where it goes to on a push, and `enter` is where it comes from on a pop.
     AsymmetricTransition below{
-        .enter = {.opacity = 1, .offset_fraction = {-1, 0}, .animation = kSlide},
-        .exit = {.opacity = 1, .offset_fraction = {-1, 0}, .animation = kSlide},
+        .enter = {
+            .opacity = 1,
+            .offset_fraction = {-1, 0},
+            .animation = kSlide,
+        },
+        .exit = {
+            .opacity = 1,
+            .offset_fraction = {-1, 0},
+            .animation = kSlide,
+        },
     };
 
     bool operator==(NavigationTransition const &) const = default;
@@ -317,19 +338,39 @@ struct NavigationTransition {
 inline constexpr NavigationTransition NavigationTransition::Slide{};
 inline constexpr NavigationTransition NavigationTransition::SlideUp{
     .top = {
-        .enter = {.opacity = 1, .offset_fraction = {0, 1}, .animation = kSlide},
-        .exit = {.opacity = 1, .offset_fraction = {0, 1}, .animation = kSlide},
+        .enter = {
+            .opacity = 1,
+            .offset_fraction = {0, 1},
+            .animation = kSlide,
+        },
+        .exit = {
+            .opacity = 1,
+            .offset_fraction = {0, 1},
+            .animation = kSlide,
+        },
     },
     // Only while the other screen covers less than a half, because both have no background.
     .below = {
-        .enter = {.animation = {.duration = 0.15, .delay = 0.15}},
+        .enter = {.animation = {
+                      .duration = 0.15,
+                      .delay = 0.15,
+                  }},
         .exit = {.animation = {.duration = 0.15}},
     },
 };
-inline constexpr NavigationTransition NavigationTransition::Fade{.top = {}, .below = {}};
+inline constexpr NavigationTransition NavigationTransition::Fade{
+    .top = {},
+    .below = {},
+};
 inline constexpr NavigationTransition NavigationTransition::None{
-    .top = {.enter = {.animation = {.duration = 0}}, .exit = {.animation = {.duration = 0}}},
-    .below = {.enter = {.animation = {.duration = 0}}, .exit = {.animation = {.duration = 0}}},
+    .top = {
+        .enter = {.animation = {.duration = 0}},
+        .exit = {.animation = {.duration = 0}},
+    },
+    .below = {
+        .enter = {.animation = {.duration = 0}},
+        .exit = {.animation = {.duration = 0}},
+    },
 };
 
 /// Sets the look of each NavigationStack inside the element. The nearest one wins. It runs once for each screen, so a screen has its own bar.
@@ -350,26 +391,44 @@ public:
 
     /// Only the screen in front moves: with `enter` on a push, and with `exit` on a pop. The one below it changes at once.
     NavigationStyle with(AsymmetricTransition top) const {
-        return with(NavigationTransition{.top = top, .below = NavigationTransition::None.below});
+        return with(NavigationTransition{
+            .top = top,
+            .below = NavigationTransition::None.below,
+        });
     }
-    NavigationStyle with(Transition top) const { return with(AsymmetricTransition{top, top}); }
+    NavigationStyle with(Transition top) const {
+        return with(AsymmetricTransition{top, top});
+    }
 
-    NavigationTransition const &transition() const { return transition_; }
+    NavigationTransition const &transition() const {
+        return transition_;
+    }
 
 private:
     NavigationTransition transition_;
 };
 
-Chain operator|(Chain chain, ButtonStyle style);
-Chain operator|(Chain chain, ToggleStyle style);
-Chain operator|(Chain chain, SliderStyle style);
-Chain operator|(Chain chain, PickerStyle style);
-Chain operator|(Chain chain, ProgressViewStyle style);
-Chain operator|(Chain chain, TabViewStyle style);
-Chain operator|(Chain chain, ListStyle style);
-Chain operator|(Chain chain, TableStyle style);
-Chain operator|(Chain chain, SearchFieldStyle style);
-Chain operator|(Chain chain, ToolbarStyle style);
-Chain operator|(Chain chain, NavigationStyle style);
+Chain operator|(Chain chain,
+                ButtonStyle style);
+Chain operator|(Chain chain,
+                ToggleStyle style);
+Chain operator|(Chain chain,
+                SliderStyle style);
+Chain operator|(Chain chain,
+                PickerStyle style);
+Chain operator|(Chain chain,
+                ProgressViewStyle style);
+Chain operator|(Chain chain,
+                TabViewStyle style);
+Chain operator|(Chain chain,
+                ListStyle style);
+Chain operator|(Chain chain,
+                TableStyle style);
+Chain operator|(Chain chain,
+                SearchFieldStyle style);
+Chain operator|(Chain chain,
+                ToolbarStyle style);
+Chain operator|(Chain chain,
+                NavigationStyle style);
 
 } // namespace composi::ui

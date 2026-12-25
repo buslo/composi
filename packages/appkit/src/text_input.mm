@@ -14,14 +14,17 @@ namespace {
 constexpr double kFieldInset = 2;
 
 /// Replaces the whole text as if the user did it, so that Undo, the cursor, and the font stay correct.
-void replace_text(NSTextView *view, NSString *text) {
+void replace_text(NSTextView *view,
+                  NSString *text) {
     [view breakUndoCoalescing]; // Undo must not remove the text before this one too
     [view insertText:text replacementRange:NSMakeRange(0, view.string.length)];
     [view breakUndoCoalescing];
 }
 
 /// Gives the cursor the color of the text. The field must have the focus.
-void color_cursor(NSTextField *field) { static_cast<NSTextView *>(field.currentEditor).insertionPointColor = field.textColor; }
+void color_cursor(NSTextField *field) {
+    static_cast<NSTextView *>(field.currentEditor).insertionPointColor = field.textColor;
+}
 
 /// colorWithAlphaComponent: keeps the color of one appearance, so this asks again for each one.
 NSColor *placeholder_color(NSColor *text) {
@@ -92,7 +95,11 @@ NSColor *placeholder_color(NSColor *text) {
 - (void)drawRect:(NSRect)rect {
     [super drawRect:rect];
     if (self.string.length == 0) {
-        [_placeholder drawInRect:self.bounds withAttributes:@{NSFontAttributeName : self.font, NSForegroundColorAttributeName : placeholder_color(self.textColor)}];
+        [_placeholder drawInRect:self.bounds
+                  withAttributes:@{
+                      NSFontAttributeName : self.font,
+                      NSForegroundColorAttributeName : placeholder_color(self.textColor),
+                  }];
     }
 }
 
@@ -135,14 +142,18 @@ NSColor *placeholder_color(NSColor *text) {
 
 namespace composi::ui {
 
-void TextInputElement::set(State<std::string> const &state, std::string const &text, std::function<void()> on_submit) {
+void TextInputElement::set(State<std::string> const &state,
+                           std::string const &text,
+                           std::function<void()> on_submit) {
     bool const same = state_ && state_->cell() == state.cell();
     state_.emplace(state);
     on_submit_ = std::move(on_submit);
     show_if_new(text, same);
 }
 
-void TextInputElement::changed(NSString *text) { *state_ = std::string(text.UTF8String); }
+void TextInputElement::changed(NSString *text) {
+    *state_ = std::string(text.UTF8String);
+}
 
 bool TextInputElement::submit() {
     if (!on_submit_) {
@@ -155,7 +166,8 @@ bool TextInputElement::submit() {
     return true;
 }
 
-void TextInputElement::show_if_new(std::string const &text, bool undo) {
+void TextInputElement::show_if_new(std::string const &text,
+                                   bool undo) {
     NSString *string = native_string(text);
     // An equal text must not move the cursor.
     if (![string isEqualToString:shown()]) {
@@ -163,7 +175,9 @@ void TextInputElement::show_if_new(std::string const &text, bool undo) {
     }
 }
 
-TextFieldElement::TextFieldElement(bool secure) : view_([secure ? [ComposiSecureField alloc] : [ComposiTextField alloc] initWithFrame:NSZeroRect]), delegate_([[ComposiFieldDelegate alloc] init]) {
+TextFieldElement::TextFieldElement(bool secure)
+    : view_([secure ? [ComposiSecureField alloc] : [ComposiTextField alloc] initWithFrame:NSZeroRect]),
+      delegate_([[ComposiFieldDelegate alloc] init]) {
     view_.wantsLayer = YES;
     view_.bordered = NO;
     view_.drawsBackground = NO;
@@ -180,13 +194,19 @@ TextFieldElement::~TextFieldElement() {
     detach(view_);
 }
 
-void TextFieldElement::set_style(std::string const &placeholder, TextStyle const &style, bool align_right) {
+void TextFieldElement::set_style(std::string const &placeholder,
+                                 TextStyle const &style,
+                                 bool align_right) {
     view_.font = native_font(style);
     view_.textColor = native_color(style);
     view_.alignment = align_right ? NSTextAlignmentRight : NSTextAlignmentNatural;
     NSMutableParagraphStyle *paragraph = [[NSMutableParagraphStyle alloc] init];
     paragraph.alignment = view_.alignment;
-    NSDictionary *attributes = @{NSFontAttributeName : view_.font, NSForegroundColorAttributeName : placeholder_color(view_.textColor), NSParagraphStyleAttributeName : paragraph};
+    NSDictionary *attributes = @{
+        NSFontAttributeName : view_.font,
+        NSForegroundColorAttributeName : placeholder_color(view_.textColor),
+        NSParagraphStyleAttributeName : paragraph,
+    };
     view_.placeholderAttributedString = [[NSAttributedString alloc] initWithString:native_string(placeholder) attributes:attributes];
 }
 
@@ -197,16 +217,28 @@ void TextFieldElement::set_enabled(bool enabled) {
     }
 }
 
-NSView *TextFieldElement::view() const { return view_; }
+NSView *TextFieldElement::view() const {
+    return view_;
+}
 
 /// The text must start at the same place as a Text.
-void TextFieldElement::placed() { view_.frame = NSInsetRect(view_.frame, -kFieldInset, 0); }
+void TextFieldElement::placed() {
+    view_.frame = NSInsetRect(
+       view_.frame,
+       -kFieldInset,
+       0);
+}
 
-Size TextFieldElement::pick_size(Proposal proposal) { return {proposal.width.value_or(160), std::ceil(view_.cell.cellSize.height)}; }
+Size TextFieldElement::pick_size(Proposal proposal) {
+    return {proposal.width.value_or(160), std::ceil(view_.cell.cellSize.height)};
+}
 
-NSString *TextFieldElement::shown() const { return view_.stringValue; }
+NSString *TextFieldElement::shown() const {
+    return view_.stringValue;
+}
 
-void TextFieldElement::show(NSString *text, bool undo) {
+void TextFieldElement::show(NSString *text,
+                            bool undo) {
     auto *editor = static_cast<NSTextView *>(view_.currentEditor); // nil without the focus
     if (undo && editor != nil) {
         replace_text(editor, text);
@@ -215,7 +247,9 @@ void TextFieldElement::show(NSString *text, bool undo) {
     }
 }
 
-TextEditorElement::TextEditorElement() : scroll_([[NSScrollView alloc] initWithFrame:NSZeroRect]), view_([ComposiTextView textViewUsingTextLayoutManager:NO]) {
+TextEditorElement::TextEditorElement()
+    : scroll_([[NSScrollView alloc] initWithFrame:NSZeroRect]),
+      view_([ComposiTextView textViewUsingTextLayoutManager:NO]) {
     scroll_.wantsLayer = YES;
     scroll_.drawsBackground = NO;
     scroll_.hasVerticalScroller = YES;
@@ -248,7 +282,8 @@ TextEditorElement::~TextEditorElement() {
     detach(scroll_);
 }
 
-void TextEditorElement::set_style(std::string const &placeholder, TextStyle const &style) {
+void TextEditorElement::set_style(std::string const &placeholder,
+                                  TextStyle const &style) {
     view_.placeholder = native_string(placeholder);
     view_.font = native_font(style);
     view_.textColor = native_color(style);
@@ -256,7 +291,9 @@ void TextEditorElement::set_style(std::string const &placeholder, TextStyle cons
     view_.needsDisplay = YES;
 }
 
-NSView *TextEditorElement::focus_view() const { return view_.selectable ? view_ : nil; }
+NSView *TextEditorElement::focus_view() const {
+    return view_.selectable ? view_ : nil;
+}
 
 void TextEditorElement::set_enabled(bool enabled) {
     if (view_.selectable != enabled) {
@@ -276,8 +313,11 @@ double TextEditorElement::height_at(double width) const {
     set_text_width(width);
     [view_.layoutManager ensureLayoutForTextContainer:view_.textContainer];
     double const line = [view_.layoutManager defaultLineHeightForFont:view_.font];
-    double const text = std::max(line, NSHeight([view_.layoutManager usedRectForTextContainer:view_.textContainer]));
-    return std::ceil(std::min(text, line * *max_lines));
+    double const text = std::max(
+       line,
+       NSHeight([view_.layoutManager usedRectForTextContainer:view_.textContainer]));
+    return std::ceil(std::min(text,
+                              line * *max_lines));
 }
 
 Size TextEditorElement::pick_size(Proposal proposal) {
@@ -299,11 +339,16 @@ void TextEditorElement::placed() {
     [view_ setFrameSize:NSMakeSize(size.width, std::max(size.height, text))];
 }
 
-NSView *TextEditorElement::text_view() const { return view_; }
+NSView *TextEditorElement::text_view() const {
+    return view_;
+}
 
-NSString *TextEditorElement::shown() const { return view_.string; }
+NSString *TextEditorElement::shown() const {
+    return view_.string;
+}
 
-void TextEditorElement::show(NSString *text, bool undo) {
+void TextEditorElement::show(NSString *text,
+                             bool undo) {
     if (undo) {
         replace_text(view_, text);
         return;
@@ -313,7 +358,8 @@ void TextEditorElement::show(NSString *text, bool undo) {
     view_.needsDisplay = YES;
 }
 
-SelectableTextElement::SelectableTextElement() : view_([ComposiSelectableView textViewUsingTextLayoutManager:NO]) {
+SelectableTextElement::SelectableTextElement()
+    : view_([ComposiSelectableView textViewUsingTextLayoutManager:NO]) {
     view_.wantsLayer = YES;
     view_.drawsBackground = NO;
     view_.focusRingType = NSFocusRingTypeNone;
@@ -326,11 +372,16 @@ SelectableTextElement::SelectableTextElement() : view_([ComposiSelectableView te
     view_.horizontallyResizable = NO;
 }
 
-SelectableTextElement::~SelectableTextElement() { detach(view_); }
+SelectableTextElement::~SelectableTextElement() {
+    detach(view_);
+}
 
-NSView *SelectableTextElement::view() const { return view_; }
+NSView *SelectableTextElement::view() const {
+    return view_;
+}
 
-void SelectableTextElement::set(std::string const &text, TextStyle const &style) {
+void SelectableTextElement::set(std::string const &text,
+                                TextStyle const &style) {
     NSString *string = native_string(text);
     if (![string isEqualToString:view_.string]) { // an equal text must not clear the selection
         view_.string = string;
@@ -345,7 +396,10 @@ void SelectableTextElement::set(std::string const &text, TextStyle const &style)
 }
 
 Size SelectableTextElement::pick_size(Proposal proposal) {
-    double const width = std::clamp(proposal.width.value_or(CGFLOAT_MAX), 1.0, static_cast<double>(CGFLOAT_MAX));
+    double const width = std::clamp(
+       proposal.width.value_or(CGFLOAT_MAX),
+       1.0,
+       static_cast<double>(CGFLOAT_MAX));
     for (auto const &[known, size] : sizes_) {
         if (known == width) {
             return size;

@@ -22,9 +22,15 @@ namespace composi::ui {
 /// While it is open, its OverlayElement is the second child. The layout and the Placer ignore that one here.
 class AnchorElement : public layout::WrapperElement, public Visual {
 public:
-    ~AnchorElement() override { detach(view_); }
-    NSView *view() const override { return view_; }
-    CALayer *layer() const override { return view_.layer; }
+    ~AnchorElement() override {
+        detach(view_);
+    }
+    NSView *view() const override {
+        return view_;
+    }
+    CALayer *layer() const override {
+        return view_.layer;
+    }
 
 private:
     ComposiPassView *view_ = [[ComposiPassView alloc] initWithFrame:NSZeroRect];
@@ -49,10 +55,14 @@ public:
     NSView *cover() const;
 
     /// The place of this element in view().
-    layout::Point origin() const { return origin_; }
+    layout::Point origin() const {
+        return origin_;
+    }
 
     /// True for the ones that show their panel in a native window. A dialog belongs into its window.
-    bool has_popup() const { return kind_ != OverlayKind::Dialog; }
+    bool has_popup() const {
+        return kind_ != OverlayKind::Dialog;
+    }
 
     // Each function below with a window also accepts a popup, and then uses its owner.
 
@@ -60,7 +70,8 @@ public:
     static std::vector<OverlayElement *> find_all(layout::Element const &element);
 
     /// Takes the overlays that are not in `shown` out of the window. Their anchor is in a hidden part of it, and they come back with it.
-    static void hide_others(NSWindow *window, std::vector<OverlayElement *> const &shown);
+    static void hide_others(NSWindow *window,
+                            std::vector<OverlayElement *> const &shown);
 
     /// The front overlay of a window, or null.
     static OverlayElement *front(NSWindow *window);
@@ -102,7 +113,9 @@ public:
 
     void animate_in_once() override;
     double start_exit() override;
-    NSView *transition_view() const override { return view(); }
+    NSView *transition_view() const override {
+        return view();
+    }
 
     /// A click at a point of the screen that no view of the panel wants.
     void clicked(NSPoint on_screen);
@@ -111,12 +124,19 @@ public:
     NSRect panel_on_screen() const;
 
 protected:
-    layout::Size pick_size(layout::Proposal proposal) override { return {proposal.width.value_or(0), proposal.height.value_or(0)}; }
-    void place_children(layout::Proposal proposal, layout::Size size) override;
+    layout::Size pick_size(layout::Proposal proposal) override {
+        return {proposal.width.value_or(0), proposal.height.value_or(0)};
+    }
+    void place_children(layout::Proposal proposal,
+                        layout::Size size) override;
 
 private:
-    bool is_menu() const { return kind_ == OverlayKind::Menu || kind_ == OverlayKind::SubMenu; }
-    bool has_in_panel(NSPoint on_screen) const { return NSPointInRect(on_screen, panel_on_screen()); }
+    bool is_menu() const {
+        return kind_ == OverlayKind::Menu || kind_ == OverlayKind::SubMenu;
+    }
+    bool has_in_panel(NSPoint on_screen) const {
+        return NSPointInRect(on_screen, panel_on_screen());
+    }
     ComposiPopup *take_popup();
 
     OverlayKind kind_;

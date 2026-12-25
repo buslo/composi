@@ -14,9 +14,13 @@ ImageElement::ImageElement() {
     layer_.minificationFilter = kCAFilterTrilinear; // a large photo stays smooth at a small size
 }
 
-ImageElement::~ImageElement() { detach(layer_); }
+ImageElement::~ImageElement() {
+    detach(layer_);
+}
 
-void ImageElement::set(std::string const &file, Fit fit, std::optional<Color> color) {
+void ImageElement::set(std::string const &file,
+                       Fit fit,
+                       std::optional<Color> color) {
     fit_ = fit;
     bool const new_color = color != color_;
     color_ = color;
@@ -70,7 +74,9 @@ void ImageElement::paint_svg() {
     [NSApp.effectiveAppearance performAsCurrentDrawingAppearance:^{
         color = [native_color({.color = color_}) colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
     }];
-    auto const byte = [](double value) { return static_cast<int>(std::lround(std::clamp(value, 0.0, 1.0) * 255)); };
+    auto const byte = [](double value) {
+        return static_cast<int>(std::lround(std::clamp(value, 0.0, 1.0) * 255));
+    };
     NSString *hex = [NSString stringWithFormat:@"#%02x%02x%02x", byte(color.redComponent), byte(color.greenComponent), byte(color.blueComponent)];
     NSString *source = [svg_ stringByReplacingOccurrencesOfString:@"currentColor" withString:hex];
     image_ = [[NSImage alloc] initWithData:[source dataUsingEncoding:NSUTF8StringEncoding]];
@@ -115,7 +121,9 @@ Size ImageElement::pick_size(Proposal proposal) {
         return natural;
     }
     // The scale at which the whole image fits.
-    double scale = std::min(proposal.width.value_or(kInfinity) / natural.width, proposal.height.value_or(kInfinity) / natural.height);
+    double scale = std::min(
+       proposal.width.value_or(kInfinity) / natural.width,
+       proposal.height.value_or(kInfinity) / natural.height);
     if (fit_ == Fit::ScaleDown) {
         scale = std::min(scale, 1.0);
     }
