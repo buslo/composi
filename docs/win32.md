@@ -5,6 +5,17 @@ This document gives the reasons behind the code in `packages/win32`. The headers
 The package is the Windows platform for [the ui package](ui.md). Win32 supplies the window and the messages. `Windows.UI.Composition` shows everything inside the window.
 Direct2D and DirectWrite draw the text and the shapes. The build needs clang, with the libraries of Visual Studio and the Windows SDK.
 
+## Windows versions
+
+The minimum is Windows 10, version 1809 (build 17763). `Compositor.CreateGeometricClip` sets it, because each clip with a shape needs that function.
+
+Windows 10 differs from Windows 11 in these parts:
+
+- The font is Segoe UI, and not Segoe UI Variable.
+- A material does not blur the desktop or the content behind a popup.
+
+Windows 8 has only DirectComposition, and Windows 7 has no compositor for the content of a window. Each one needs another native layer, so the package does not support them.
+
 ## Elements
 
 | Element | Native part |
@@ -79,6 +90,7 @@ A provider can live longer than its element, and then each call fails.
 
 These parts still need a test:
 
+- Windows 10, version 1809
 - The Japanese input method. The Chinese one works
 - A real screen reader, such as Narrator
 - A touch screen

@@ -6,7 +6,7 @@ This document gives the native layer for each platform, and the reasons for the 
 | --- | --- | --- | --- |
 | macOS | `appkit` | AppKit and Core Animation | Exists. See [the design](appkit.md) |
 | Terminal on macOS and Linux | `tui` | The terminal | Exists |
-| Windows | `win32` | Win32 and `Windows.UI.Composition` | Exists. See [the design](win32.md) |
+| Windows 10, version 1809 or later | `win32` | Win32 and `Windows.UI.Composition` | Exists. See [the design](win32.md) |
 | Linux | None | GTK 4 | Proposal. No code tests it |
 
 ## What a platform supplies
