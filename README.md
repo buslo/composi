@@ -54,6 +54,7 @@ On Windows, the compiler must be clang, with the C++ tools of Visual Studio and 
 | `pnpm example:chat` | Build and run a chat window, which tests the layout with many elements |
 | `pnpm example:controls` | Build and run a window with all the controls |
 | `pnpm example:mail` | Build and run a mail window with folders, a message list, and a reader |
+| `pnpm example:notes` | Build and run a notebook that shows the navigation: a sidebar, a stack, and their transitions |
 | `pnpm benchmark` | Measure an update of a window with many rows, in release mode |
 | `pnpm test:release` | Run all tests in release mode |
 | `pnpm test:asan` | Run all tests with AddressSanitizer and UBSan |

@@ -1,0 +1,84 @@
+#include "style.hpp"
+
+#include "assets.hpp"
+
+#include "composi/ui/widgets.hpp"
+
+#include "composi/reactive/state.hpp"
+
+#include <string>
+
+namespace notes {
+
+Theme const kLight{};
+Theme const kDark{
+    {foreground::ink, rgb(0xe4e9f5)},
+    {foreground::muted, rgb(0x929cb5)},
+    {foreground::on_ink, rgb(0x191d2a)},
+    {foreground::star, rgb(0xf0bb4b)},
+    {background::desk, rgb(0x11141d)},
+    {background::page, rgb(0x191d2a)},
+    {background::card, rgb(0x222738)},
+    {background::line, rgb(0x2f364b)},
+    {background::selected, rgb(0x282e42)},
+    {background::hovered, rgb(0xe4e9f5, 0.07)},
+    {folders::ideas, rgb(0xb39bf5)},
+    {folders::recipes, rgb(0xf58d80)},
+    {folders::trips, rgb(0x5fcdbf)},
+};
+
+NavigationStyle const notebook_style{[](NavigationStyleConfiguration const &configuration) {
+    State hovered{false};
+    bool const has_bar = configuration.can_go_back || configuration.has_actions;
+
+    Column([=] {
+        if (has_bar) {
+            Box([=] {
+                if (configuration.can_go_back) {
+                    Text(configuration.title)
+                       | Font{.size = 14, .weight = Weight::Semibold}
+                       | MaxLines{1}
+                       | Padding{110, 0}; // the space of the buttons
+                }
+                Row([=] {
+                    if (configuration.can_go_back) {
+                        configuration.back_button([=] {
+                            Row({.spacing = 3}, [=] {
+                                Image(assets::icons::chevron_left) | Frame{16, 16};
+                                Text(configuration.previous_title.empty() ? "Back" : configuration.previous_title)
+                                   | Font{.weight = Weight::Medium}
+                                   | MaxLines{1}
+                                   | Frame{.max_width = 80};
+                            }) | Padding{6, 5, 10, 5}
+                               | Background{[=] {
+                                     if (*hovered) {
+                                         Fill(Capsule{}, background::hovered);
+                                     }
+                                 }}
+                               | Hovered{hovered};
+                        });
+                    } else {
+                        Text(configuration.title)
+                           | Font{.size = 24, .weight = Weight::Bold}
+                           | MaxLines{1}
+                           | Padding{8, 0};
+                    }
+                    Spacer();
+                    configuration.actions();
+                }) | Padding{12, 0};
+            }) | Frame{.width = kInfinity, .height = 56};
+        }
+        configuration.screen();
+    }) | Background{has_bar ? background::page : background::desk};
+}};
+
+ButtonStyle const ink_button{[](ButtonStyleConfiguration const &configuration) {
+    configuration.label()
+       | Font{.weight = Weight::Semibold}
+       | Foreground{foreground::on_ink}
+       | Padding{14, 6}
+       | Background{[] { Fill(Capsule{}, foreground::ink); }}
+       | Opacity{!configuration.is_enabled ? 0.35 : configuration.is_pressed ? 0.7 : 1};
+}};
+
+} // namespace notes

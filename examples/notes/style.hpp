@@ -1,0 +1,51 @@
+#pragma once
+
+#include "composi/ui/widgets.hpp"
+
+namespace notes {
+
+using namespace composi;
+using namespace composi::ui;
+
+constexpr Color rgb(unsigned hex, double alpha = 1) {
+    return {((hex >> 16) & 255) / 255.0, ((hex >> 8) & 255) / 255.0, (hex & 255) / 255.0, alpha};
+}
+
+// The defaults are the light theme.
+namespace foreground {
+inline ColorKey const ink{rgb(0x1f2a44)};
+inline ColorKey const muted{rgb(0x68718a)};
+inline ColorKey const on_ink{rgb(0xffffff)}; // on a fill with the ink color
+inline ColorKey const star{rgb(0xd99a1c)};
+} // namespace foreground
+
+namespace background {
+inline ColorKey const desk{rgb(0xe6eaf4)}; // the title bar and the sidebar
+inline ColorKey const page{rgb(0xf7f8fc)};
+inline ColorKey const card{rgb(0xffffff)};
+inline ColorKey const line{rgb(0xd9deec)};
+inline ColorKey const selected{rgb(0xffffff)};
+inline ColorKey const hovered{rgb(0x1f2a44, 0.07)};
+} // namespace background
+
+/// Each folder has its own color, and its notes show it.
+namespace folders {
+inline ColorKey const ideas{rgb(0x7a55d1)};
+inline ColorKey const recipes{rgb(0xcf4a3c)};
+inline ColorKey const trips{rgb(0x12857a)};
+} // namespace folders
+
+extern Theme const kLight;
+extern Theme const kDark;
+
+/// Fills the width, with the content on the left.
+inline constexpr Frame kLeft{.width = kInfinity, .align = {Align::Start, Align::Center}};
+
+/// A page with its bar. The first page has a large title, and the others have a back button with the name of the page before.
+/// The sidebar has no bar. The library adds the click, the keys, and the label for VoiceOver.
+extern NavigationStyle const notebook_style;
+
+/// A button in the ink color.
+extern ButtonStyle const ink_button;
+
+} // namespace notes

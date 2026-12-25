@@ -20,6 +20,7 @@
     "example:appkit": "pnpm run build && cmake -E env ./build/debug/examples/appkit/composi_example_appkit",
     "example:chat": "pnpm run build && cmake -E env ./build/debug/examples/chat/composi_example_chat",
     "example:controls": "pnpm run build && cmake -E env ./build/debug/examples/controls/composi_example_controls",
-    "example:mail": "pnpm run build && cmake -E env ./build/debug/examples/mail/composi_example_mail"
+    "example:mail": "pnpm run build && cmake -E env ./build/debug/examples/mail/composi_example_mail",
+    "example:notes": "pnpm run build && cmake -E env ./build/debug/examples/notes/composi_example_notes"
   }
 }

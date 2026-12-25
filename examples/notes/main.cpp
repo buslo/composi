@@ -1,0 +1,92 @@
+// A notebook with folders, notes, and an editor, which shows the navigation. Run it with `pnpm example:notes`.
+// Make the window narrow, and the sidebar and the notes become one stack.
+#include "assets.hpp"
+#include "components/empty_page.hpp"
+#include "components/title_bar.hpp"
+#include "model.hpp"
+#include "screens/folder_list.hpp"
+#include "screens/new_note.hpp"
+#include "screens/note_editor.hpp"
+#include "screens/note_list.hpp"
+#include "style.hpp"
+
+#include "composi/ui/run.hpp"
+#include "composi/ui/widgets.hpp"
+
+#include "composi/reactive/remember.hpp"
+#include "composi/reactive/state.hpp"
+
+#include <optional>
+#include <string>
+
+using namespace composi;
+using namespace composi::ui;
+using namespace notes;
+
+int main() {
+    return run([] {
+        Notebook const book = remember([] {
+            Notebook const all;
+            all.path.select(NoteList{Folder::All});
+            return all;
+        });
+        State sidebar_hidden{false};
+        State width{210.0};
+        State transition{NavigationTransition::Slide};
+
+        MenuBar([=] {
+            SubMenu("Go", [=] {
+                std::optional<int> const last = *book.last_open;
+                std::optional<Note> const note = last ? book.find(*last) : std::nullopt;
+                MenuItem("New note", [=] { book.start_note(); }, {.shortcut = Shortcut{"n"}});
+                MenuItem("Last note", [=] { book.jump_to(*note); }, {.shortcut = Shortcut{"l"}, .disabled = !note});
+                MenuDivider();
+                MenuItem("Folders", [=] { book.path.clear(); }, {.shortcut = Shortcut{"0"}});
+            });
+            SubMenu("View", [=] {
+                MenuItem("Sidebar", [=] { sidebar_hidden = !*sidebar_hidden; }, {.checked = !*sidebar_hidden});
+                MenuItem("Dark", [=] { book.dark = !*book.dark; }, {.checked = *book.dark});
+                MenuDivider();
+                auto const item = [=](std::string const &name, NavigationTransition const &value) {
+                    MenuItem(name, [=] { transition = value; }, {.checked = *transition == value});
+                };
+                item("Slide", NavigationTransition::Slide);
+                item("Slide up", NavigationTransition::SlideUp);
+                item("Fade", NavigationTransition::Fade);
+                item("No motion", NavigationTransition::None);
+            });
+        });
+
+        Window({
+                   .title = "Notebook",
+                   .width = 860,
+                   .height = 600,
+                   .min_width = 360,
+                   .min_height = 320,
+                   .title_bar = false,
+               },
+               [=] {
+                   NavigationSplitViewOptions const options{
+                       .max = 280,
+                       .min_rest = 340,
+                       .hidden = *sidebar_hidden,
+                       .placeholder = [] { empty_page(assets::icons::notebook_text, "Select a folder"); },
+                       .line = background::line,
+                   };
+                   ProvideTheme(*book.dark ? kDark : kLight, [=] {
+                       Column([=] {
+                           title_bar(book);
+                           // clang-format off
+                           NavigationSplitView(book.path, width, options, {
+                               [=](FolderList) { folder_list(book); },
+                               [=](NoteList const &route) { note_list(book, route.folder); },
+                               [=](OpenNote const &route) { note_editor(book, route.id); },
+                               [=](NewNote const &route) { new_note(book, route.folder); },
+                           }) | notebook_style.with(*transition);
+                           // clang-format on
+                       }) | Foreground{foreground::ink}
+                          | Background{background::page};
+                   });
+               });
+    });
+}
