@@ -177,8 +177,18 @@ NSImage *picture_of(NSView *view) {
     if (*editor == nil) {
         *editor = [[ComposiDropTextView alloc] initWithFrame:NSZeroRect];
         (*editor).fieldEditor = YES;
+        for (NSNotificationName name in @[ NSUndoManagerDidUndoChangeNotification, NSUndoManagerDidRedoChangeNotification ]) {
+            [NSNotificationCenter.defaultCenter addObserver:*editor selector:@selector(textUndone:) name:name object:nil];
+        }
     }
     return *editor;
+}
+
+/// AppKit does not report an undo in a text field, so the State would keep the old text.
+- (void)textUndone:(NSNotification *)notification {
+    if (self.undoManager != nil && notification.object == self.undoManager) {
+        [self didChangeText];
+    }
 }
 
 - (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender {

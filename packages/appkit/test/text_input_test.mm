@@ -122,6 +122,21 @@ TEST(TextEditor, EnterSubmitsOnlyWithAFunction) {
     EXPECT_EQ(*text, "a\n");
 }
 
+TEST(TextField, AnUndoWritesTheState) {
+    State text{""};
+    Fixture f([=] { TextField(text); });
+    [f.window() makeFirstResponder:field(f)];
+    auto *editor = static_cast<NSTextView *>(f.window().firstResponder);
+    type(editor, @"hello");
+    [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.01]]; // Undo puts one event in one step
+    f.app.update();
+    [editor.undoManager undo];
+    EXPECT_EQ(*text, "");
+    f.app.update();
+    [editor.undoManager redo];
+    EXPECT_EQ(*text, "hello");
+}
+
 TEST(TextEditor, UndoBelongsToOneState) {
     State first{""};
     State second{"other"};
