@@ -9,7 +9,7 @@ An app includes `composi/ui/widgets.hpp`, and links a platform package such as `
 
 | Half | Where | Content |
 | --- | --- | --- |
-| Our own elements | `packages/ui/src` | The controls, the menus, the dialogs, the forms, the styles, `SplitView`, `TabView`, and `NavigationStack` |
+| Our own elements | `packages/ui/src` | The controls, the menus, the dialogs, the forms, the styles, `SplitView`, `TabView`, `NavigationStack`, and `NavigationSplitView` |
 | The platform | A platform package | The other functions of the headers, such as `Text`, `Fill`, `OnClick`, `Scroll`, and `Window` |
 
 The headers in `composi/ui/platform` are for a platform package, and not for an app. Some declare what the platform must supply:
@@ -164,6 +164,21 @@ Each run of the content makes new actions. Only a component inside the bar reads
 
 The screens below the visible one are in a `KeptAlive`. A new screen moves in with a `Transition`, and the one below it moves out with the `.transition` of its `KeptAlive`. Both come from the `NavigationStyle`.
 The stack cuts its content to its own frame, so a screen does not slide over a sidebar next to it.
+
+A screen that replaces another one, as after `select()` or `set()`, comes from the side where the other one does not go. The two thus never overlap.
+
+### The split view
+
+`NavigationSplitView` has the same path and the same screens as a `NavigationStack`. The first screen is a sidebar, and the other ones are a stack next to it.
+If the two do not fit side by side, it is one stack. The app does not need two forms of its content, and a link into the app is the same path in both.
+
+Both forms have the same tree: two panes, with the sidebar in the first one and the other screens in the second one. In the small form, both panes have the whole space, and only the front screen is visible.
+No screen moves to another parent, so each one keeps its `State` when the window changes its size.
+
+The limit is `.min` and `.min_rest` together with the line. Only the layout knows the width, and the components need the result. The layout thus gives a write to `after_layout()`, and the app runs the components and the layout again in the same update. The user does not see the first result.
+
+A click in the sidebar runs `path.select(route)`, which replaces the other side at once. In the small form, the same call moves the new screen in.
+There are only two columns. A third one needs another path.
 
 ## Split views
 

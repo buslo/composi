@@ -1,0 +1,165 @@
+// NavigationSplitView: side by side, as a stack, and the change between them.
+#include "fixture.hpp"
+
+#include "../src/menu.hpp"
+
+#include "composi/ui/widgets.hpp"
+
+#include "composi/reactive/effect.hpp"
+#include "composi/reactive/state.hpp"
+
+#include <gtest/gtest.h>
+
+#include <memory>
+#include <string>
+#include <variant>
+
+namespace composi::ui {
+namespace {
+
+struct List {
+    bool operator==(List const &) const = default;
+};
+struct Item {
+    int id = 0;
+    bool operator==(Item const &) const = default;
+};
+using Route = std::variant<List, Item>;
+
+/// The labels of the window for VoiceOver, with a space after each one.
+std::string labels(Fixture &f) {
+    std::string all;
+    for (id element in [f.root() accessibilityChildren]) {
+        NSString *text = [[element accessibilityLabel] length] > 0 ? [element accessibilityLabel] : [element accessibilityValue];
+        all += std::string(text.UTF8String != nullptr ? text.UTF8String : "?") + " ";
+    }
+    return all;
+}
+
+void resize(Fixture &f, double width) {
+    [f.window() setContentSize:NSMakeSize(width, 100)];
+    f.app.update();
+}
+
+/// They fit side by side from a width of 141.
+NavigationSplitViewOptions const options{.min = 60, .max = 100, .min_rest = 80, .placeholder = [] { Text("nothing"); }};
+
+NodeBuilder split(NavigationPath<Route> path, State<double> width) {
+    return [=] {
+        NavigationSplitView(path, width, options, {
+                                                      [](List) { Text("list"); },
+                                                      [](Item const &item) { Text("item" + std::to_string(item.id)); },
+                                                  });
+    };
+}
+
+} // namespace
+
+TEST(NavigationPath, SelectReplacesTheScreensAfterTheFirstOne) {
+    NavigationPath<Route> const path{List{}};
+    path.select(Item{1});
+    path.push(Item{2});
+    auto const before = path.entries();
+    path.select(Item{1}); // goes back to it
+    EXPECT_EQ(path.routes(), (std::vector<Route>{List{}, Item{1}}));
+    EXPECT_EQ(path.entries()[1].id, before[1].id);
+    path.select(Item{3});
+    EXPECT_EQ(path.routes(), (std::vector<Route>{List{}, Item{3}}));
+}
+
+TEST(NavigationSplitView, ShowsTheSidebarNextToTheStack) {
+    NavigationPath<Route> const path{List{}};
+    State width{70.0};
+    Fixture f(split(path, width));
+    EXPECT_EQ(labels(f), "list nothing 70 ");
+    path.select(Item{1});
+    f.app.update();
+    EXPECT_EQ(labels(f), "list item1 70 "); // the first one next to the sidebar has no way back
+    EXPECT_FALSE(ShortcutElement::perform(key(@"[", NSEventModifierFlagCommand), f.window()));
+    path.push(Item{2});
+    f.app.update();
+    EXPECT_EQ(labels(f), "list Back item2 70 ");
+    EXPECT_TRUE(ShortcutElement::perform(key(@"[", NSEventModifierFlagCommand), f.window()));
+    f.app.update();
+    EXPECT_EQ(labels(f), "list item1 70 ");
+}
+
+TEST(NavigationSplitView, BecomesAStackInASmallWindowBeforeTheUserSeesIt) {
+    NavigationPath<Route> const path{List{}};
+    State width{70.0};
+    Fixture f(split(path, width));
+    resize(f, 140); // each resize has only one update
+    EXPECT_EQ(labels(f), "list ");
+    path.select(Item{1});
+    f.app.update();
+    EXPECT_EQ(labels(f), "Back item1 ");
+    resize(f, 141);
+    EXPECT_EQ(labels(f), "list item1 70 ");
+    resize(f, 140);
+    EXPECT_EQ(labels(f), "Back item1 ");
+    path.pop();
+    f.app.update();
+    EXPECT_EQ(labels(f), "list ");
+    EXPECT_EQ(*width, 70); // only a drag writes it
+}
+
+TEST(NavigationSplitView, EachScreenKeepsItsStateInBothForms) {
+    NavigationPath<Route> const path{List{}};
+    path.push(Item{1});
+    State width{70.0};
+    State filter{""};
+    State note{""};
+    auto const starts = std::make_shared<int>(0);
+    Fixture f([=] {
+        NavigationSplitView(path, width, options, {
+                                                      [=](List) {
+                                                          Effect([=] { ++*starts; });
+                                                          TextField(filter);
+                                                      },
+                                                      [=](Item const &) {
+                                                          Effect([=] { ++*starts; });
+                                                          TextField(note);
+                                                      },
+                                                  });
+    });
+    NSView *clip = find_named(f.root(), "ComposiClipView", 1);
+    NSTextField *second = find<NSTextField>(clip);
+    NSTextField *first = find<NSTextField>(find_named(f.root(), "ComposiClipView"));
+    ASSERT_NE(first, nil);
+    ASSERT_NE(second, nil);
+    resize(f, 120);
+    EXPECT_EQ(first.window, nil);
+    EXPECT_EQ(find<NSTextField>(f.root()), second);
+    EXPECT_EQ(clip.frame.size.width, 120);
+    resize(f, 200);
+    EXPECT_EQ(find<NSTextField>(f.root()), first);
+    EXPECT_EQ(second.window, f.window());
+    EXPECT_EQ(clip.frame.size.width, 129);
+    EXPECT_EQ(*starts, 2);
+}
+
+TEST(NavigationSplitView, AHiddenSidebarGivesItsSpaceAway) {
+    NavigationPath<Route> const path{List{}};
+    State width{70.0};
+    State hidden{true};
+    Fixture f([=] {
+        NavigationSplitView(path, width, {.min = 60, .min_rest = 80, .hidden = *hidden}, {
+                                                                                             [](List) { Text("list"); },
+                                                                                             [](Item const &) { Text("item"); },
+                                                                                         });
+    });
+    path.select(Item{1});
+    f.app.update();
+    EXPECT_EQ(labels(f), "item ");
+    resize(f, 100); // the stack needs the first screen
+    EXPECT_EQ(labels(f), "Back item ");
+    path.pop();
+    f.app.update();
+    EXPECT_EQ(labels(f), "list ");
+    resize(f, 200);
+    hidden = false;
+    f.app.update();
+    EXPECT_EQ(labels(f), "list 70 ");
+}
+
+} // namespace composi::ui

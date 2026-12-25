@@ -1,6 +1,8 @@
 #include "composi/ui/split_view.hpp"
 
 #include "composi/ui/platform/component.hpp"
+#include "composi/ui/platform/platform.hpp"
+#include "split_panes.hpp"
 
 #include "composi/layout/node.hpp"
 #include "composi/reactive/remember.hpp"
@@ -28,12 +30,14 @@ struct Placed {
     double pressed = 0; // the length at the press
 };
 
-/// Its children are the first pane, the second pane, and the handle. A hidden pane is empty, and then there is no handle.
+/// Its children are the first pane, the second pane, and the handle. There is no handle if a pane is hidden, or if the panes are collapsed.
 class SplitElement : public Element {
 public:
     double length = 0;
     SplitViewOptions options;
     std::shared_ptr<Placed> placed;
+    std::optional<State<bool>> collapsed; // the last layout can need another value
+    bool is_collapsed = false;            // the value that the children have
 
 protected:
     Size pick_size(Proposal proposal) override {
@@ -53,6 +57,14 @@ protected:
     void place_children(Proposal, Size size) override {
         double const along = horizontal() ? size.width : size.height;
         double const across = horizontal() ? size.height : size.width;
+        if (bool const fits = along >= options.min + kLine + options.min_rest; collapsed && fits == is_collapsed) {
+            after_layout([state = *collapsed, fits] { state = !fits; });
+        }
+        if (is_collapsed) {
+            children()[0]->place({}, offer(along, across));
+            children()[1]->place({}, offer(along, across));
+            return;
+        }
         placed->max = std::max(0.0, std::min(options.max, along - kLine - options.min_rest));
         placed->min = std::min(options.min, placed->max);
         placed->length = options.hidden ? 0 : std::clamp(length, placed->min, placed->max);
@@ -78,8 +90,11 @@ struct SplitNode : LayoutNode {
     double length;
     SplitViewOptions options;
     std::shared_ptr<Placed> placed;
-    NodeBuilder parts; // declares the three children
-    SplitNode(double l, SplitViewOptions o, std::shared_ptr<Placed> p, NodeBuilder c) : length(l), options(o), placed(std::move(p)), parts(std::move(c)) {}
+    std::optional<State<bool>> collapsed;
+    bool is_collapsed;
+    NodeBuilder parts; // declares the children
+    SplitNode(double l, SplitViewOptions o, std::shared_ptr<Placed> p, std::optional<State<bool>> s, bool i, NodeBuilder c)
+        : length(l), options(o), placed(std::move(p)), collapsed(std::move(s)), is_collapsed(i), parts(std::move(c)) {}
     NodeList build_content() const override { return parts.build(); }
     std::unique_ptr<Element> make_element() const override { return std::make_unique<SplitElement>(); }
     void update(Element &element) const override {
@@ -87,6 +102,11 @@ struct SplitNode : LayoutNode {
         split.length = length;
         split.options = options;
         split.placed = placed;
+        split.collapsed.reset(); // a State has no assignment of the handle
+        if (collapsed) {
+            split.collapsed.emplace(*collapsed);
+        }
+        split.is_collapsed = is_collapsed;
     }
 };
 
@@ -105,7 +125,15 @@ void pane(NodeBuilder const &content, bool hidden) {
 Chain SplitView(State<double> length, NodeBuilder first, NodeBuilder second) { return SplitView(std::move(length), {}, std::move(first), std::move(second)); }
 
 Chain SplitView(State<double> length, SplitViewOptions options, NodeBuilder first, NodeBuilder second) {
+    return split_panes(
+        std::move(length), options, std::nullopt,
+        [=] { pane(first, options.hidden && options.sized == Pane::First); },
+        [=] { pane(second, options.hidden && options.sized == Pane::Second); });
+}
+
+Chain split_panes(State<double> length, SplitViewOptions options, std::optional<State<bool>> collapsed, NodeBuilder first, NodeBuilder second) {
     return component([=] {
+        bool const is_collapsed = collapsed && **collapsed;
         std::shared_ptr<Placed> const placed = remember([] { return std::make_shared<Placed>(); });
         bool const horizontal = options.axis == Axis::Horizontal;
         auto const move_to = [=](double next) { length = std::clamp(next, placed->min, placed->max); };
@@ -118,9 +146,9 @@ Chain SplitView(State<double> length, SplitViewOptions options, NodeBuilder firs
             move_to(placed->pressed + (options.sized == Pane::First ? moved : -moved));
         };
         NodeBuilder const parts = [=] {
-            pane(first, options.hidden && options.sized == Pane::First);
-            pane(second, options.hidden && options.sized == Pane::Second);
-            if (options.hidden) {
+            first();
+            second();
+            if (options.hidden || is_collapsed) {
                 return;
             }
             Fill(Rectangle{}, options.line.current()) | (horizontal ? Frame{.width = kLine} : Frame{.height = kLine}) | Frame{kInfinity, kInfinity}
@@ -128,7 +156,7 @@ Chain SplitView(State<double> length, SplitViewOptions options, NodeBuilder firs
                 | Cursor{horizontal ? CursorShape::ResizeHorizontal : CursorShape::ResizeVertical}
                 | Accessibility{.role = Role::Splitter, .value = std::format("{:.0f}", *length), .on_step = [=](int steps) { move_to(placed->length + steps * kStep); }};
         };
-        BuildContext::emit(std::make_shared<SplitNode>(*length, options, placed, parts));
+        BuildContext::emit(std::make_shared<SplitNode>(*length, options, placed, collapsed, is_collapsed, parts));
     });
 }
 

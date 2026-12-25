@@ -10,6 +10,7 @@
 
 #include "composi/layout/lazy_stack.hpp"
 #include "composi/reactive/drain.hpp"
+#include "composi/ui/platform/platform.hpp"
 #include "composi/ui/run.hpp"
 
 #import <QuartzCore/QuartzCore.h>
@@ -152,7 +153,8 @@ void App::update_layout() {
 
 bool App::request_items() {
     requesting_items_ = true;
-    bool const requested = ScrollElement::request_items();
+    bool const written = run_after_layout();
+    bool const requested = ScrollElement::request_items() || written;
     requesting_items_ = false;
     return requested;
 }

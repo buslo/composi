@@ -3,6 +3,7 @@
 #include "composi/ui/menu.hpp"
 #include "composi/ui/style.hpp"
 
+#include <functional>
 #include <string>
 
 /// What our own controls need from the system. Their .cpp files have no other platform code.
@@ -16,5 +17,12 @@ std::string shortcut_label(Shortcut const &shortcut);
 
 /// The keys that go back in a NavigationStack.
 Shortcut back_shortcut();
+
+/// For an element that finds out in a layout that its content must be another one: `write` changes a State.
+/// The app runs it after the layout, and then runs the components and the layout again before the user sees the window.
+void after_layout(std::function<void()> write);
+
+/// Runs the functions of after_layout(). Returns false if there were none.
+bool run_after_layout();
 
 } // namespace composi::ui

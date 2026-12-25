@@ -37,6 +37,11 @@ Component const all_rows([](NavigationPath<Route> path) {
         }
     }
 
+    // The first screen after this one. Next to it, its row is the selected one.
+    auto const open = path.routes();
+    auto const *selected = open.size() > 1 ? std::get_if<Details>(&open[1]) : nullptr;
+    int const selected_row = selected != nullptr ? selected->row : 0;
+
     Column([=] {
         TextField(filter, {.placeholder = "Filter"}) | Padding{12, 10};
         Scroll([=] {
@@ -44,11 +49,12 @@ Component const all_rows([](NavigationPath<Route> path) {
                 Text(row_name(rows[i]))
                    | Padding{12, 6}
                    | Frame{.width = kInfinity, .align = {Align::Start, Align::Center}}
-                   | OnClick{[=] { path.push(Details{rows[i]}); }};
+                   | Background{[=] { Fill(Rectangle{}, Color{0.5, 0.5, 0.5, rows[i] == selected_row ? 0.25 : 0}); }}
+                   | OnClick{[=] { path.select(Details{rows[i]}); }};
             });
         });
     }) | NavigationTitle{"Rows"}
-       | NavigationActions{[=] { Button("About", [=] { path.push(About{}); }); }};
+       | NavigationActions{[=] { Button("About", [=] { path.select(About{}); }); }};
 });
 
 Component const details([](NavigationPath<Route> path, int row) {
@@ -69,7 +75,7 @@ Component const details([](NavigationPath<Route> path, int row) {
          }};
 });
 
-/// This screen comes from the bottom, and the others from the side.
+/// In a small window, this screen comes from the bottom, and the others from the side.
 Component const about([] {
     Text("A list with 1000 rows") | Frame{kInfinity, kInfinity} | NavigationTitle{"About"} | NavigationTransition::SlideUp;
 });
@@ -78,11 +84,12 @@ Component const about([] {
 
 Component const long_list([] {
     NavigationPath<Route> path{Rows{}};
-    NavigationStack(path, {
-                              [=](Rows) { all_rows(path); },
-                              [=](Details const &route) { details(path, route.row); },
-                              [](About) { about(); },
-                          });
+    State width{200.0};
+    NavigationSplitView(path, width, {.min_rest = 340, .placeholder = [] { Text("Select a row") | Foreground{Color{0.5, 0.5, 0.5}}; }}, {
+                                                                                                                                           [=](Rows) { all_rows(path); },
+                                                                                                                                           [=](Details const &route) { details(path, route.row); },
+                                                                                                                                           [](About) { about(); },
+                                                                                                                                       });
 });
 
 } // namespace controls

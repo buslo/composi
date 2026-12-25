@@ -508,6 +508,59 @@ TEST_F(TransitionTest, TheScreenInFrontDecidesHowANavigationStackMoves) {
     EXPECT_TRUE(wait_until([&] { return moving().count == 1; }));
 }
 
+TEST_F(TransitionTest, AReplacedScreenAndItsReplacementDoNotOverlap) {
+    using Route = std::variant<int>;
+    NavigationPath<Route> const path{0};
+    path.push(1);
+    Fixture f([=] {
+        NavigationStack(path, {[](int number) {
+                            Button(std::to_string(number), [] {});
+                        }});
+    });
+    show(f);
+    auto const moving = [&] { return find_named(f.root(), "ComposiClipView").subviews; };
+    NSView *old = moving()[1];
+    path.select(2);
+    f.app.update();
+    ASSERT_EQ(moving().count, 3u);
+    EXPECT_EQ(slide(animations(old.layer, @"transform").at(0).toValue), 200);
+    for (NSView *view in moving()) {
+        if (view != old && view != moving()[0]) {
+            EXPECT_EQ(slide(animations(view.layer, @"transform").at(0).fromValue), -200);
+        }
+    }
+}
+
+TEST_F(TransitionTest, ASplitViewMovesOnlyForItsPath) {
+    using Route = std::variant<int>;
+    NavigationPath<Route> const path{0};
+    State width{70.0};
+    Fixture f([=] {
+        NavigationSplitView(path, width, {.min = 60, .min_rest = 80}, {[](int number) {
+                                Button(std::to_string(number), [] {});
+                            }});
+    });
+    show(f);
+    NSView *sidebar = find_named(f.root(), "ComposiClipView").subviews[0].subviews[0]; // of the KeptAlive
+    path.select(1);
+    f.app.update();
+    NSView *side = find_named(f.root(), "ComposiClipView", 1);
+    ASSERT_EQ(side.subviews.count, 1u);
+    EXPECT_EQ(side.subviews[0].layer.animationKeys.count, 0u); // a click in the sidebar only replaces the other side
+    path.push(2);
+    f.app.update();
+    ASSERT_EQ(side.subviews.count, 2u);
+    EXPECT_EQ(slide(animations(side.subviews[1].layer, @"transform").at(0).fromValue), 129);
+
+    [f.window() setContentSize:NSMakeSize(120, 100)];
+    f.app.update();
+    EXPECT_EQ(sidebar.superview, nil); // a resize has no motion
+    [f.window() setContentSize:NSMakeSize(200, 100)];
+    f.app.update();
+    EXPECT_NE(sidebar.superview, nil);
+    EXPECT_EQ(sidebar.layer.animationKeys.count, 0u);
+}
+
 TEST_F(TransitionTest, TheWindowCanCloseDuringIt) {
     State shown{true};
     State open{true};
