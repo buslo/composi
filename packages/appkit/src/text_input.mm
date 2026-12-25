@@ -119,6 +119,18 @@ NSColor *placeholder_color(NSColor *text) {
 
 @end
 
+@interface ComposeSelectableView : NSTextView
+@end
+
+@implementation ComposeSelectableView
+
+/// Tab goes only to the inputs, as for a label of the system.
+- (BOOL)canBecomeKeyView {
+    return NO;
+}
+
+@end
+
 namespace compose::ui {
 
 void TextInputElement::set(State<std::string> const &state, std::string const &text, std::function<void()> on_submit) {
@@ -297,6 +309,62 @@ void TextEditorElement::show(NSString *text, bool undo) {
     view_.string = text;
     [view_.history removeAllActions]; // the old text belongs to another State
     view_.needsDisplay = YES;
+}
+
+SelectableTextElement::SelectableTextElement() : view_([ComposeSelectableView textViewUsingTextLayoutManager:NO]) {
+    view_.wantsLayer = YES;
+    view_.drawsBackground = NO;
+    view_.focusRingType = NSFocusRingTypeNone;
+    view_.editable = NO;
+    view_.richText = NO;
+    view_.textContainerInset = NSZeroSize;
+    view_.textContainer.lineFragmentPadding = 0;
+    view_.textContainer.widthTracksTextView = NO; // pick_size() measures at other widths too
+    view_.verticallyResizable = NO;
+    view_.horizontallyResizable = NO;
+}
+
+SelectableTextElement::~SelectableTextElement() { detach(view_); }
+
+NSView *SelectableTextElement::view() const { return view_; }
+
+void SelectableTextElement::set(std::string const &text, TextStyle const &style) {
+    NSString *string = native_string(text);
+    if (![string isEqualToString:view_.string]) { // an equal text must not clear the selection
+        view_.string = string;
+        sizes_.clear();
+    }
+    if (style_ != style) {
+        style_ = style;
+        view_.font = native_font(style);
+        view_.textColor = native_color(style);
+        sizes_.clear();
+    }
+}
+
+Size SelectableTextElement::pick_size(Proposal proposal) {
+    double const width = std::clamp(proposal.width.value_or(CGFLOAT_MAX), 1.0, static_cast<double>(CGFLOAT_MAX));
+    for (auto const &[known, size] : sizes_) {
+        if (known == width) {
+            return size;
+        }
+    }
+    view_.textContainer.size = NSMakeSize(width, CGFLOAT_MAX);
+    [view_.layoutManager ensureLayoutForTextContainer:view_.textContainer];
+    NSSize const used = [view_.layoutManager usedRectForTextContainer:view_.textContainer].size;
+    Size const size{std::ceil(used.width), std::ceil(used.height)};
+    if (sizes_.size() == 8) { // a resize of the window gives a new width each time
+        sizes_.erase(sizes_.begin());
+    }
+    sizes_.emplace_back(width, size);
+    return size;
+}
+
+void SelectableTextElement::placed() {
+    // The view can be a part of a pixel narrower than the frame, and then the last word would wrap.
+    if (view_.textContainer.size.width != frame().size.width) {
+        view_.textContainer.size = NSMakeSize(frame().size.width, CGFLOAT_MAX);
+    }
 }
 
 } // namespace compose::ui

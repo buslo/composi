@@ -9,8 +9,11 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <utility>
+#include <vector>
 
 @class ComposeFieldDelegate;
+@class ComposeSelectableView;
 @class ComposeTextView;
 
 namespace compose::ui {
@@ -90,6 +93,27 @@ private:
 
     NSScrollView *scroll_;
     ComposeTextView *view_;
+};
+
+/// The element of SelectableText: an NSTextView that nobody can edit. It has no scroll view, so a scroll goes to the Scroll around it.
+class SelectableTextElement : public layout::Element, public Visual {
+public:
+    SelectableTextElement();
+    ~SelectableTextElement() override;
+
+    void set(std::string const &text, TextStyle const &style);
+
+    NSView *view() const override;
+    CALayer *layer() const override { return view().layer; }
+    void placed() override;
+
+protected:
+    Size pick_size(Proposal proposal) override;
+
+private:
+    std::optional<TextStyle> style_;
+    std::vector<std::pair<double, Size>> sizes_; // by width, until the text changes. The layout asks for a few widths each time
+    ComposeSelectableView *view_;
 };
 
 } // namespace compose::ui

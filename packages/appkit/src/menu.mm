@@ -179,6 +179,9 @@ bool belongs_to_input(std::string const &key, NSWindow *window) {
         return false;
     }
     auto *input = static_cast<NSTextView *>(window.firstResponder);
+    if (!input.editable) {
+        return false; // a SelectableText
+    }
     bool const dialog_key = key == kReturnKey || key == kEscapeKey;
     return !input.fieldEditor || input.hasMarkedText || !dialog_key; // an input method uses these keys for its marked text
 }

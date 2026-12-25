@@ -1,4 +1,5 @@
 // The text inputs, with the real AppKit editors.
+#include "../src/menu.hpp"
 #include "fixture.hpp"
 
 #include "compose/ui/widgets.hpp"
@@ -142,6 +143,41 @@ TEST(TextEditor, UndoBelongsToOneState) {
     EXPECT_FALSE(keys.undoManager.canUndo);
     EXPECT_EQ(*first, "hello");
     EXPECT_EQ(*second, "other");
+}
+
+TEST(SelectableText, IsAsLargeAsItsTextAndWraps) {
+    State text{"a"};
+    Fixture f([=] { SelectableText(*text) | kWindow; });
+    auto *view = static_cast<NSTextView *>(f.root().subviews[0]);
+    double const line = view.frame.size.height;
+    EXPECT_LT(view.frame.size.width, 20);
+    text = "a text that is too long for one line of this small window";
+    f.app.update();
+    EXPECT_LE(view.frame.size.width, 200);
+    EXPECT_EQ(view.frame.size.height, 2 * line);
+}
+
+TEST(SelectableText, KeepsTheSelectionButTakesNoTextAndNoTab) {
+    State size{13.0};
+    int clicks = 0;
+    Fixture f([=, &clicks] {
+        Column([=, &clicks] {
+            SelectableText("some text") | Font{.size = *size};
+            Button("OK", [&clicks] { ++clicks; }) | Shortcut{.key = kReturnKey, .command = false};
+        });
+    });
+    auto *view = static_cast<NSTextView *>(f.root().subviews[0]);
+    EXPECT_FALSE(view.canBecomeKeyView);
+    [f.window() makeFirstResponder:view];
+    view.selectedRange = NSMakeRange(5, 4);
+    type(view, @"x");
+    EXPECT_STREQ(view.string.UTF8String, "some text");
+    size = 20;
+    f.app.update();
+    EXPECT_EQ(view.selectedRange.location, 5u);
+    EXPECT_EQ(view.selectedRange.length, 4u);
+    EXPECT_TRUE(ShortcutElement::perform(key(@"\r"), f.window())); // it is not an input
+    EXPECT_EQ(clicks, 1);
 }
 
 } // namespace compose::ui

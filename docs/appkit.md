@@ -47,6 +47,7 @@ Each window is the root of its own layout. A `Window` inside another one is an e
 | `Opacity`, `Shadow`, `Tooltip`, `Cursor`, `OnDrag`, `OnKey`, `Accessibility` with a role | An `NSView` around the element |
 | `Popover`, `Sheet`, `Alert`, `ContextMenu` | The same, and an `NSView` in front of the window while it is open |
 | `ProgressView`, `Spinner` | A `CALayer` in an `NSView` for VoiceOver |
+| `SelectableText` | An `NSTextView` |
 | `TextField`, `SecureField`, `TextEditor` | An `NSTextField`, an `NSSecureTextField`, or an `NSTextView` in an `NSScrollView` |
 | An element with an event, such as `OnClick` | An `NSView` |
 
@@ -162,6 +163,10 @@ The layer has no animation. The default one fades the old text, and stretches it
 A `Text` has no limit of lines. `MaxLines` sets one for a text, or for all texts inside an element.
 Core Text cuts the last line and adds "…". VoiceOver still gets the whole text of a button.
 `Font`, `Foreground`, and `MaxLines` are `Local` values. A `Text` reads them when the reconciler applies it, because the modifier is on the right of the `Text` call.
+
+`SelectableText` is an `NSTextView` that nobody can edit, because the selection, the copy, and the system menu are much work without it.
+It costs more than a `Text`, so it is a separate element and not a modifier. It has no scroll view, so a scroll goes to the `Scroll` around it.
+Tab ignores it, as it does for a label of the system.
 
 ## Text input
 

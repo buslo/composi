@@ -58,6 +58,10 @@ Chain Image(std::string file, Fit fit = Fit::ScaleDown);
 /// A text that wraps at the offered width. Font and Foreground set its style, and MaxLines limits its lines.
 Chain Text(std::string text);
 
+/// The same as Text, but the user can select a part of it and copy it. It has no MaxLines.
+/// It takes the clicks, and a right click opens the menu of the system. Use it for a content, and a Text for a label.
+Chain SelectableText(std::string text);
+
 struct WindowDragBoxOptions {
     /// The place of the close, minimize, and zoom buttons in the box. With std::nullopt, the box only moves the window.
     /// If more than one box of a window has a place, the oldest box gets the buttons.

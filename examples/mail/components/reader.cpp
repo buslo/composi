@@ -54,19 +54,18 @@ Component const mail_text([](Mail mail) {
                     Text("To: " + mail.to)
                        | Font{.size = 12}
                        | Foreground{foreground::muted};
-                }) | kLeft;
+                }) | kLeft
+                   | ContextMenu{[=] {
+                         MenuItem("Copy the address", [=] { clipboard::set_text(mail.from == "Me" ? mail.to : mail.from); });
+                     }};
                 Text(mail.time)
                    | Font{.size = 12}
                    | Foreground{foreground::muted};
             });
             Fill(Rectangle{}, background::line)
                | Frame{.height = 1};
-            Text(mail.body)
-               | Font{.size = 14}
-               | ContextMenu{[=] {
-                     MenuItem("Copy the text", [=] { clipboard::set_text(mail.body); });
-                     MenuItem("Copy the address", [=] { clipboard::set_text(mail.from == "Me" ? mail.to : mail.from); });
-                 }};
+            SelectableText(mail.body)
+               | Font{.size = 14};
             if (!mail.attachment.empty()) {
                 Row({.spacing = 8}, [=] {
                     icon(assets::icons::paperclip, 14)

@@ -372,7 +372,8 @@ void collect(layout::Element const &element, NSView *host, bool only_controls, N
         [found addObject:visual->view()];
         return;
     }
-    if (dynamic_cast<NativeControlElement const *>(&element) != nullptr || dynamic_cast<TextInputElement const *>(&element) != nullptr) {
+    if (dynamic_cast<NativeControlElement const *>(&element) != nullptr || dynamic_cast<TextInputElement const *>(&element) != nullptr
+        || dynamic_cast<SelectableTextElement const *>(&element) != nullptr) {
         [found addObjectsFromArray:NSAccessibilityUnignoredChildrenForOnlyChild(visual->view())];
         return;
     }

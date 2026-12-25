@@ -77,6 +77,17 @@ struct TextNode : LayoutNode {
     }
 };
 
+struct SelectableTextNode : LayoutNode {
+    std::string text;
+    explicit SelectableTextNode(std::string t) : text(std::move(t)) {}
+    std::unique_ptr<Element> make_element() const override { return std::make_unique<SelectableTextElement>(); }
+    void update(Element &element) const override {
+        auto &label = static_cast<SelectableTextElement &>(element);
+        label.set(text, current_style());
+        name_native_view(label.view());
+    }
+};
+
 template <bool secure>
 struct TextFieldNode : LayoutNode {
     State<std::string> state;
@@ -211,6 +222,7 @@ Chain Scroll(ScrollOptions options, NodeBuilder content) {
 }
 Chain operator|(Chain chain, SafeAreaInset inset) { return Chain{std::make_shared<SafeAreaInsetNode>(std::move(chain).release(), std::move(inset))}; }
 Chain Image(std::string file, Fit fit) { return Chain{std::make_shared<ImageNode>(std::move(file), fit)}; }
+Chain SelectableText(std::string text) { return Chain{std::make_shared<SelectableTextNode>(std::move(text))}; }
 Chain Text(std::string text) { return Chain{std::make_shared<TextNode>(std::move(text))}; }
 
 Chain TextField(State<std::string> text, TextFieldOptions options) { return input<TextFieldNode<false>>(std::move(text), std::move(options)); }
