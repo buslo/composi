@@ -1,0 +1,13 @@
+#pragma once
+
+#include "compose/appkit/widgets.hpp"
+
+namespace chat {
+
+using namespace compose;
+using namespace compose::appkit;
+
+/// An icon from Lucide. It has the color of the text.
+Chain icon(char const *file, double size);
+
+} // namespace chat
