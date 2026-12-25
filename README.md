@@ -36,6 +36,8 @@ This is a monorepo. pnpm runs the scripts. CMake and Ninja build the code.
 
 `composition` links `reactive`. `layout` and `tui` link `composition`. `appkit` links `layout`.
 
+See [the platforms](docs/platforms.md) for the proposals for Windows and Linux.
+
 ## Commands
 
 You need CMake 3.25 or later, Ninja, pnpm, and a C++23 compiler. The first configure downloads GoogleTest.
