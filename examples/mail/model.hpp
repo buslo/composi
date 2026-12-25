@@ -69,6 +69,7 @@ struct Mailbox {
     State<std::string> to{""};
     State<std::string> subject{""};
     State<std::string> body{""};
+    State<std::string> attachment{""}; // the name of the file
 
     std::vector<Mail> visible() const;
     std::optional<Mail> current() const;
@@ -80,7 +81,7 @@ struct Mailbox {
     void put(int id, Folder target) const;
     void toggle_star(int id) const;
     void toggle_unread(int id) const;
-    void write(std::string receiver = "", std::string title = "", std::string text = "", std::optional<int> replaces = {}) const;
+    void write(std::string receiver = "", std::string title = "", std::string text = "", std::string file = "", std::optional<int> replaces = {}) const;
     void reply(Mail const &mail) const;
     /// Closes the editor. Without a folder, its text is gone.
     void finish(std::optional<Folder> target) const;

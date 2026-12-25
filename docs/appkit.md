@@ -181,6 +181,13 @@ If the same input gets another `State`, it starts a new Undo history. Give it a 
   `RowsElement` thus places the rows first, and then gives the places of the lines to one layer.
 - Core Animation moves the layers of a `Spinner`, and of a `ProgressView` without a value. No update runs for them.
 
+## File dialogs
+
+`open_file_dialog()` and `save_file_dialog()` are functions and not modifiers, because the action of a `MenuItem` has no element.
+The dialog is a sheet of the active window. Without such a window, it is a window of its own.
+
+A path keeps its characters. `fileSystemRepresentation` would split "ü" into two, and a comparison with the original path would fail.
+
 ## Popovers, sheets, and alerts
 
 Each one is a modifier with a `State<bool>` that says if it is open. They are panels in the same window, and not native windows.

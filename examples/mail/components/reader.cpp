@@ -20,7 +20,7 @@ Component const reader_bar([](Mailbox box, Mail mail) {
     WindowDragBox({.window_buttons = std::nullopt}, [=] {
         Row({.spacing = 4}, [=] {
             if (mail.folder == Folder::Drafts) {
-                icon_button(assets::icons::file_pen, "Edit the draft", false, [=] { box.write(mail.to, mail.subject, mail.body, mail.id); });
+                icon_button(assets::icons::file_pen, "Edit the draft", false, [=] { box.write(mail.to, mail.subject, mail.body, mail.attachment, mail.id); });
             } else {
                 icon_button(assets::icons::reply, "Reply", false, [=] { box.reply(mail); });
             }

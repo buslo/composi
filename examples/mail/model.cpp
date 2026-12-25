@@ -112,13 +112,14 @@ void Mailbox::toggle_unread(int id) const {
     change(id, [](Mail &mail) { mail.unread = !mail.unread; });
 }
 
-void Mailbox::write(std::string receiver, std::string title, std::string text, std::optional<int> replaces) const {
+void Mailbox::write(std::string receiver, std::string title, std::string text, std::string file, std::optional<int> replaces) const {
     if (*writing) {
         return; // the editor has a text already
     }
     to = std::move(receiver);
     subject = std::move(title);
     body = std::move(text);
+    attachment = std::move(file);
     draft = replaces;
     writing = true;
 }
@@ -133,11 +134,11 @@ void Mailbox::finish(std::optional<Folder> target) const {
     if (*draft) {
         std::erase_if(all, [this](Mail const &mail) { return *draft == mail.id; });
     }
-    bool const empty = (*to).empty() && (*subject).empty() && (*body).empty();
+    bool const empty = (*to).empty() && (*subject).empty() && (*body).empty() && (*attachment).empty();
     if (target && !empty) {
         int const id = *next_id;
         next_id = id + 1;
-        all.insert(all.begin(), Mail{.id = id, .from = "Me", .to = *to, .subject = *subject, .time = "Now", .body = *body, .folder = *target});
+        all.insert(all.begin(), Mail{.id = id, .from = "Me", .to = *to, .subject = *subject, .time = "Now", .body = *body, .folder = *target, .attachment = *attachment});
     }
     mails = std::move(all);
     writing = false;

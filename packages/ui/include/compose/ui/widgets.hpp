@@ -7,6 +7,7 @@
 #include "compose/ui/animation.hpp"      // IWYU pragma: export
 #include "compose/ui/controls.hpp"       // IWYU pragma: export
 #include "compose/ui/effects.hpp"        // IWYU pragma: export
+#include "compose/ui/file_dialog.hpp"    // IWYU pragma: export
 #include "compose/ui/input.hpp"          // IWYU pragma: export
 #include "compose/ui/menu.hpp"           // IWYU pragma: export
 #include "compose/ui/presentation.hpp"   // IWYU pragma: export

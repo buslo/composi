@@ -1,5 +1,6 @@
 #include "screens/editor.hpp"
 
+#include "assets.hpp"
 #include "theme.hpp"
 
 #include "compose/ui/widgets.hpp"
@@ -7,8 +8,10 @@
 #include "compose/composition/component.hpp"
 #include "compose/reactive/state.hpp"
 
+#include <filesystem>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace mail {
 
@@ -39,6 +42,9 @@ Component const editor([](Mailbox box) {
            | Padding{0, 12};
         Row({.spacing = 8}, [=] {
             Button("Discard", [=] { box.finish(std::nullopt); }, ButtonStyle::Destructive);
+            Button([=] { Label((*box.attachment).empty() ? "Attach…" : *box.attachment, assets::icons::paperclip); }, [=] {
+                open_file_dialog({.button = "Attach"}, [=](std::vector<std::filesystem::path> files) { box.attachment = files[0].filename().string(); });
+            }) | MaxLines{1};
             Spacer();
             Button("Save draft", [=] { box.finish(Folder::Drafts); })
                | Shortcut{.key = kEscapeKey, .command = false};
