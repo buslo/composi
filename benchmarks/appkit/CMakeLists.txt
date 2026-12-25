@@ -1,0 +1,3 @@
+add_executable(compose_benchmark_appkit main.mm)
+target_link_libraries(compose_benchmark_appkit PRIVATE compose::appkit)
+compose_enable_warnings(compose_benchmark_appkit)

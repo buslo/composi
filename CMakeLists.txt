@@ -32,6 +32,11 @@ if(APPLE)
   add_subdirectory(packages/appkit)
 endif()
 
+option(COMPOSE_BUILD_BENCHMARKS "Build the benchmarks" ${PROJECT_IS_TOP_LEVEL})
+if(COMPOSE_BUILD_BENCHMARKS AND APPLE)
+  add_subdirectory(benchmarks/appkit)
+endif()
+
 option(COMPOSE_BUILD_EXAMPLES "Build the example apps" ${PROJECT_IS_TOP_LEVEL})
 if(COMPOSE_BUILD_EXAMPLES AND UNIX)
   add_subdirectory(examples/terminal)

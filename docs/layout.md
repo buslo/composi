@@ -59,4 +59,13 @@ A platform gets this rule from `Local`, because the innermost `ProvideLocal` win
 ## Cost
 
 A stack measures each child up to three times. Each element caches its sizes for one layout pass, so the cost does not grow with the power of the depth.
-Each pass measures the whole tree again.
+Each pass measures the whole tree again. `pnpm benchmark` measures this in a window. On an Apple Silicon Mac, in milliseconds:
+
+| Rows | A change of one text | A drag of a split line | A resize of the window |
+| --- | --- | --- | --- |
+| 100 in a `Column` | 0.3 | 0.6 | 1.2 |
+| 1000 in a `Column` | 2.5 | 6.1 | 11.8 |
+| 3000 in a `Column` | 7.5 | 24.6 | 45.2 |
+| 100,000 in a `LazyColumn` | 0.3 | 0.6 | 0.6 |
+
+One frame at 120 Hz has 8.3 milliseconds. Use a `LazyColumn` for more than a few hundred rows. There is thus no cache between two passes.
