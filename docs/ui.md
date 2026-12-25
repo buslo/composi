@@ -17,6 +17,7 @@ The headers in `composi/ui/platform` are for a platform package, and not for an 
 | Header | Content |
 | --- | --- |
 | `platform.hpp` | The accent color, and the symbols of the keys |
+| `calendar.hpp` | The time zone, and the names and the formats of the dates, for a `DatePicker` |
 | `motion.hpp` | Motion that repeats, for a `Spinner` |
 | `overlay.hpp` | A panel in front of the window. Its look and its place are in this package |
 | `row_lines.hpp` | The lines between the rows of a `Section` |
@@ -36,8 +37,11 @@ The `tui` package does not use it, because a terminal has no pixels.
 
 ## Controls and forms
 
-`Toggle`, `Slider`, `Stepper`, `Picker`, `Menu`, `ProgressView`, and `Spinner` use only our own elements, so each platform shows the same ones.
-The platform supplies the `DatePicker`.
+`Toggle`, `Slider`, `Stepper`, `Picker`, `DatePicker`, `Menu`, `ProgressView`, and `Spinner` use only our own elements, so each platform shows the same ones.
+
+A `DatePicker` is a button that opens a calendar in a `Popover`. The calendar always has the Gregorian months. The system decides the language and the first day of the week.
+
+The icons in the controls are from [Lucide](https://lucide.dev), in `src/icons.cpp`. The package has no files at run time, so each icon is the source of an SVG for `Image`.
 
 A `Toggle` and the segments of a `Picker` animate a change of their value, with `Animated` in their style.
 

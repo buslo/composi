@@ -1,6 +1,7 @@
-// The native controls, and the containers of a form.
+// The controls, and the containers of a form.
 #include "fixture.hpp"
 
+#include "composi/ui/platform/calendar.hpp"
 #include "composi/ui/widgets.hpp"
 
 #include "composi/reactive/state.hpp"
@@ -11,12 +12,6 @@
 #include <string>
 
 namespace composi::ui {
-namespace {
-
-/// Runs the action of a control, as after a change of the user.
-void send(NSControl *control) { [control sendAction:control.action to:control.target]; }
-
-} // namespace
 
 TEST(Button, TakesItsOwnContent) {
     int clicks = 0;
@@ -233,17 +228,48 @@ TEST(Stepper, ChangesTheStateInSteps) {
     EXPECT_EQ(*value, 2);
 }
 
-TEST(DatePicker, TheStateAndTheDateAreTheSame) {
+TEST(DatePicker, SelectsADayAndKeepsTheTimeAndTheLimits) {
     using namespace std::chrono;
-    State date{sys_seconds{sys_days{2026y / December / 24}}};
-    Fixture f([=] { DatePicker(date, {.parts = DateParts::DateAndTime}); });
-    NSDatePicker *picker = find<NSDatePicker>(f.root());
-    EXPECT_EQ(picker.dateValue.timeIntervalSince1970, static_cast<double>((*date).time_since_epoch().count()));
-    picker.dateValue = [picker.dateValue dateByAddingTimeInterval:3600];
-    send(picker);
-    EXPECT_EQ(*date, sys_days{2026y / December / 24} + 1h);
+    sys_seconds const noon = from_local(local_days{2024y / May / 15} + 12h);
+    State date{noon};
+    Fixture f([=] { DatePicker(date, {.parts = DateParts::DateAndTime, .max = noon + days(7)}) | kWindow; });
+    click(f.root(), button(f.root()));
+    f.app.update();
+    ASSERT_NE(f.front_window(), f.window());
+    auto const press = [&](std::string const &label) {
+        for (int i = 0; NSView *found = button(f.front_root(), i); ++i) {
+            // The label of a day is on the element around its button.
+            for (NSView *view = found; view != nil; view = view.superview) {
+                if (view.accessibilityLabel != nil && label == view.accessibilityLabel.UTF8String) {
+                    click(f.front_root(), found);
+                    f.app.update();
+                    return true;
+                }
+            }
+        }
+        return false;
+    };
+    EXPECT_TRUE(press(day_label(local_days{2024y / May / 16})));
+    EXPECT_EQ(*date, noon + days(1));
+    EXPECT_TRUE(press(day_label(local_days{2024y / May / 25}))); // after the limit
+    EXPECT_EQ(*date, noon + days(1));
+    EXPECT_TRUE(press("Next month"));
+    EXPECT_FALSE(press(day_label(local_days{2024y / May / 16}))); // the grid starts at the end of May
+    EXPECT_TRUE(press("Previous month"));
+
+    press_key(static_cast<NSView *>(f.front_window().firstResponder), NSUpArrowFunctionKey); // a week before
+    f.app.update();
+    EXPECT_EQ(*date, noon - days(6));
+    EXPECT_TRUE(press("More")); // an hour
+    EXPECT_EQ(*date, noon - days(6) + 1h);
 }
 
+TEST(DatePicker, TheLocalTimeGoesBothWays) {
+    using namespace std::chrono;
+    for (sys_seconds const date : std::initializer_list<sys_seconds>{sys_days{1960y / February / 29} + 5h + 7s, sys_days{2024y / July / 1} + 23h, sys_days{2026y / December / 24} + 1min}) {
+        EXPECT_EQ(from_local(to_local(date)), date);
+    }
+}
 TEST(Picker, SelectsASegment) {
     State value{1};
     Fixture f([=] { Picker("Plan", value, {{0, "Free"}, {1, "Pro"}, {2, "Team"}}) | PickerStyle::Segments; });

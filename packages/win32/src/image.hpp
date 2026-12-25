@@ -17,7 +17,7 @@ class ImageElement : public layout::Element, public Visual, public Described {
 public:
     ImageElement();
 
-    /// `color` replaces `currentColor` in an SVG.
+    /// `file` can also be the source of an SVG. `color` replaces `currentColor` in an SVG.
     void set(std::string const &file, Fit fit, std::optional<Color> color);
 
     wuc::ContainerVisual visual() const override { return surface_.sprite(); }

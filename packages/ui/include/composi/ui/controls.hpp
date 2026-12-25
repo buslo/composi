@@ -78,7 +78,8 @@ struct DatePickerOptions {
     std::optional<std::chrono::sys_seconds> max = {};
 };
 
-/// A native input for a date. It shows the date in the time zone and in the language of the system.
+/// A button with the date, which opens a calendar. It uses the time zone and the language of the system.
+/// The arrow keys change the day. Another day keeps the time.
 Chain DatePicker(State<std::chrono::sys_seconds> date, DatePickerOptions options = {});
 
 template <class T>

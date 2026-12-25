@@ -7,6 +7,7 @@
 #include "composi/ui/platform/platform.hpp"
 #include "composi/ui/platform/secondary_click.hpp"
 #include "drawn_controls.hpp"
+#include "icons.hpp"
 
 #include "composi/composition/build_context.hpp"
 #include "composi/layout/node.hpp"
@@ -82,7 +83,11 @@ void menu_row(EntryNode const &entry, std::size_t i, bool has_checks, MenuState 
     bool const lit = entry.can_choose() && (*state.highlighted == Index(i) || *state.submenu == Index(i));
     auto const row = [=] {
         if (has_checks) {
-            Text(entry.options.checked ? "✓" : "") | Frame{.width = 14};
+            Box([=] {
+                if (entry.options.checked) {
+                    icon(Icon::Check) | Accessibility{.label = "✓"};
+                }
+            }) | Frame{.width = 14};
         }
         Text(entry.title) | MaxLines{1};
         Spacer();
@@ -220,7 +225,7 @@ Chain picker_menu(std::vector<std::string> labels, std::function<Index()> select
                     }
                 }
             });
-            Column({.spacing = 3}, [] {
+            Column({.spacing = 1}, [] {
                 Chevron(Direction::Up);
                 Chevron(Direction::Down);
             });

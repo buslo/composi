@@ -45,7 +45,6 @@ It is the closest match for the AppKit package, because a composition visual doe
 | Text input | A windowless RichEdit control, which draws into our surface |
 | Accessibility | UI Automation providers |
 | File dialogs and clipboard | `IFileDialog`, and the clipboard functions of Win32 |
-| `DatePicker` | Our own calendar |
 
 The alternatives:
 
@@ -72,7 +71,6 @@ Linux has no equivalent of Core Animation for the content of a window. A toolkit
 | Text input | `GtkText`, `GtkPasswordEntry`, and `GtkTextView` |
 | Accessibility | `GtkAccessible` |
 | File dialogs and clipboard | `GtkFileDialog` and `GdkClipboard` |
-| `DatePicker` | `GtkCalendar` |
 
 GTK must not do the layout. Our widget gives each child the frame from `Tree::layout()`.
 

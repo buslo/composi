@@ -15,7 +15,6 @@ Direct2D and DirectWrite draw the text and the shapes. The build needs clang, wi
 | `Material` | A backdrop brush of the compositor, with a tint in front |
 | `Scroll` | A visual with a clip, and our own scroll bar |
 | `TextField`, `SecureField`, `TextEditor`, `SelectableText` | A RichEdit control without a window, which draws into our surface |
-| `DatePicker` | Our own calendar in a `Popover` |
 | `MenuBar` | Our own menus below the title bar |
 | File dialogs | `IFileDialog` |
 

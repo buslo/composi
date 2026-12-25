@@ -85,12 +85,17 @@ void ImageElement::load() {
     photo_ = nullptr;
     bitmap_ = nullptr;
     drawn_scale_ = 0;
-    std::filesystem::path const path = program_folder() / wide(file_); // an absolute path replaces the folder
+    bool const is_source = file_.starts_with("<svg");
+    std::filesystem::path const path = is_source ? std::filesystem::path() : program_folder() / wide(file_); // an absolute path replaces the folder
     std::wstring type = path.extension().wstring();
     std::ranges::transform(type, type.begin(), [](wchar_t c) { return static_cast<wchar_t>(towlower(c)); });
-    if (type == L".svg") {
-        std::ifstream stream(path, std::ios::binary);
-        svg_.assign(std::istreambuf_iterator<char>(stream), {});
+    if (is_source || type == L".svg") {
+        if (is_source) {
+            svg_ = file_;
+        } else {
+            std::ifstream stream(path, std::ios::binary);
+            svg_.assign(std::istreambuf_iterator<char>(stream), {});
+        }
         // Only a context can read an SVG, so the size needs a small surface.
         Graphics::get().draw(Graphics::get().make_surface(), {1, 1}, [&](ID2D1DeviceContext5 &context) {
             if (auto const document = svg_.empty() ? nullptr : parse_svg(context, svg_)) {

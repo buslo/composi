@@ -17,7 +17,7 @@ public:
     ImageElement();
     ~ImageElement() override;
 
-    /// `color` replaces `currentColor` in an SVG.
+    /// `file` can also be the source of an SVG. `color` replaces `currentColor` in an SVG.
     void set(std::string const &file, Fit fit, std::optional<Color> color);
 
     CALayer *layer() const override { return layer_; }
@@ -31,6 +31,8 @@ protected:
 
 private:
     void load(NSString *path);
+    void load_svg(NSString *source);
+    void show(NSImage *image);
     void paint_svg();
 
     std::string file_;

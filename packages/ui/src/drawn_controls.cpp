@@ -186,26 +186,6 @@ Chain operator|(Chain chain, SliderStyle style) { return wrap_locals(std::move(c
 Chain operator|(Chain chain, PickerStyle style) { return wrap_locals(std::move(chain), {picker_style.with(std::move(style))}); }
 Chain operator|(Chain chain, ProgressViewStyle style) { return wrap_locals(std::move(chain), {progress_view_style.with(std::move(style))}); }
 
-Chain Chevron(Direction direction) {
-    Path const path{[=](Outline &line, Size size) {
-        double const w = size.width;
-        double const h = size.height;
-        switch (direction) {
-        case Direction::Up:
-            line.move_to({0, h}).line_to({w / 2, 0}).line_to({w, h});
-            break;
-        case Direction::Down:
-            line.move_to({0, 0}).line_to({w / 2, h}).line_to({w, 0});
-            break;
-        case Direction::Right:
-            line.move_to({0, 0}).line_to({w, h / 2}).line_to({0, h});
-            break;
-        }
-    }};
-    Frame const frame = direction == Direction::Right ? Frame{.width = 4, .height = 8} : Frame{.width = 8, .height = 4};
-    return Fill(path, Color{0, 0, 0, 0}, Border{{0.6, 0.6, 0.6}, 1.5}) | frame;
-}
-
 Chain Slider(State<double> value, SliderOptions options) {
     return component([=] {
         double const range = options.max - options.min;

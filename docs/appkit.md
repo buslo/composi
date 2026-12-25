@@ -44,11 +44,10 @@ Each window is the root of its own layout. A `Window` inside another one is an e
 | `Scroll` | An `NSScrollView` |
 | `Toggle`, `Slider`, `Stepper`, `Picker`, `Menu` | Layers, and an `NSView` for each part with a click, a drag, or keys |
 | `SplitView` | Nothing for the panes, and an `NSView` for the line |
-| `DatePicker` | An `NSDatePicker` |
 | `Opacity`, `Shadow`, `Tooltip`, `Cursor`, `OnDrag`, `OnKey`, `Accessibility` with a role | An `NSView` around the element |
 | `Draggable`, `DropTarget` | An `NSView` around the element |
 | `Sheet`, `Alert` | The same, and an `NSView` in front of the window while it is open |
-| `Popover`, `Menu`, `Picker`, `ContextMenu` | The same, and an `NSPanel` for the open panel |
+| `Popover`, `Menu`, `Picker`, `DatePicker`, `ContextMenu` | The same, and an `NSPanel` for the open panel |
 | `ProgressView`, `Spinner` | A `CALayer` in an `NSView` for VoiceOver |
 | `SelectableText` | An `NSTextView` |
 | `TextField`, `SecureField`, `TextEditor` | An `NSTextField`, an `NSSecureTextField`, or an `NSTextView` in an `NSScrollView` |
@@ -186,7 +185,6 @@ If the same input gets another `State`, it starts a new Undo history. Give it a 
 
 [The ui package](ui.md) draws most of the controls. This package adds the parts that need AppKit:
 
-- `DatePicker` is native, because it needs a calendar.
 - The lines of a `Section` are layers inside one layer, so that each line can move with its row.
 - Core Animation moves the layers of a `Spinner`, and of a `ProgressView` without a value. No update runs for them.
 

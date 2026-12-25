@@ -22,11 +22,21 @@ void ImageElement::set(std::string const &file, Fit fit, std::optional<Color> co
     color_ = color;
     if (file != file_) {
         file_ = file;
+        if (file.starts_with("<svg")) {
+            load_svg(native_string(file));
+            return;
+        }
         NSString *path = @(file.c_str());
         load(path.absolutePath ? path : [NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:path]);
     } else if (new_color) {
         paint_svg();
     }
+}
+
+void ImageElement::load_svg(NSString *source) {
+    svg_ = [source containsString:@"currentColor"] ? source : nil;
+    layer_.opacity = 1;
+    show([[NSImage alloc] initWithData:[source dataUsingEncoding:NSUTF8StringEncoding]]);
 }
 
 void ImageElement::load(NSString *path) {
@@ -36,10 +46,15 @@ void ImageElement::load(NSString *path) {
         NSString *source = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil];
         svg_ = [source containsString:@"currentColor"] ? source : nil;
     }
-    image_ = [[NSImage alloc] initWithContentsOfFile:path];
-    if (image_ == nil) {
+    NSImage *image = [[NSImage alloc] initWithContentsOfFile:path];
+    if (image == nil) {
         NSLog(@"composi: no image at %@", path);
     }
+    show(image);
+}
+
+void ImageElement::show(NSImage *image) {
+    image_ = image;
     scale_ = 0;
     natural_ = {image_.size.width, image_.size.height};
     is_vector_ = image_.representations.firstObject.pixelsWide == 0; // it has no pixels of its own
