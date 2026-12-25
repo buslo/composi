@@ -18,7 +18,7 @@ namespace {
 
 /// Sends a key to the view with the focus, and runs an update.
 void press_key(Fixture &f, unichar code) {
-    [f.window().firstResponder keyDown:key([NSString stringWithCharacters:&code length:1])];
+    [f.front_window().firstResponder keyDown:key([NSString stringWithCharacters:&code length:1])];
     f.app.update();
 }
 
@@ -43,14 +43,14 @@ TEST(Menu, ShowsTheNewestStateAndRunsAnItem) {
     click(f.root(), more);
     f.app.update();
     EXPECT_EQ(label(button(front(f), 0)), "Pinned ⌘P");
-    click(f.root(), button(front(f), 0));
+    click(f.front_root(), button(front(f), 0));
     f.app.update();
     EXPECT_TRUE(*pinned);
     EXPECT_EQ(front(f), nil);
     click(f.root(), more);
     f.app.update();
     EXPECT_EQ(label(button(front(f), 0)), "✓ Pinned ⌘P");
-    click(f.root(), button(front(f), 1)); // the disabled one
+    click(f.front_root(), button(front(f), 1)); // the disabled one
     f.app.update();
     EXPECT_TRUE(*pinned);
     EXPECT_NE(front(f), nil);
@@ -97,13 +97,13 @@ TEST(Menu, AClickOutsideClosesAllLevels) {
         click(f.root(), button(f.root()));
         f.app.update();
         NSView *first = front(f);
-        click(f.root(), button(first));
+        click(first, button(first));
         f.app.update();
         EXPECT_NE(front(f), first);
         return first;
     };
     NSView *first = open();
-    click(f.root(), button(first)); // in the first level, so only the second one closes
+    click(first, button(first)); // in the first level, so only the second one closes
     f.app.update();
     EXPECT_EQ(front(f), first);
     click(f.root(), NSMakePoint(195, 95));
@@ -113,6 +113,20 @@ TEST(Menu, AClickOutsideClosesAllLevels) {
     click(f.root(), NSMakePoint(195, 95));
     f.app.update();
     EXPECT_EQ(front(f), nil);
+}
+
+TEST(Menu, ClosesWhenItsWindowMovesOrTheAppIsNotActive) {
+    Fixture f([] { Menu("More", [] { MenuItem("a", {}); }) | kWindow; });
+    auto const closes = [&](NSNotificationName name, id object) {
+        click(f.root(), button(f.root()));
+        f.app.update();
+        EXPECT_NE(front(f), nil);
+        [NSNotificationCenter.defaultCenter postNotificationName:name object:object];
+        f.app.update();
+        return front(f) == nil;
+    };
+    EXPECT_TRUE(closes(NSWindowDidMoveNotification, f.window()));
+    EXPECT_TRUE(closes(NSApplicationDidResignActiveNotification, NSApp));
 }
 
 TEST(Menu, AnItemCanOpenADialog) {
@@ -128,7 +142,7 @@ TEST(Menu, AnItemCanOpenADialog) {
     [f.window() makeFirstResponder:field];
     click(f.root(), button(f.root()));
     f.app.update();
-    click(f.root(), button(front(f)));
+    click(f.front_root(), button(front(f)));
     f.app.update();
     EXPECT_NE(front(f), nil);
     ask = false;
@@ -147,9 +161,10 @@ TEST(ContextMenu, OpensAtThePointer) {
     [target rightMouseDown:mouse(NSEventTypeRightMouseDown, at)];
     f.app.update();
     ASSERT_NE(front(f), nil);
-    Rect const panel = OverlayElement::front(f.window())->children()[0]->frame();
-    EXPECT_EQ(panel.origin, (Point{40, 32}));
-    click(f.root(), button(front(f)));
+    NSRect const panel = [f.window() convertRectFromScreen:OverlayElement::front(f.window())->panel_on_screen()];
+    EXPECT_EQ(NSMinX(panel), 40);
+    EXPECT_EQ(100 - NSMaxY(panel), 32); // from the top
+    click(f.front_root(), button(front(f)));
     f.app.update();
     EXPECT_EQ(deleted, 1);
     EXPECT_EQ(front(f), nil);

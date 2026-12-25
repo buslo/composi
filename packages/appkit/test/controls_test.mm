@@ -267,9 +267,9 @@ TEST(Picker, SelectsFromAMenu) {
     EXPECT_STREQ(face.accessibilityLabel.UTF8String, "A long name");
     click(f.root(), face);
     f.app.update();
-    NSView *menu = f.root().subviews.lastObject;
+    NSView *menu = f.front_root();
     EXPECT_STREQ(button(menu, 2).accessibilityLabel.UTF8String, "Team");
-    click(f.root(), button(menu, 2));
+    click(menu, button(menu, 2));
     EXPECT_EQ(*value, 2);
     f.app.update();
     EXPECT_EQ(f.root().subviews.count, 1u); // the menu is gone

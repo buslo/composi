@@ -47,7 +47,8 @@ Each window is the root of its own layout. A `Window` inside another one is an e
 | `DatePicker` | An `NSDatePicker` |
 | `Opacity`, `Shadow`, `Tooltip`, `Cursor`, `OnDrag`, `OnKey`, `Accessibility` with a role | An `NSView` around the element |
 | `Draggable`, `DropTarget` | An `NSView` around the element |
-| `Popover`, `Sheet`, `Alert`, `ContextMenu` | The same, and an `NSView` in front of the window while it is open |
+| `Sheet`, `Alert` | The same, and an `NSView` in front of the window while it is open |
+| `Popover`, `Menu`, `Picker`, `ContextMenu` | The same, and an `NSPanel` for the open panel |
 | `ProgressView`, `Spinner` | A `CALayer` in an `NSView` for VoiceOver |
 | `SelectableText` | An `NSTextView` |
 | `TextField`, `SecureField`, `TextEditor` | An `NSTextField`, an `NSSecureTextField`, or an `NSTextView` in an `NSScrollView` |
@@ -199,15 +200,32 @@ A path keeps its characters. `fileSystemRepresentation` would split "ü" into tw
 
 ## Popovers, sheets, and alerts
 
-Each one is a modifier with a `State<bool>` that says if it is open. They are panels in the same window, and not native windows.
-They use only our own elements, so another platform can show the same ones. A panel cannot go past the edge of the window.
+Each one is a modifier with a `State<bool>` that says if it is open. They use only our own elements, so another platform can show the same ones.
+A `Sheet` and an `Alert` stay inside the window, because they block it. A popover and a menu can go over its edge, up to the edge of the screen.
 
 The window is the provider, so an app declares nothing for it. The content is a child of the element in the composition, and thus has its theme and its `Font`.
 In the layout it is the root of its own tree, an `OverlayElement`. The layout and `Placer` ignore it at its element.
 `WindowElement` places the content of the window first, and then each overlay in front of it, in the order in which they opened.
 A popover needs this order, because a scroll view decides the place of its element.
 
-The view of an overlay covers the whole window. It takes each click and each scroll outside of the panel:
+### The native window of a popover or a menu
+
+Each one has a `ComposiPopup`, an `NSPanel` without a frame. It is a child of the window of the app, so it moves with it.
+
+On Windows, a popup only shows its elements, and the window of the app keeps the events. AppKit cannot do this, because a view gets its events from its own window.
+The popup thus gets the clicks and the keys itself, and a `TextField` in it works. Only the popup in front can have the keys.
+The window of the app stays the main window, so it keeps its active look. It also keeps its own first responder, so the focus is there again after the popup closes.
+
+`owner_of()` gives the window of the app for a popup. Code that compares the window of a view must use it.
+
+- The place of the panel counts from the corner of the free part of the screen. The screen is the one with the anchor.
+- A menu closes when the user goes to another window or app, clicks on the title bar, or moves the window. A popover stays open.
+- A popover behind a dialog is hidden until the dialog closes, because the dialog is in the window behind it.
+- A material in a popup shows a blur of the screen, because no element is behind it. The native window fades as a whole for the same reason.
+
+### Clicks and keys
+
+A view of the overlay covers the whole window. It takes each click and each scroll outside of the panel:
 
 | Behind the front overlay | Result |
 | --- | --- |

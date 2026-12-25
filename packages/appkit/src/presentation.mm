@@ -1,14 +1,20 @@
 #include "presentation.hpp"
 
 #include "accessibility.hpp"
+#include "app.hpp"
 #include "composi/ui/platform/component.hpp"
 #include "composi/ui/platform/locals.hpp"
+#include "drag_drop.hpp"
 #include "focus.hpp"
+#include "hover.hpp"
+#include "popup.hpp"
 
 #include "composi/ui/widgets.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <iterator>
 #include <memory>
@@ -18,11 +24,18 @@
 #include <vector>
 
 /// Takes each click, scroll, and key that the panel does not use.
-@interface ComposiOverlayView : NSView
+@interface ComposiOverlayView : ComposiPointerView <NSWindowDelegate>
 @property(nonatomic) composi::ui::OverlayElement *element; // null after the element is gone
+@property(nonatomic, readonly) BOOL hasPanel;              // false for the one that only covers the window behind a popup
 @end
 
-@implementation ComposiOverlayView
+@implementation ComposiOverlayView {
+    ComposiDropTextView *_editor; // of the text field with the focus, in a popup
+}
+
+- (BOOL)hasPanel {
+    return _element != nullptr && _element->view() == self;
+}
 
 - (BOOL)isFlipped {
     return YES;
@@ -32,12 +45,19 @@
     return NO;
 }
 
+/// The first level of a menu gives nothing to its content while the second one is open.
 - (NSView *)hitTest:(NSPoint)point {
-    return composi::ui::is_leaving(self) ? nil : [super hitTest:point];
+    NSView *hit = composi::ui::is_leaving(self) ? nil : [super hitTest:point];
+    return hit != nil && composi::ui::OverlayElement::covers(self) ? self : hit;
 }
 
 - (BOOL)acceptsFirstResponder {
-    return _element != nullptr;
+    return self.hasPanel;
+}
+
+/// The window of the app does not have the keys while a popup is open, and one click must close the popup.
+- (BOOL)acceptsFirstMouse:(NSEvent *)__unused event {
+    return YES;
 }
 
 /// Tab goes only to the content.
@@ -46,8 +66,8 @@
 }
 
 - (void)mouseDown:(NSEvent *)event {
-    if (_element != nullptr) {
-        _element->clicked([self convertPoint:event.locationInWindow fromView:nil]);
+    if (composi::ui::OverlayElement *front = composi::ui::OverlayElement::front(self.window)) {
+        front->clicked([self.window convertPointToScreen:event.locationInWindow]);
     }
 }
 
@@ -58,8 +78,25 @@
 - (void)scrollWheel:(NSEvent *)__unused event {
 }
 
+- (void)viewDidChangeBackingProperties {
+    [super viewDidChangeBackingProperties];
+    if (composi::ui::App *app = composi::ui::App::current(); app != nullptr && composi::ui::is_popup(self.window)) {
+        app->update();
+    }
+}
+
+- (id)windowWillReturnFieldEditor:(NSWindow *)__unused sender toObject:(id)client {
+    return [ComposiDropTextView editorFor:client in:&_editor];
+}
+
+- (void)windowDidResignKey:(NSNotification *)__unused notification {
+    if (!composi::ui::OverlayElement::covers(self)) { // or a popup in front of it has the keys now
+        self.pointer = std::nullopt;
+    }
+}
+
 - (BOOL)isAccessibilityElement {
-    return _element != nullptr;
+    return self.hasPanel;
 }
 
 - (BOOL)isAccessibilityModal {
@@ -71,16 +108,11 @@
 }
 
 - (NSRect)accessibilityFrame {
-    if (_element == nullptr || self.window == nil) {
-        return NSZeroRect;
-    }
-    composi::layout::Rect const &panel = _element->children()[0]->frame();
-    NSRect const frame = NSMakeRect(panel.origin.x, panel.origin.y, panel.size.width, panel.size.height);
-    return [self.window convertRectToScreen:[self convertRect:frame toView:nil]];
+    return _element != nullptr ? _element->panel_on_screen() : NSZeroRect;
 }
 
 - (NSArray *)accessibilityChildren {
-    return _element != nullptr ? composi::ui::accessibility_children(*_element, self) : @[];
+    return self.hasPanel && !composi::ui::OverlayElement::covers(self) ? composi::ui::accessibility_children(*_element, self) : @[];
 }
 
 - (id)accessibilityHitTest:(NSPoint)point {
@@ -91,6 +123,8 @@
 
 namespace composi::ui {
 namespace {
+
+constexpr double kShadowSpace = 48; // around a panel in its popup
 
 /// All live elements, on the one UI thread, in the order in which they opened.
 std::vector<OverlayElement *> &elements() {
@@ -107,6 +141,38 @@ std::vector<WeakView> &lost_focus() {
     return all;
 }
 
+/// The windows that had the keys when one of their overlays opened or closed. The one in front gets them after the update.
+NSHashTable<NSWindow *> *lost_keys() {
+    static NSHashTable<NSWindow *> *const windows = [NSHashTable weakObjectsHashTable];
+    return windows;
+}
+
+/// The screen with the start of the anchor, without the menu bar and the Dock.
+NSRect free_space(NSWindow *owner, NSRect anchor) {
+    NSPoint const start = NSMakePoint(NSMinX(anchor), NSMaxY(anchor));
+    NSScreen *found = owner.screen != nil ? owner.screen : NSScreen.mainScreen;
+    for (NSScreen *screen in NSScreen.screens) {
+        if (NSMouseInRect(start, screen.frame, NO)) {
+            found = screen;
+        }
+    }
+    return found.visibleFrame;
+}
+
+void fade(NSWindow *window, double from, double to, double duration) {
+    window.alphaValue = from;
+    [NSAnimationContext runAnimationGroup:^(NSAnimationContext *context) {
+        context.duration = duration;
+        context.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseOut];
+        window.animator.alphaValue = to;
+    }];
+}
+
+void close(ComposiPopup *popup) {
+    [popup showInOwner:NO];
+    [popup close];
+}
+
 void collect(layout::Element const &element, std::vector<std::pair<OverlayElement *, NSView *>> &found) {
     for (layout::Element *child : element.children()) {
         if (auto *overlay = dynamic_cast<OverlayElement *>(child)) {
@@ -118,7 +184,7 @@ void collect(layout::Element const &element, std::vector<std::pair<OverlayElemen
 
 } // namespace
 
-OverlayElement::OverlayElement(OverlayKind kind) : kind_(kind), view_([[ComposiOverlayView alloc] initWithFrame:NSZeroRect]) {
+OverlayElement::OverlayElement(OverlayKind kind) : kind_(kind), view_([[ComposiOverlayView alloc] initWithFrame:NSZeroRect]), cover_(view_) {
     static std::size_t count = 0;
     number_ = ++count;
     view_.wantsLayer = YES;
@@ -126,17 +192,39 @@ OverlayElement::OverlayElement(OverlayKind kind) : kind_(kind), view_([[ComposiO
     view_.element = this;
     if (kind == OverlayKind::Dialog) {
         view_.layer.backgroundColor = [NSColor colorWithWhite:0 alpha:0.3].CGColor;
+    } else {
+        cover_ = [[ComposiOverlayView alloc] initWithFrame:NSZeroRect];
+        cover_.wantsLayer = YES;
+        cover_.element = this;
+        [view_ followPointer:NSTrackingActiveAlways]; // a menu can be open in an app that is not active
     }
     elements().push_back(this);
 }
 
 OverlayElement::~OverlayElement() {
+    ComposiPopup *popup = take_popup();
     std::erase(elements(), this);
     lost_focus().push_back({old_focus_});
     view_.element = nullptr;
+    cover_.element = nullptr;
+    if (popup != nil) {
+        close(popup);
+    }
+    if (has_popup()) {
+        [cover_ removeFromSuperview];
+    }
     if (!is_leaving_) {
         [view_ removeFromSuperview]; // also if the overlay around it has a way out
     }
+}
+
+/// The popup gets no more events, and the caller must close it.
+ComposiPopup *OverlayElement::take_popup() {
+    if (has_keys(owner_)) {
+        [lost_keys() addObject:owner_];
+    }
+    [popup_ disconnect];
+    return std::exchange(popup_, nil);
 }
 
 /// The dark background only fades, and the panel in front of it also changes its size a little.
@@ -146,7 +234,11 @@ void OverlayElement::animate_in_once() {
         return;
     }
     AnimationOptions const options{.duration = 0.15, .curve = Curve::EaseOut};
-    animate_in(view_, {.animation = options});
+    if (popup_ != nil) {
+        fade(popup_, 0, 1, options.duration); // a material shows the screen, so the window must fade and not a layer
+    } else {
+        animate_in(view_, {.animation = options});
+    }
     if (NSView *panel = view_.subviews.firstObject) {
         animate_in(panel, {.opacity = 1, .scale = 0.95, .animation = options});
     }
@@ -154,13 +246,21 @@ void OverlayElement::animate_in_once() {
 
 double OverlayElement::start_exit() {
     is_leaving_ = true;
+    constexpr double kDuration = 0.12;
+    if (ComposiPopup *popup = take_popup()) {
+        fade(popup, popup.alphaValue, 0, kDuration);
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, static_cast<std::int64_t>(kDuration * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            close(popup);
+        });
+        return kDuration;
+    }
     view_.layer.zPosition = 1e6; // the content behind it can get more layers during the way out
-    Transition const fade{.animation = {.duration = 0.12, .curve = Curve::EaseOut}};
-    animate_out(view_, fade);
-    return fade.animation.duration;
+    animate_out(view_, {.animation = {.duration = kDuration, .curve = Curve::EaseOut}});
+    return kDuration;
 }
 
 NSView *OverlayElement::view() const { return view_; }
+NSView *OverlayElement::cover() const { return cover_; }
 
 std::vector<OverlayElement *> OverlayElement::find_all(layout::Element const &element) {
     std::vector<std::pair<OverlayElement *, NSView *>> found;
@@ -175,12 +275,29 @@ std::vector<OverlayElement *> OverlayElement::find_all(layout::Element const &el
 }
 
 OverlayElement *OverlayElement::front(NSWindow *window) {
-    for (auto it = elements().rbegin(); window != nil && it != elements().rend(); ++it) {
-        if ((*it)->view_.window == window) {
+    NSWindow *owner = owner_of(window);
+    for (auto it = elements().rbegin(); owner != nil && it != elements().rend(); ++it) {
+        if ((*it)->owner_ == owner) {
             return *it;
         }
     }
     return nullptr;
+}
+
+NSWindow *OverlayElement::key_window(NSWindow *window) {
+    OverlayElement const *overlay = front(window);
+    return overlay != nullptr && overlay->popup_ != nil ? overlay->popup_ : owner_of(window);
+}
+
+bool OverlayElement::accepts_focus(NSResponder *responder) {
+    // The editor of a text field comes after the field itself, so it needs no check.
+    bool const editor = [responder isKindOfClass:NSTextView.class] && static_cast<NSTextView *>(responder).fieldEditor;
+    if (editor || ![responder isKindOfClass:NSView.class]) {
+        return true;
+    }
+    auto *view = static_cast<NSView *>(responder);
+    auto const cover = std::ranges::find_if(elements().rbegin(), elements().rend(), [=](OverlayElement const *element) { return view.window != nil && element->view_.window == view.window; });
+    return cover == elements().rend() || [view isDescendantOf:(*cover)->view_];
 }
 
 bool OverlayElement::is_in_menu(NSView *view) {
@@ -188,7 +305,8 @@ bool OverlayElement::is_in_menu(NSView *view) {
 }
 
 NSAccessibilityRole OverlayElement::native_role() const {
-    return is_menu() ? NSAccessibilityMenuRole : kind_ == OverlayKind::Popover ? NSAccessibilityPopoverRole : NSAccessibilitySheetRole;
+    return is_menu() ? NSAccessibilityMenuRole : kind_ == OverlayKind::Popover ? NSAccessibilityPopoverRole
+                                                                               : NSAccessibilitySheetRole;
 }
 
 bool OverlayElement::covers(NSView *view) {
@@ -219,7 +337,17 @@ void OverlayElement::move_focus() {
         }
         NSView *first = FocusElement::first_key_view(*element);
         [window makeFirstResponder:first != nil ? first : element->view_];
+        // A menu opens from an action of the user, but a popover in the background must not take the keys.
+        if (element->is_menu() || has_keys(element->owner_)) {
+            [lost_keys() addObject:element->owner_];
+        }
     }
+    for (NSWindow *owner in lost_keys().allObjects) {
+        if (owner.visible) {
+            [key_window(owner) makeKeyWindow];
+        }
+    }
+    [lost_keys() removeAllObjects];
 }
 
 bool OverlayElement::escape(NSWindow *window) {
@@ -231,14 +359,25 @@ bool OverlayElement::escape(NSWindow *window) {
     return true;
 }
 
-bool OverlayElement::has_in_panel(NSPoint point) const {
+void OverlayElement::close_menus(NSWindow *window) {
+    NSWindow *owner = owner_of(window);
+    auto const all = elements(); // a copy, because an action of the app can run
+    for (OverlayElement const *element : all) {
+        if (std::ranges::contains(elements(), element) && element->is_menu() && owner != nil && element->owner_ == owner) {
+            element->dismiss();
+        }
+    }
+}
+
+/// The y of the screen goes up.
+NSRect OverlayElement::panel_on_screen() const {
     layout::Rect const &panel = children()[0]->frame();
-    return NSPointInRect(point, NSMakeRect(panel.origin.x, panel.origin.y, panel.size.width, panel.size.height));
+    return NSMakeRect(NSMinX(space_) + panel.origin.x, NSMaxY(space_) - panel.origin.y - panel.size.height, panel.size.width, panel.size.height);
 }
 
 /// A click outside of a menu also closes the menus behind it, up to the one that has the click.
-void OverlayElement::clicked(NSPoint point) {
-    if (kind_ == OverlayKind::Dialog || has_in_panel(point)) {
+void OverlayElement::clicked(NSPoint on_screen) {
+    if (kind_ == OverlayKind::Dialog || has_in_panel(on_screen)) {
         return;
     }
     dismiss();
@@ -248,10 +387,10 @@ void OverlayElement::clicked(NSPoint point) {
     auto const self = std::ranges::find(elements(), this);
     for (auto it = std::make_reverse_iterator(self); it != elements().rend(); ++it) {
         OverlayElement const &behind = **it;
-        if (behind.view_.window != view_.window) {
+        if (behind.owner_ != owner_) {
             continue;
         }
-        if (!behind.is_menu() || behind.has_in_panel(point)) {
+        if (!behind.is_menu() || behind.has_in_panel(on_screen)) {
             return;
         }
         behind.dismiss();
@@ -261,13 +400,56 @@ void OverlayElement::clicked(NSPoint point) {
     }
 }
 
-void OverlayElement::update_layout(layout::Size window) {
-    NSRect const frame = [view_ convertRect:anchor_.bounds fromView:anchor_];
-    anchor_frame_ = {{frame.origin.x, frame.origin.y}, {frame.size.width, frame.size.height}};
-    if (anchor_point) {
-        anchor_frame_ = {{frame.origin.x + anchor_point->x, frame.origin.y + anchor_point->y}, {}};
+void OverlayElement::update_layout(NSWindow *window) {
+    owner_ = window;
+    NSRect const part = anchor_point ? NSMakeRect(anchor_point->x, anchor_point->y, 0, 0) : anchor_.bounds;
+    NSRect const anchor = [anchor_.window convertRectToScreen:[anchor_ convertRect:part toView:nil]];
+    NSView *content = window.contentView;
+    space_ = has_popup() ? free_space(window, anchor) : [window convertRectToScreen:[content convertRect:content.bounds toView:nil]];
+    anchor_frame_ = {{NSMinX(anchor) - NSMinX(space_), NSMaxY(space_) - NSMaxY(anchor)}, {anchor.size.width, anchor.size.height}};
+    place({}, {space_.size.width, space_.size.height});
+    if (!has_popup()) {
+        return;
     }
-    place({}, window);
+    if (popup_ == nil) {
+        popup_ = [[ComposiPopup alloc] initWithOwner:window content:view_];
+    }
+    NSRect const frame = NSIntegralRect(NSInsetRect(panel_on_screen(), -kShadowSpace, -kShadowSpace));
+    origin_ = {NSMinX(space_) - NSMinX(frame), NSMaxY(frame) - NSMaxY(space_)};
+    if (!NSEqualRects(popup_.frame, frame)) {
+        [popup_ setFrame:frame display:NO];
+    }
+}
+
+void OverlayElement::show_popups(NSWindow *window) {
+    bool const had_keys = has_keys(window);
+    for (auto it = elements().begin(); it != elements().end(); ++it) {
+        OverlayElement const &overlay = **it;
+        if (overlay.owner_ != window || overlay.popup_ == nil) {
+            continue;
+        }
+        bool const behind_dialog = std::any_of(it, elements().end(), [=](OverlayElement const *later) { return later->owner_ == window && !later->has_popup(); });
+        bool const shown = window.visible && !behind_dialog;
+        if (shown == (overlay.popup_.parentWindow != nil)) {
+            continue;
+        }
+        [overlay.popup_ showInOwner:shown];
+        if (shown) { // it can appear below the pointer
+            NSPoint const pointer = overlay.popup_.mouseLocationOutsideOfEventStream;
+            overlay.view_.pointer = NSPointInRect(pointer, overlay.view_.frame) ? std::optional(pointer) : std::nullopt;
+        }
+        if (had_keys) {
+            [lost_keys() addObject:window];
+        }
+    }
+}
+
+void OverlayElement::report_hover(NSWindow *window) {
+    for (OverlayElement const *element : elements()) {
+        if (element->popup_ != nil && element->owner_ == window) {
+            [element->view_ reportHover];
+        }
+    }
 }
 
 void OverlayElement::place_children(layout::Proposal, layout::Size size) { place_panel(kind_, *children()[0], anchor_frame_, size); }

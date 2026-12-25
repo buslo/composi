@@ -14,6 +14,7 @@
 #include <vector>
 
 @class ComposiOverlayView;
+@class ComposiPopup;
 
 namespace composi::ui {
 
@@ -29,23 +30,42 @@ private:
     ComposiPassView *view_ = [[ComposiPassView alloc] initWithFrame:NSZeroRect];
 };
 
-/// Content in front of everything else in a window. Its view covers the whole window, so that no click goes behind it.
+/// Content in front of everything else in a window. A view covers the whole window, so that no click goes behind it.
+/// A dialog is in that view. A menu and a popover have their panel in a native window of its own, and can use the whole screen.
 /// It is the root of its own layout, and its one child is the panel.
 class OverlayElement : public layout::Element, public TransitioningElement {
 public:
     explicit OverlayElement(OverlayKind kind);
     ~OverlayElement() override;
 
-    std::function<void()> dismiss;           // writes false to the State
+    std::function<void()> dismiss;             // writes false to the State
     std::optional<layout::Point> anchor_point; // in the anchor. It replaces the whole anchor
 
+    /// The view around the panel, in the window of the app or in the popup.
     NSView *view() const;
+
+    /// The view that covers the window of the app. For a dialog, it is the same one.
+    NSView *cover() const;
+
+    /// The place of this element in view().
+    layout::Point origin() const { return origin_; }
+
+    /// True for the ones that show their panel in a native window. A dialog belongs into its window.
+    bool has_popup() const { return kind_ != OverlayKind::Dialog; }
+
+    // Each function below with a window also accepts a popup, and then uses its owner.
 
     /// The overlays below an element, in the order in which they opened.
     static std::vector<OverlayElement *> find_all(layout::Element const &element);
 
     /// The front overlay of a window, or null.
     static OverlayElement *front(NSWindow *window);
+
+    /// The one that gets the keys: the popup in front, or the window itself.
+    static NSWindow *key_window(NSWindow *window);
+
+    /// False for a view behind another overlay in the same native window. Each native window keeps its own focus.
+    static bool accepts_focus(NSResponder *responder);
 
     /// True if a view is behind the front overlay of its window. It then gets no click, no key, and no hover.
     static bool covers(NSView *view);
@@ -61,15 +81,27 @@ public:
     /// Closes the front overlay if it is a popover or a menu. Returns false if there is none.
     static bool escape(NSWindow *window);
 
-    /// Gives a frame to the panel. The anchor must have its place in the window.
-    void update_layout(layout::Size window);
+    /// Closes the menus of a window, for example because the user goes to another app.
+    static void close_menus(NSWindow *window);
+
+    /// Gives a frame to the panel, and to its popup. The anchor must have its place in the window.
+    void update_layout(NSWindow *window);
+
+    /// Shows the popups if their window is visible. One behind a dialog is hidden, because the dialog is in the window behind it.
+    static void show_popups(NSWindow *window);
+
+    /// Finds the elements in the popups below the pointer again.
+    static void report_hover(NSWindow *window);
 
     void animate_in_once() override;
     double start_exit() override;
     NSView *transition_view() const override { return view(); }
 
-    /// A click at a point that no view of the panel wants.
-    void clicked(NSPoint point);
+    /// A click at a point of the screen that no view of the panel wants.
+    void clicked(NSPoint on_screen);
+
+    /// The frame of the panel on the screen.
+    NSRect panel_on_screen() const;
 
 protected:
     layout::Size pick_size(layout::Proposal proposal) override { return {proposal.width.value_or(0), proposal.height.value_or(0)}; }
@@ -77,16 +109,22 @@ protected:
 
 private:
     bool is_menu() const { return kind_ == OverlayKind::Menu || kind_ == OverlayKind::SubMenu; }
-    bool has_in_panel(NSPoint point) const;
+    bool has_in_panel(NSPoint on_screen) const { return NSPointInRect(on_screen, panel_on_screen()); }
+    ComposiPopup *take_popup();
 
     OverlayKind kind_;
-    std::size_t number_;             // a later one is in front
-    NSView *anchor_ = nil;           // find_all() sets it
-    layout::Rect anchor_frame_;      // in the window
-    bool is_leaving_ = false; // the view stays for its way out
+    std::size_t number_;           // a later one is in front
+    NSView *anchor_ = nil;         // find_all() sets it
+    __weak NSWindow *owner_ = nil; // the window of the app
+    NSRect space_ = NSZeroRect;    // the place of this element on the screen
+    layout::Rect anchor_frame_;    // in this element
+    layout::Point origin_;
+    bool is_leaving_ = false;        // the view stays for its way out
     bool has_focus_ = false;         // it got the focus once
     __weak NSView *old_focus_ = nil; // the view with the focus before it opened
     ComposiOverlayView *view_;
+    ComposiOverlayView *cover_;
+    ComposiPopup *popup_ = nil; // the first layout creates it
 };
 
 } // namespace composi::ui

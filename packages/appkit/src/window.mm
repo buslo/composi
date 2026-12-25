@@ -7,6 +7,7 @@
 #include "drag_drop.hpp"
 #include "focus.hpp"
 #include "hover.hpp"
+#include "popup.hpp"
 #include "presentation.hpp"
 #include "scroll.hpp"
 #include "transition.hpp"
@@ -134,7 +135,10 @@
         [super selectKeyViewFollowingView:view];
         return;
     }
-    [self selectFrom:view step:^(NSView *from) { return from.nextValidKeyView; }];
+    [self selectFrom:view
+                step:^(NSView *from) {
+                    return from.nextValidKeyView;
+                }];
 }
 
 - (void)selectKeyViewPrecedingView:(NSView *)view {
@@ -142,7 +146,10 @@
         [super selectKeyViewPrecedingView:view];
         return;
     }
-    [self selectFrom:view step:^(NSView *from) { return from.previousValidKeyView; }];
+    [self selectFrom:view
+                step:^(NSView *from) {
+                    return from.previousValidKeyView;
+                }];
 }
 
 - (void)selectNextKeyView:(id)sender {
@@ -164,39 +171,45 @@
 }
 
 - (BOOL)makeFirstResponder:(NSResponder *)responder {
-    // The editor of a text field comes after the field itself, so it needs no check.
-    BOOL const editor = [responder isKindOfClass:NSTextView.class] && static_cast<NSTextView *>(responder).fieldEditor;
-    if (!editor && [responder isKindOfClass:NSView.class] && composi::ui::OverlayElement::covers(static_cast<NSView *>(responder))) {
+    if (!composi::ui::OverlayElement::accepts_focus(responder)) {
         return NO;
     }
     BOOL const accepted = [super makeFirstResponder:responder];
-    // An update that replaces the focused view takes its focus away. The update reports the result at its end.
-    composi::ui::App const *app = composi::ui::App::current();
-    if (app != nullptr && !app->is_updating()) {
-        composi::ui::FocusElement::report_all();
-        composi::ui::ScrollElement::request_items(); // a lazy stack keeps the item with the focus
-    }
+    composi::ui::App::focus_moved();
     return accepted;
+}
+
+/// A popup in front keeps the keys, also after a click on this window.
+- (BOOL)canBecomeKeyWindow {
+    NSWindow *front = composi::ui::OverlayElement::key_window(self);
+    return (front == self || !front.visible) && [super canBecomeKeyWindow];
+}
+
+/// An overlay covers only the content. A click on the title bar or on a window button must also close a menu.
+- (void)sendEvent:(NSEvent *)event {
+    if (event.type == NSEventTypeLeftMouseDown || event.type == NSEventTypeRightMouseDown) {
+        NSView *hit = [self.contentView.superview hitTest:event.locationInWindow];
+        if (![hit isDescendantOf:self.contentView]) {
+            composi::ui::OverlayElement::close_menus(self);
+        }
+    }
+    [super sendEvent:event];
 }
 
 @end
 
-/// The content view and the delegate of one window. It follows the pointer for all elements, because AppKit sends
-/// no event to a view that appears, moves, or scrolls below a pointer that does not move.
-@interface ComposiWindowView : NSView <NSWindowDelegate>
+/// The content view and the delegate of one window.
+@interface ComposiWindowView : ComposiPointerView <NSWindowDelegate>
 @property(nonatomic) composi::ui::WindowElement *element; // null after the element is gone
-- (void)reportHover;
 @end
 
 @implementation ComposiWindowView {
-    std::optional<NSPoint> _pointer; // the place in the window, or nothing outside of it
-    ComposiDropTextView *_editor;    // of the text field with the focus
+    ComposiDropTextView *_editor; // of the text field with the focus
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
     self = [super initWithFrame:frame];
-    NSTrackingAreaOptions const options = NSTrackingMouseEnteredAndExited | NSTrackingMouseMoved | NSTrackingActiveInActiveApp | NSTrackingInVisibleRect;
-    [self addTrackingArea:[[NSTrackingArea alloc] initWithRect:NSZeroRect options:options owner:self userInfo:nil]];
+    [self followPointer:NSTrackingActiveInActiveApp];
     // Each scroll view below sends this, and `scrolled:` ignores the other windows.
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(scrolled:) name:NSViewBoundsDidChangeNotification object:nil];
     return self;
@@ -211,36 +224,50 @@
     [self updateApp];
 }
 
-- (void)movePointer:(std::optional<NSPoint>)pointer {
-    _pointer = pointer;
-    [self reportHover];
-}
-
-- (void)reportHover {
-    composi::ui::HoverElement::report_all(self.window, _pointer);
-}
-
-- (void)mouseEntered:(NSEvent *)event {
-    [self movePointer:event.locationInWindow];
-}
-
-- (void)mouseMoved:(NSEvent *)event {
-    [self movePointer:event.locationInWindow];
-}
-
-- (void)mouseExited:(NSEvent *)__unused event {
-    [self movePointer:std::nullopt];
-}
-
 - (void)windowDidResignKey:(NSNotification *)__unused notification {
-    [self movePointer:std::nullopt];
+    if (composi::ui::OverlayElement::key_window(self.window) == self.window) { // or a popup has the keys now
+        self.pointer = std::nullopt;
+    }
+}
+
+/// A click that brings this window to the front gives the keys to its popup.
+- (void)windowDidBecomeMain:(NSNotification *)__unused notification {
+    [self giveKeysToPopup];
+}
+
+- (void)windowDidEndSheet:(NSNotification *)__unused notification {
+    [self giveKeysToPopup];
+}
+
+- (void)giveKeysToPopup {
+    NSWindow *front = composi::ui::OverlayElement::key_window(self.window);
+    if (front != self.window && front.visible) {
+        [front makeKeyWindow];
+    }
+}
+
+- (void)windowDidMove:(NSNotification *)__unused notification {
+    composi::ui::OverlayElement::close_menus(self.window);
+    [self placeOverlays];
+}
+
+/// AppKit changes the size of the content before the place of the window is final.
+- (void)windowDidResize:(NSNotification *)__unused notification {
+    [self placeOverlays];
+}
+
+/// The place of a panel depends on the place of the window on the screen.
+- (void)placeOverlays {
+    if (composi::ui::OverlayElement::front(self.window) != nullptr) {
+        [self updateApp];
+    }
 }
 
 - (void)scrolled:(NSNotification *)notification {
     composi::ui::App const *app = composi::ui::App::current();
-    if (static_cast<NSView *>(notification.object).window == self.window && app != nullptr && !app->is_updating()) {
+    if (_element != nullptr && composi::ui::owner_of(static_cast<NSView *>(notification.object).window) == self.window && app != nullptr && !app->is_updating()) {
         composi::ui::ScrollElement::request_items(); // this writes a State, so an update follows
-        [self reportHover];
+        _element->report_hover();
     }
 }
 
@@ -269,29 +296,21 @@
     return _element == nullptr || _element->request_close();
 }
 
-/// The standard editor does not know a DropTarget around its field. A password keeps its own editor.
 - (id)windowWillReturnFieldEditor:(NSWindow *)__unused sender toObject:(id)client {
-    if (![client isKindOfClass:NSTextField.class] || [client isKindOfClass:NSSecureTextField.class]) {
-        return nil;
-    }
-    if (_editor == nil) {
-        _editor = [[ComposiDropTextView alloc] initWithFrame:NSZeroRect];
-        _editor.fieldEditor = YES;
-    }
-    return _editor;
+    return [ComposiDropTextView editorFor:client in:&_editor];
 }
 
 - (void)windowWillClose:(NSNotification *)__unused notification {
     [self updateApp];
 }
 
-/// The front overlay blocks everything behind it, for VoiceOver too.
+/// The front overlay blocks everything behind it, for VoiceOver too. A popup lists its own content.
 - (NSArray *)accessibilityChildren {
     if (_element == nullptr) {
         return @[];
     }
     composi::ui::OverlayElement const *overlay = composi::ui::OverlayElement::front(self.window);
-    return overlay != nullptr ? @[ overlay->view() ] : composi::ui::accessibility_children(*_element, self);
+    return overlay != nullptr ? (overlay->has_popup() ? @[] : @[ overlay->view() ]) : composi::ui::accessibility_children(*_element, self);
 }
 
 - (id)accessibilityHitTest:(NSPoint)point {
@@ -333,9 +352,9 @@ public:
         double depth = 0;
         place(element, origin, parent, views, depth, animation);
         for (OverlayElement const *overlay : front) {
-            [views addObject:overlay->view()];
-            overlay->view().frame = view.bounds;
-            overlay->view().layer.zPosition = depth++;
+            [views addObject:overlay->cover()];
+            overlay->cover().frame = view.bounds;
+            overlay->cover().layer.zPosition = depth++;
         }
         NSArray<NSView *> *old = view.subviews;
         for (NSUInteger i = 0; i < old.count; ++i) {
@@ -490,13 +509,18 @@ void WindowElement::update_layout() {
     placer.place_all(*this, {}, view_.layer, view_, overlays);
     // One after the other, because the anchor of a popover can be in the overlay before it.
     for (OverlayElement *overlay : overlays) {
-        overlay->update_layout({size.width, size.height});
-        placer.place_all(*overlay, {}, overlay->view().layer, overlay->view());
+        overlay->update_layout(window_);
+        Placer const inside(overlay->view().window.backingScaleFactor); // a popup can be on another screen
+        inside.place_all(*overlay, overlay->origin(), overlay->view().layer, overlay->view());
+        show_popups();
         overlay->animate_in_once();
+        inside.animate_in();
     }
     placer.animate_in();
     [window_ placeButtons];
 }
+
+void WindowElement::show_popups() const { OverlayElement::show_popups(window_); }
 
 void WindowElement::show_once(NSPoint &next) {
     if (std::exchange(shown_, true)) {
@@ -505,6 +529,7 @@ void WindowElement::show_once(NSPoint &next) {
     [window_ center];
     next = [window_ cascadeTopLeftFromPoint:next];
     [window_ makeKeyAndOrderFront:nil];
+    show_popups();
 }
 
 bool WindowElement::request_close() {
@@ -519,7 +544,10 @@ bool WindowElement::request_close() {
 
 NSWindow *WindowElement::window() const { return window_; }
 
-void WindowElement::report_hover() const { [view_ reportHover]; }
+void WindowElement::report_hover() const {
+    [view_ reportHover];
+    OverlayElement::report_hover(window_);
+}
 
 void WindowElement::appearance_changed() { notify_appearance(*this); }
 

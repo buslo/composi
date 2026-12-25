@@ -25,6 +25,36 @@
 
 @end
 
+@implementation ComposiPointerView
+
+- (void)followPointer:(NSTrackingAreaOptions)when {
+    NSTrackingAreaOptions const options = NSTrackingMouseEnteredAndExited | NSTrackingMouseMoved | NSTrackingInVisibleRect | when;
+    [self addTrackingArea:[[NSTrackingArea alloc] initWithRect:NSZeroRect options:options owner:self userInfo:nil]];
+}
+
+- (void)setPointer:(std::optional<NSPoint>)pointer {
+    _pointer = pointer;
+    [self reportHover];
+}
+
+- (void)reportHover {
+    composi::ui::HoverElement::report_all(self.window, _pointer);
+}
+
+- (void)mouseEntered:(NSEvent *)event {
+    self.pointer = event.locationInWindow;
+}
+
+- (void)mouseMoved:(NSEvent *)event {
+    self.pointer = event.locationInWindow;
+}
+
+- (void)mouseExited:(NSEvent *)__unused event {
+    self.pointer = std::nullopt;
+}
+
+@end
+
 namespace composi::ui {
 namespace {
 

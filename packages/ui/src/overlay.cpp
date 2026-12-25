@@ -14,7 +14,7 @@
 namespace composi::ui {
 namespace {
 
-constexpr double kMargin = 8; // between a panel and the edge of the window
+constexpr double kMargin = 8; // between a panel and the edge of its space
 constexpr double kGap = 6;    // between a popover and its anchor
 constexpr double kMenuGap = 2;
 

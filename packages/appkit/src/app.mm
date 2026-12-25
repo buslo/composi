@@ -125,6 +125,13 @@ App::~App() {
 
 App *App::current() { return g_current; }
 
+void App::focus_moved() {
+    if (g_current != nullptr && !g_current->updating_) {
+        FocusElement::report_all();
+        ScrollElement::request_items(); // a lazy stack keeps the item with the focus
+    }
+}
+
 std::vector<WindowElement *> App::windows() {
     std::vector<WindowElement *> found;
     for (layout::Element *child : tree_.root().children()) {

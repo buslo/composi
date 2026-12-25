@@ -142,7 +142,7 @@ void menu_panel(NodeBuilder const &content, std::function<void()> const &close, 
             entries[i]->action();
         }
     };
-    // The scroll is as high as its content, or as high as the window if that is smaller.
+    // The scroll is as high as its content, or as high as the screen if that is smaller.
     Scroll([=] {
         for (std::size_t i = 0; i < entries.size(); ++i) {
             if (entries[i]->kind == EntryNode::Kind::Divider) {

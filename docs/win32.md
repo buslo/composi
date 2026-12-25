@@ -70,7 +70,6 @@ A provider can live longer than its element, and then each call fails.
 ## Differences from macOS
 
 - The Command key is Ctrl.
-- A menu and a popover can go over the edge of their window. On macOS, only the `MenuBar` can.
 - The `MenuBar` is in the window. A window without a title bar has no place for it, so Alt or F10 opens it as a menu.
 - The window buttons are always in the top right corner, and an app cannot move them.
 - An `Image` cannot show a PDF.

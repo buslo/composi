@@ -73,4 +73,7 @@ private:
 
 /// A text view that gives a drop to the DropTarget around it, for example a file. It keeps a text.
 @interface ComposiDropTextView : NSTextView
+
+/// The editor for the text fields of one window, or nil if `client` keeps the standard one. `editor` keeps it for the next call.
++ (NSTextView *)editorFor:(id)client in:(ComposiDropTextView * __strong *)editor;
 @end

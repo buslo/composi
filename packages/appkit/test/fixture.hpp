@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../src/app.hpp"
+#include "../src/presentation.hpp"
 #include "../src/window.hpp"
 
 #include "composi/ui/run.hpp"
@@ -10,6 +11,7 @@
 #import <QuartzCore/QuartzCore.h>
 
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <vector>
 
@@ -23,10 +25,16 @@ struct Fixture {
     explicit Fixture(NodeBuilder content) : app([content] { Window({.width = 200, .height = 100}, content); }) {
         [NSApplication sharedApplication];
         app.update();
+        NSRect const screen = NSScreen.mainScreen.visibleFrame; // away from the edges, so that a popup has space
+        [window() setFrameOrigin:NSMakePoint(std::round(NSMidX(screen)), std::round(NSMidY(screen)))];
+        app.update();
         [window() displayIfNeeded];
     }
     NSWindow *window() { return app.windows().at(0)->window(); }
     NSView *root() { return window().contentView; }
+    /// The popup in front, or the window.
+    NSWindow *front_window() { return OverlayElement::key_window(window()); }
+    NSView *front_root() { return front_window().contentView; }
     NSUInteger own_layers(NSView *view) const { return view.layer.sublayers.count - view.subviews.count; }
 };
 

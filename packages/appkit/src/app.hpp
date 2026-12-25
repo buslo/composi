@@ -34,6 +34,9 @@ public:
     /// True while update() asks for the items of each LazyColumn and LazyRow. It then drains by itself.
     bool is_requesting_items() const { return requesting_items_; }
 
+    /// Reports a new focus to the app. During an update it does nothing, because the update reports the result at its end.
+    static void focus_moved();
+
     std::vector<WindowElement *> windows();
 
 private:

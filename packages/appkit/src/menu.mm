@@ -3,6 +3,7 @@
 #include "composi/ui/platform/component.hpp"
 #include "composi/ui/platform/menu_entries.hpp"
 #include "input.hpp"
+#include "popup.hpp"
 #include "presentation.hpp"
 #include "text.hpp"
 
@@ -160,9 +161,9 @@ std::vector<ShortcutElement *> &elements() {
     return all;
 }
 
-/// Clicks the first element below `element` that accepts it.
+/// Clicks the first element below `element` that accepts it. `window` is a window of the app, and not a popup.
 bool activate(layout::Element &element, NSWindow *window) {
-    if (auto *visual = dynamic_cast<Visual *>(&element); visual != nullptr && visual->view().window == window && !OverlayElement::covers(visual->view()) && visual->activate()) {
+    if (auto *visual = dynamic_cast<Visual *>(&element); visual != nullptr && owner_of(visual->view().window) == window && !OverlayElement::covers(visual->view()) && visual->activate()) {
         return true;
     }
     for (layout::Element *child : element.children()) {
@@ -192,7 +193,8 @@ ShortcutElement::ShortcutElement() { elements().push_back(this); }
 ShortcutElement::~ShortcutElement() { std::erase(elements(), this); }
 
 bool ShortcutElement::perform(NSEvent *event, NSWindow *window) {
-    if (window == nil) {
+    NSWindow *owner = owner_of(window);
+    if (owner == nil) {
         return false;
     }
     KeyPress const press = key_press(event);
@@ -201,10 +203,10 @@ bool ShortcutElement::perform(NSEvent *event, NSWindow *window) {
         if (press != KeyPress{shortcut.key, shortcut.command, shortcut.shift, shortcut.option, shortcut.control}) {
             continue;
         }
-        if (!shortcut.command && !shortcut.control && belongs_to_input(press.key, window)) {
+        if (!shortcut.command && !shortcut.control && belongs_to_input(press.key, OverlayElement::key_window(owner))) {
             continue;
         }
-        if (activate(*element, window)) {
+        if (activate(*element, owner)) {
             return true; // the action only stages its writes, but do not use `elements()` after it
         }
     }

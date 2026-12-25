@@ -21,6 +21,9 @@ public:
     /// Gives a frame to each layer and to each view in the window.
     void update_layout();
 
+    /// Shows the native windows of the menus and of the popovers, if this window is visible.
+    void show_popups() const;
+
     /// Shows the window the first time. `next` is the place for the window after this one.
     void show_once(NSPoint &next);
 

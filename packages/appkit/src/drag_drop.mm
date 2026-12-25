@@ -169,6 +169,18 @@ NSImage *picture_of(NSView *view) {
     BOOL _forwards; // the drop goes to a DropTarget
 }
 
+/// The standard editor does not know a DropTarget around its field. A password keeps its own editor.
++ (NSTextView *)editorFor:(id)client in:(ComposiDropTextView *__strong *)editor {
+    if (![client isKindOfClass:NSTextField.class] || [client isKindOfClass:NSSecureTextField.class]) {
+        return nil;
+    }
+    if (*editor == nil) {
+        *editor = [[ComposiDropTextView alloc] initWithFrame:NSZeroRect];
+        (*editor).fieldEditor = YES;
+    }
+    return *editor;
+}
+
 - (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender {
     NSDragOperation const operation = composi::ui::DropElement::enter(self, sender, true);
     _forwards = operation != NSDragOperationNone;

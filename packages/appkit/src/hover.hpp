@@ -9,6 +9,14 @@
 
 @class ComposiHoverView;
 
+/// Follows the pointer for all elements in its window, because AppKit sends no event to a view that appears, moves, or
+/// scrolls below a pointer that does not move.
+@interface ComposiPointerView : NSView
+@property(nonatomic) std::optional<NSPoint> pointer; // the place in the window, or nothing outside of it
+- (void)followPointer:(NSTrackingAreaOptions)when;
+- (void)reportHover;
+@end
+
 namespace composi::ui {
 
 /// The element of Hovered: a view around its content that knows if the pointer is on it.

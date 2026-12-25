@@ -21,41 +21,114 @@ constexpr Frame kFill{.width = kInfinity, .height = kInfinity};
 
 OverlayElement *front(Fixture &f) { return OverlayElement::front(f.window()); }
 
-/// The frame of the panel in the window.
-Rect panel(Fixture &f) { return front(f)->children()[0]->frame(); }
+/// The frame of the panel from the top left corner of the window. It can be outside of the window.
+Rect panel(Fixture &f) {
+    NSRect const frame = [f.window() convertRectFromScreen:front(f)->panel_on_screen()];
+    return {{NSMinX(frame), f.root().bounds.size.height - NSMaxY(frame)}, {frame.size.width, frame.size.height}};
+}
 
-NSResponder *focused(Fixture &f) { return FocusElement::focused_view(f.window()); }
+NSResponder *focused(Fixture &f) { return FocusElement::focused_view(f.front_window()); }
+
+/// Runs the main queue, for the tasks that wait for a later turn.
+void wait(double seconds) { [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:seconds]]; }
 
 bool press(Fixture &f, NSString *text) { return ShortcutElement::perform(key(text), f.window()); }
 
 } // namespace
 
-TEST(Popover, StaysNextToItsElementAndInTheWindow) {
+TEST(Popover, GoesOverTheEdgeOfItsWindowButNotOfTheScreen) {
     State open{true};
-    State y{0.0};
     State size{Size{40, 20}};
     Fixture f([=] {
-        Fill(Rectangle{}, kRed) | Frame{20, 10} | Popover{open, [=] { Fill(Rectangle{}, kRed) | Frame{(*size).width, (*size).height}; }} | Padding{0, *y, 0, 0} | kWindow;
+        Fill(Rectangle{}, kRed) | Frame{20, 10} | Popover{open, [=] { Fill(Rectangle{}, kRed) | Frame{(*size).width, (*size).height}; }} | kWindow;
     });
-    EXPECT_EQ(panel(f), (Rect{{8, 16}, {40, 20}})); // the left edge of the window moves it
-    y = 80;
+    EXPECT_EQ(panel(f), (Rect{{-10, 16}, {40, 20}})); // in the center below its anchor
+    size = Size{300, 200};
     f.app.update();
-    EXPECT_EQ(panel(f).origin.y, 80 - 6 - 20); // there is no space below
-    y = 0;
-    size = Size{500, 500};
+    EXPECT_EQ(panel(f), (Rect{{-140, 16}, {300, 200}}));
+    EXPECT_TRUE(NSContainsRect(f.front_window().frame, front(f)->panel_on_screen()));
+
+    NSRect const screen = f.window().screen.visibleFrame;
+    [f.window() setFrameOrigin:screen.origin];
     f.app.update();
-    EXPECT_EQ(panel(f).origin.x, 8);
+    EXPECT_EQ(NSMinX(front(f)->panel_on_screen()), NSMinX(screen) + 8);
+    EXPECT_EQ(panel(f).origin.y, -6 - 200); // there is no space below
+    size = Size{9000, 9000};
+    f.app.update();
+    EXPECT_EQ(NSMinX(front(f)->panel_on_screen()), NSMinX(screen) + 8);
+    EXPECT_EQ(NSMaxY(front(f)->panel_on_screen()), NSMaxY(screen) - 8);
+
     open = false;
     f.app.update();
     EXPECT_EQ(front(f), nullptr);
     EXPECT_EQ(f.root().subviews.count, 1u);
 }
 
-TEST(Popover, WrapsATextThatIsWiderThanTheWindow) {
+TEST(Popover, WrapsATextThatIsWiderThanTheScreen) {
     State open{true};
-    Fixture f([=] { Text("a") | Popover{open, [] { Text("a long text that cannot fit on one line of a small window"); }} | kWindow; });
-    EXPECT_LE(panel(f).size.width, 200 - 16);
+    std::string text;
+    for (int i = 0; i < 1000; ++i) {
+        text += "word ";
+    }
+    Fixture f([=] { Text("a") | Popover{open, [=] { Text(text); }} | kWindow; });
+    EXPECT_LE(panel(f).size.width, f.window().screen.visibleFrame.size.width - 16);
     EXPECT_GT(panel(f).size.height, 30);
+}
+
+TEST(Popover, HasTheKeysAndGivesThemBack) {
+    State open{false};
+    State ask{false};
+    State text{""};
+    State outside{false};
+    State inside{false};
+    Fixture f([=] {
+        TextField(text) | Focused{outside} | Popover{open, [=] { TextField(text) | Focused{inside} | Frame{100, 20}; }} | Sheet{ask, [] { Text("b"); }};
+    });
+    NSTextField *behind = find<NSTextField>(f.root());
+    [f.window() makeFirstResponder:behind];
+    f.app.update();
+    EXPECT_TRUE(*outside);
+    EXPECT_TRUE(f.window().canBecomeKeyWindow);
+    [f.window() orderFront:nil];
+    open = true;
+    f.app.update();
+    NSWindow *popup = f.front_window();
+    ASSERT_NE(popup, f.window());
+    EXPECT_TRUE(popup.visible);
+    EXPECT_EQ(popup.parentWindow, f.window());
+    EXPECT_TRUE(popup.canBecomeKeyWindow);
+    EXPECT_FALSE(popup.canBecomeMainWindow);
+    EXPECT_FALSE(f.window().canBecomeKeyWindow);
+    EXPECT_TRUE([static_cast<NSView *>(focused(f)) isDescendantOf:popup.contentView]);
+    f.app.update();
+    EXPECT_TRUE(*inside);
+    EXPECT_FALSE(*outside);
+
+    NSPoint const before = popup.frame.origin;
+    NSPoint const origin = f.window().frame.origin;
+    [f.window() setFrameOrigin:NSMakePoint(origin.x + 30, origin.y + 20)];
+    f.app.update();
+    EXPECT_TRUE(*open);
+    EXPECT_TRUE(NSEqualPoints(popup.frame.origin, NSMakePoint(before.x + 30, before.y + 20)));
+
+    ask = true; // the dialog is in the window, so the popover in front of it must go away
+    f.app.update();
+    EXPECT_FALSE(popup.visible);
+    EXPECT_EQ(f.front_window(), f.window());
+    ask = false;
+    f.app.update();
+    EXPECT_TRUE(popup.visible);
+    EXPECT_EQ(f.front_window(), popup);
+
+    open = false;
+    f.app.update();
+    wait(0.3); // the way out
+    f.app.update();
+    EXPECT_FALSE(popup.visible);
+    EXPECT_EQ(f.window().childWindows.count, 0u);
+    EXPECT_TRUE(f.window().canBecomeKeyWindow);
+    EXPECT_EQ(focused(f), behind);
+    EXPECT_TRUE(*outside);
 }
 
 TEST(Popover, AClickOutsideOrEscapeClosesIt) {
@@ -67,10 +140,11 @@ TEST(Popover, AClickOutsideOrEscapeClosesIt) {
             Spacer();
         });
     });
-    Rect const area = panel(f);
-    click(f.root(), NSMakePoint(area.origin.x + 2, area.origin.y + 2)); // the empty part of the panel
+    NSRect const area = [f.front_window() convertRectFromScreen:front(f)->panel_on_screen()];
+    NSPoint const corner = [f.front_root() convertPoint:NSMakePoint(NSMinX(area) + 2, NSMaxY(area) - 2) fromView:nil];
+    click(f.front_root(), corner); // the empty part of the panel
     EXPECT_TRUE(*open);
-    click(f.root(), NSMakePoint(area.origin.x + area.size.width / 2, area.origin.y + area.size.height / 2));
+    click(f.front_root(), button(f.front_root()));
     EXPECT_EQ(clicks, 10);
     click(f.root(), NSMakePoint(100, 10)); // the button behind it
     EXPECT_EQ(clicks, 10);
@@ -99,8 +173,8 @@ TEST(Popover, TheLastOneThatOpensIsInFront) {
     first = true;
     f.app.update();
     EXPECT_NE(front(f), old);
-    EXPECT_EQ(f.root().subviews.lastObject, front(f)->view());
-    EXPECT_GT(front(f)->view().layer.zPosition, old->view().layer.zPosition);
+    EXPECT_EQ(f.root().subviews.lastObject, front(f)->cover());
+    EXPECT_GT(front(f)->cover().layer.zPosition, old->cover().layer.zPosition);
 }
 
 TEST(Popover, OpensFromAnotherOne) {
@@ -134,13 +208,11 @@ TEST(Sheet, IsInTheCenterAndBlocksTheWindow) {
     int clicks = 0;
     int closes = 0;
     Fixture f([=, &clicks, &closes] {
-        Button([] { Spacer(); }, [&clicks] { ++clicks; }) | kFill | Shortcut{.key = kReturnKey, .command = false} |
-            Sheet{open, [=, &closes] {
-                      Button([] { Text("x") | Frame{76, 40}; }, [=, &closes] {
+        Button([] { Spacer(); }, [&clicks] { ++clicks; }) | kFill | Shortcut{.key = kReturnKey, .command = false} | Sheet{open, [=, &closes] {
+                                                                                                                              Button([] { Text("x") | Frame{76, 40}; }, [=, &closes] {
                           ++closes;
-                          open = false;
-                      }) | Shortcut{.key = kEscapeKey, .command = false};
-                  }};
+                          open = false; }) | Shortcut{.key = kEscapeKey, .command = false};
+                                                                                                                          }};
     });
     EXPECT_EQ(panel(f), (Rect{{50, 25}, {100, 50}}));
     click(f.root(), NSMakePoint(5, 5));

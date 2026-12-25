@@ -16,7 +16,7 @@ namespace {
 std::string text(id value) { return value == nil ? "" : [value description].UTF8String; }
 
 /// The elements of the window without its title bar.
-NSArray *elements(Fixture &f) { return f.root().accessibilityChildren; }
+NSArray *elements(Fixture &f) { return f.front_window() == f.window() ? f.root().accessibilityChildren : @[ f.front_root() ]; }
 
 /// One line for an element and for each one inside it: the role, the label, and the value.
 void describe(NSArray *all, std::string &lines) {
@@ -106,8 +106,8 @@ TEST(Accessibility, AButtonInARowKeepsItsOwnName) {
         Row([] {
             Text("a");
             Button("Delete", [] {});
-        }) | OnClick{[] {}} |
-            Accessibility{.label = "Row"};
+        }) | OnClick{[] {}}
+           | Accessibility{.label = "Row"};
     });
     EXPECT_EQ(tree(f), "Button|Row|\nButton|Delete|\n");
 }
@@ -228,13 +228,14 @@ TEST(Accessibility, AMenuHasItemsAndTheFocusFollowsTheHighlight) {
     [first(f) accessibilityPerformPress];
     f.app.update();
     EXPECT_EQ(tree(f), "Menu||\nMenuItem|Pinned|✓\nMenuItem|Off|\nMenuItem|Sort|\n");
+    EXPECT_EQ(f.root().accessibilityChildren.count, 0u); // the window behind it
     NSArray *items = [first(f) accessibilityChildren];
     EXPECT_EQ(text([items[0] accessibilityHelp]), "⌘P");
     EXPECT_FALSE([items[1] isAccessibilityEnabled]);
-    auto const focused = [&] { return [static_cast<NSView *>(f.window().firstResponder) accessibilityFocusedUIElement]; };
+    auto const focused = [&] { return [static_cast<NSView *>(f.front_window().firstResponder) accessibilityFocusedUIElement]; };
     EXPECT_EQ(focused(), items[0]);
     unichar const down = NSDownArrowFunctionKey;
-    [f.window().firstResponder keyDown:key([NSString stringWithCharacters:&down length:1])];
+    [f.front_window().firstResponder keyDown:key([NSString stringWithCharacters:&down length:1])];
     f.app.update();
     EXPECT_EQ(focused(), items[2]);
 }

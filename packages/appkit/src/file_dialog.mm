@@ -1,6 +1,7 @@
 #include "file_dialog.hpp"
 
 #include "file_url.hpp"
+#include "popup.hpp"
 #include "text.hpp"
 
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
@@ -40,7 +41,7 @@ void show(NSSavePanel *panel, std::function<void()> on_choose) {
             on_choose();
         }
     };
-    if (NSWindow *window = NSApp.keyWindow) {
+    if (NSWindow *window = owner_of(NSApp.keyWindow)) { // the menu with the action closes
         [panel beginSheetModalForWindow:window completionHandler:done];
     } else {
         [panel beginWithCompletionHandler:done];

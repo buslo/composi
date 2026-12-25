@@ -1,6 +1,7 @@
 #include "fill.hpp"
 
 #include "outline.hpp"
+#include "popup.hpp"
 
 #include <algorithm>
 #include <optional>
@@ -99,12 +100,16 @@ void FillElement::set(Shape const &shape, Paint const &paint, std::optional<Line
         view_.wantsLayer = YES;
     }
     view_.material = native(material->kind);
-    view_.blendingMode = material->blend == Blend::BehindWindow ? NSVisualEffectBlendingModeBehindWindow : NSVisualEffectBlendingModeWithinWindow;
     view_.appearance = native(material->appearance);
 }
 
 void FillElement::placed() {
     if (view_ != nil) {
+        // In a popup, no element is behind the panel, so it shows a blur of the screen. The first level of a menu stays active behind the second one.
+        bool const in_popup = is_popup(view_.window);
+        bool const behind = in_popup || std::get<Material>(paint_).blend == Blend::BehindWindow;
+        view_.blendingMode = behind ? NSVisualEffectBlendingModeBehindWindow : NSVisualEffectBlendingModeWithinWindow;
+        view_.state = in_popup ? NSVisualEffectStateActive : NSVisualEffectStateFollowsWindowActiveState;
         if (layer_.superlayer != view_.layer) {
             [view_.layer addSublayer:layer_];
         }

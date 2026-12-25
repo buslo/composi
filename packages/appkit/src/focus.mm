@@ -1,5 +1,6 @@
 #include "focus.hpp"
 
+#include "presentation.hpp"
 #include "visual.hpp"
 
 #include <algorithm>
@@ -31,7 +32,8 @@ NSView *find_view(layout::Element const &element, bool (*test)(NSView *)) {
     return nil;
 }
 
-bool has_focus(NSView *view) { return view.window != nil && FocusElement::focused_view(view.window) == view; }
+/// The window of the app keeps its first responder while a popup has the keys.
+bool has_focus(NSView *view) { return view.window != nil && FocusElement::focused_view(view.window) == view && !OverlayElement::covers(view); }
 
 } // namespace
 
