@@ -189,21 +189,46 @@ TEST(NavigationStack, AStyleGetsTheTitleOfTheScreenBefore) {
                                   });
         }) | NavigationStyle{[](NavigationStyleConfiguration const &configuration) {
             Column([=] {
-                Text("<" + configuration.previous_title + "|" + configuration.title);
+                Text(configuration.has_previous_title ? "<" : "-");
+                configuration.previous_title();
+                Text(configuration.has_title ? "|" : "-");
+                configuration.title();
                 configuration.screen();
             });
         }};
     });
-    EXPECT_EQ(labels(f), "<One|Item item ");
+    EXPECT_EQ(labels(f), "< One | Item item ");
     name = "Two"; // the screen below still runs
     f.app.update();
-    EXPECT_EQ(labels(f), "<Two|Item item ");
+    EXPECT_EQ(labels(f), "< Two | Item item ");
     path.push(Item{2});
     f.app.update();
-    EXPECT_EQ(labels(f), "<Item|Item item ");
+    EXPECT_EQ(labels(f), "< Item | Item item ");
     path.clear();
     f.app.update();
-    EXPECT_EQ(labels(f), "<|Two list ");
+    EXPECT_EQ(labels(f), "- | Two list ");
+}
+
+TEST(NavigationStack, ATitleCanBeContent) {
+    NavigationPath<Route> const path{Home{}};
+    State count{1};
+    Fixture f([=] {
+        NavigationStack(path, {
+                                  [=](Home) { Text("list") | NavigationTitle{[=] {
+                                                  Text("Inbox");
+                                                  Text(std::to_string(*count));
+                                              }}; },
+                                  [](Item const &) { Text("item") | NavigationTitle{""}; },
+                              })
+            | NavigationStyle::LargeTitle.with(Transition{.animation = {.duration = 0}});
+    });
+    EXPECT_EQ(labels(f), "Inbox 1 list ");
+    count = 2;
+    f.app.update();
+    EXPECT_EQ(labels(f), "Inbox 2 list ");
+    path.push(Item{1});
+    f.app.update();
+    EXPECT_EQ(labels(f), "Back item "); // the label of the button, and no title
 }
 
 TEST(NavigationStack, TheLargeTitleStyleHasAllTheParts) {

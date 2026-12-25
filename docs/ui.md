@@ -98,7 +98,7 @@ In some controls, the place of a part depends on the value. The configuration th
 | `SliderStyle` | `place_parts({.track, .filled, .knob})` | The places from the value, and the drag. It measures the knob, so the knob can have any size |
 | `ProgressViewStyle` | `place_parts({.track, .filled, .shape})` | The length from the value, and the motion without a value. A style that is not a bar does not call it |
 | `TabViewStyle` | `tab(index, content)` and `pages()` | The click, the keys, the role for VoiceOver, and the pages. The style decides where the tabs are |
-| `NavigationStyle` | `back_button(content)`, `actions()`, `search()`, and `screen()` | The click, the keys, and the label of the back button. The style decides where the bar is, and it knows the title of the screen before |
+| `NavigationStyle` | `title()`, `previous_title()`, `back_button(content)`, `actions()`, `search()`, and `screen()` | The click, the keys, and the label of the back button. The style decides where the bar is, and it knows the title of the screen before |
 | `ListStyle` | `row()` | The press, the keys, the role for VoiceOver, and the scroll. The style draws one row, and it knows if the list has the focus |
 | `TableStyle` | `cells()` | The same as for a `ListStyle`, and the columns, the click that sorts, and the lines that change the widths. It draws the header too |
 | `SearchFieldStyle` | `input()` and `clear_button(content)` | The text input, the focus, cmd-F, and Escape |
@@ -169,6 +169,9 @@ Each screen has its own bar, because its title and its actions belong to it. The
 Each run of the content makes new actions. Only a component inside the bar reads them, or the content would run again without an end.
 
 The screens below the visible one are in a `KeptAlive`. A new screen moves in with a `Transition`, and the one below it moves out with the `.transition` of its `KeptAlive`. Both come from the `NavigationStyle`.
+A `NavigationTitle` is a text or any content, for example an icon and a text. The style gets it as `title()` and not as a string, and sets its font.
+`has_title` tells a style if there is one. The label of a tab works the same way. The items of a `Toolbar` and the choices of a `Picker` stay texts, because a tooltip and a menu need a text.
+
 The stack cuts its content to its own frame, so a screen does not slide over a sidebar next to it.
 
 A screen that replaces another one, as after `select()` or `set()`, comes from the side where the other one does not go. The two thus never overlap.

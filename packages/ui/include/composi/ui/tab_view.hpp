@@ -1,6 +1,7 @@
 #pragma once
 
 #include "composi/ui/control_style.hpp"
+#include "composi/ui/text_or_content.hpp"
 
 #include "composi/composition/chain.hpp"
 #include "composi/composition/node_builder.hpp"
@@ -21,7 +22,7 @@ namespace composi::ui {
 template <class T>
 struct TabPage {
     T value; // each tab needs another one
-    std::string label;
+    TextOrContent label; // your own content can have a number next to the text
     std::string icon; // the same as for an Image, or empty
     NodeBuilder content;
 };
@@ -30,7 +31,8 @@ namespace detail {
 
 struct AnyTabPage {
     std::size_t key;
-    TabLabel label;
+    TextOrContent label;
+    std::string icon;
     NodeBuilder content;
 };
 
@@ -52,7 +54,7 @@ Chain TabView(State<T> value, std::type_identity_t<std::vector<TabPage<T>>> page
     std::vector<detail::AnyTabPage> all;
     std::vector<T> values;
     for (TabPage<T> &page : pages) {
-        all.push_back({std::hash<T>{}(page.value), {std::move(page.label), std::move(page.icon)}, std::move(page.content)});
+        all.push_back({std::hash<T>{}(page.value), std::move(page.label), std::move(page.icon), std::move(page.content)});
         values.push_back(std::move(page.value));
     }
     auto const selected = [=]() -> std::optional<std::size_t> {

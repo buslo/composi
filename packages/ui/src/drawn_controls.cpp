@@ -149,8 +149,8 @@ SliderStyle const SliderStyle::Normal{[](SliderStyleConfiguration const &configu
 /// detail::picker() makes a Menu() for this one, because its choices are not in the window.
 PickerStyle const PickerStyle::Menu{[](PickerStyleConfiguration const &) {}};
 
-void segment(std::string const &label, bool on) {
-    Chain text = Text(label) | MaxLines{1};
+void segment(std::function<Chain()> const &label, bool on) {
+    Chain text = label() | MaxLines{1};
     (on ? std::move(text) | Foreground{kWhite} : std::move(text)) | Padding{12, 4} | Background{[=] {
         Color color = accent_color();
         color.alpha = on ? color.alpha : 0; // always there, so that it can fade
@@ -162,7 +162,7 @@ PickerStyle const PickerStyle::Segments{[](PickerStyleConfiguration const &confi
     Row([=] {
         for (std::size_t i = 0; i < configuration.labels.size(); ++i) {
             bool const on = configuration.selected_index == std::optional(i);
-            configuration.choice(i, [=] { segment(configuration.labels[i], on); });
+            configuration.choice(i, [=] { segment([=] { return Text(configuration.labels[i]); }, on); });
         }
     }) | Background{[] { Fill(RoundedRectangle{6}, kButtonGray); }};
 }};

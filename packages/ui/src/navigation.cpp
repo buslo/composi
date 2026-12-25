@@ -18,7 +18,6 @@
 #include <functional>
 #include <memory>
 #include <optional>
-#include <string>
 #include <utility>
 #include <vector>
 
@@ -43,13 +42,12 @@ struct Slot {
 
 /// What a screen tells its bar and the stack. The modifiers write it.
 struct ScreenInfo {
-    State<std::string> title{""};
+    Slot title;
     Slot actions;
     Slot toolbar;
     Slot search;
     State<std::optional<NavigationTransition>> transition{std::nullopt};
     // The modifier that wrote last. An old one goes away after a new one came, and must not remove the new value.
-    std::size_t title_owner = 0;
     std::size_t transition_owner = 0;
 
     /// The transition of the last screen in front of this one. It stays after a pop, because this screen then comes back with it.
@@ -68,28 +66,26 @@ struct ScreenInfo {
 Local<std::shared_ptr<ScreenInfo>> const screen_info{nullptr};
 
 /// The look of our own back buttons.
-void back_label(std::string const &text) {
+void back_label(NodeBuilder const &text) {
     State hovered{false};
     Row({.spacing = 2}, [=] {
         icon(Icon::ChevronLeft, 18);
-        if (!text.empty()) {
-            Text(text) | MaxLines{1};
-        }
-    }) | Padding{5} | Background{[=] { Fill(RoundedRectangle{6}, *hovered ? kButtonGray : Color{0.5, 0.5, 0.5, 0}); }}
+        text();
+    }) | MaxLines{1} | Padding{5} | Background{[=] { Fill(RoundedRectangle{6}, *hovered ? kButtonGray : Color{0.5, 0.5, 0.5, 0}); }}
         | Hovered{hovered};
 }
 
 } // namespace
 
 NavigationStyle const NavigationStyle::Bar{[](NavigationStyleConfiguration const &configuration) {
-    bool const has_bar = configuration.can_go_back || configuration.has_actions || !configuration.title.empty();
+    bool const has_bar = configuration.can_go_back || configuration.has_actions || configuration.has_title;
     Column([=] {
         if (has_bar) {
             Row({.spacing = 8}, [=] {
                 if (configuration.can_go_back) {
-                    configuration.back_button([] { component([] { back_label(""); }); });
+                    configuration.back_button([] { component([] { back_label({}); }); });
                 }
-                Text(configuration.title) | Font{.size = 15, .weight = Weight::Semibold} | MaxLines{1};
+                configuration.title() | Font{.size = 15, .weight = Weight::Semibold} | MaxLines{1};
                 Spacer();
                 configuration.actions();
             }) | Padding{12, 0} | Frame{.width = kInfinity, .height = kBarHeight};
@@ -110,15 +106,17 @@ NavigationStyle const NavigationStyle::LargeTitle{[](NavigationStyleConfiguratio
             Row({.spacing = 8}, [=] {
                 if (configuration.can_go_back) {
                     configuration.back_button([=] {
-                        component([title = configuration.previous_title] { back_label(title.empty() ? "Back" : title); }) | Foreground{accent_color()};
+                        component([=] {
+                            back_label([=] { configuration.has_previous_title ? configuration.previous_title() : Text("Back"); });
+                        }) | Foreground{accent_color()};
                     });
                 }
                 Spacer();
                 configuration.actions();
             }) | Padding{12, 0} | Frame{.width = kInfinity, .height = kBarHeight};
         }
-        if (!configuration.title.empty()) {
-            Text(configuration.title) | Font{.size = 26, .weight = Weight::Bold} | MaxLines{1} | Padding{12, 8}
+        if (configuration.has_title) {
+            configuration.title() | Font{.size = 26, .weight = Weight::Bold} | MaxLines{1} | Padding{12, 8}
                 | Frame{.width = kInfinity, .align = {Align::Start, Align::Center}};
         }
         if (configuration.has_search) {
@@ -135,11 +133,20 @@ Local<NavigationStyle> const navigation_style{NavigationStyle::Bar}; // after th
 /// The bar and the content of one screen. `previous` is null for the first one.
 void draw_screen(NodeBuilder const &content, std::shared_ptr<ScreenInfo> const &info, std::shared_ptr<ScreenInfo> const &previous, std::function<void()> const &back) {
     NavigationStyleConfiguration configuration{
-        .title = *info->title,
-        .previous_title = previous ? *previous->title : "",
+        .has_title = *info->title.has,
+        .has_previous_title = previous && *previous->title.has,
         .can_go_back = previous != nullptr,
         .has_actions = *info->actions.has || *info->toolbar.has,
         .has_search = *info->search.has,
+    };
+    // The content has its own component, so a new title does not run the style again.
+    configuration.title = [=] { return Row({.spacing = 6}, [=] { (*info->title.content).content(); }); };
+    configuration.previous_title = [=] {
+        return Row({.spacing = 6}, [=] {
+            if (previous) {
+                (*previous->title.content).content();
+            }
+        });
     };
     configuration.back_button = [=](NodeBuilder label) {
         return Box(std::move(label)) | OnClick{back} | Accessibility{.label = "Back"} | Shortcut{back_shortcut()};
@@ -183,7 +190,7 @@ Chain tell(Chain chain, T value, State<T> ScreenInfo::*state, std::size_t Screen
     });
 }
 
-/// A modifier that puts `content` into the bar of the screen around it while the element exists.
+/// A modifier that puts `content` into the bar of the screen around it while the element exists. Null content is the same as none.
 Chain fill(Chain chain, NodeBuilder content, Slot ScreenInfo::*slot) {
     return component_around(std::move(chain), [=](NodePtr const &wrapped) {
         auto const info = screen_info.current();
@@ -193,11 +200,11 @@ Chain fill(Chain chain, NodeBuilder content, Slot ScreenInfo::*slot) {
             if (info) {
                 Slot &own = (*info).*slot;
                 own.owner = id;
-                own.has = true;
+                own.has = static_cast<bool>(content);
                 own.content = Actions{content, version};
             }
         });
-        Effect([=] {
+        Effect(slot, [=] { // another modifier can take the place of this one, and then has the same component
             return [=] {
                 if (info && ((*info).*slot).owner == id) {
                     ((*info).*slot).has = false;
@@ -214,7 +221,7 @@ Chain fill(Chain chain, NodeBuilder content, Slot ScreenInfo::*slot) {
 Chain operator|(Chain chain, NavigationStyle style) { return wrap_locals(std::move(chain), {navigation_style.with(std::move(style))}); }
 
 Chain operator|(Chain chain, NavigationTitle title) {
-    return tell(std::move(chain), std::move(title.title), &ScreenInfo::title, &ScreenInfo::title_owner);
+    return fill(std::move(chain), title.title.content(), &ScreenInfo::title);
 }
 
 Chain operator|(Chain chain, NavigationTransition transition) {

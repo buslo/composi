@@ -38,7 +38,7 @@ NavigationStyle const notebook_style{[](NavigationStyleConfiguration const &conf
             page_edge();
             Box([=] {
                 if (configuration.can_go_back) {
-                    Text(configuration.title)
+                    configuration.title()
                        | Font{.size = 14, .weight = Weight::Semibold}
                        | MaxLines{1}
                        | Padding{110, 0}; // the space of the buttons
@@ -48,7 +48,7 @@ NavigationStyle const notebook_style{[](NavigationStyleConfiguration const &conf
                         configuration.back_button([=] {
                             Row({.spacing = 3}, [=] {
                                 Image(assets::icons::chevron_left) | Frame{16, 16};
-                                Text(configuration.previous_title.empty() ? "Back" : configuration.previous_title)
+                                (configuration.has_previous_title ? configuration.previous_title() : Text("Back"))
                                    | Font{.weight = Weight::Medium}
                                    | MaxLines{1}
                                    | Frame{.max_width = 80};
@@ -61,7 +61,7 @@ NavigationStyle const notebook_style{[](NavigationStyleConfiguration const &conf
                                | Hovered{hovered};
                         });
                     } else {
-                        Text(configuration.title)
+                        configuration.title()
                            | Font{.size = 24, .weight = Weight::Bold}
                            | MaxLines{1}
                            | Padding{8, 0};

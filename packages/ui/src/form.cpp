@@ -71,9 +71,9 @@ Chain GroupBox(std::string title, NodeBuilder content) {
     });
 }
 
-SectionPart::SectionPart(std::string text) {
-    if (!text.empty()) {
-        content_ = [text = std::move(text)] { Text(text); };
+TextOrContent::TextOrContent(std::string text) : text_(std::move(text)) {
+    if (!text_.empty()) {
+        content_ = [text = text_] { Text(text); };
     }
 }
 

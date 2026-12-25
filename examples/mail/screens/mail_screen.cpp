@@ -28,7 +28,7 @@ NavigationStyle mail_style(Mailbox box) {
         State hovered{false};
         WindowMetrics const &metrics = window_metrics.current();
         bool const is_stack = metrics.width_tier == SizeTier::Compact;
-        bool const is_list = !configuration.title.empty();
+        bool const is_list = configuration.has_title;
         bool const is_sidebar = !is_list && !configuration.has_actions;
         bool const hidden = *box.sidebar_hidden;
         bool const is_first = is_stack || is_sidebar || (hidden && (is_list || metrics.width_tier == SizeTier::Medium));
@@ -40,7 +40,7 @@ NavigationStyle mail_style(Mailbox box) {
                         configuration.back_button([=] {
                             Row({.spacing = 4}, [=] {
                                 icon(assets::icons::chevron_left, 16);
-                                Text(configuration.previous_title.empty() ? "Folders" : configuration.previous_title)
+                                (configuration.has_previous_title ? configuration.previous_title() : Text("Folders"))
                                    | Font{.weight = Weight::Medium}
                                    | MaxLines{1};
                             }) | Foreground{foreground::accent}
@@ -55,7 +55,7 @@ NavigationStyle mail_style(Mailbox box) {
                     } else if (is_list) {
                         icon_button(assets::icons::panel_left, hidden ? "Show the sidebar" : "Hide the sidebar", false, [=] { box.sidebar_hidden = !hidden; });
                     }
-                    Text(configuration.title)
+                    configuration.title()
                        | Font{.size = 17, .weight = Weight::Bold}
                        | MaxLines{1};
                     Spacer();

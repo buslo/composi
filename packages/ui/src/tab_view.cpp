@@ -36,7 +36,7 @@ TabViewStyle const TabViewStyle::Top{[](TabViewStyleConfiguration const &configu
                         if (!label.icon.empty()) {
                             Image(label.icon) | Frame{20, 20};
                         }
-                        Text(label.text) | Font{.size = 11} | MaxLines{1};
+                        label.title() | Font{.size = 11} | MaxLines{1};
                     });
                     (on ? std::move(content) | Foreground{accent_color()} : std::move(content)) | Padding{10, 5} | Background{[=] {
                         Fill(RoundedRectangle{6}, on ? kBoxGray : Color{0.5, 0.5, 0.5, 0});
@@ -53,7 +53,7 @@ TabViewStyle const TabViewStyle::Segments{[](TabViewStyleConfiguration const &co
     Column([=] {
         Row([=] {
             for (std::size_t i = 0; i < configuration.tabs.size(); ++i) {
-                configuration.tab(i, [=] { segment(configuration.tabs[i].text, configuration.selected_index == std::optional(i)); });
+                configuration.tab(i, [=] { segment(configuration.tabs[i].title, configuration.selected_index == std::optional(i)); });
             }
         }) | Background{[] { Fill(RoundedRectangle{6}, kButtonGray); }} | Padding{8, 10} | fade(false, configuration.is_enabled);
         Fill(Rectangle{}, kLineGray) | Frame{.height = 1};
@@ -72,7 +72,7 @@ TabViewStyle const TabViewStyle::Sidebar{[](TabViewStyleConfiguration const &con
                         if (!label.icon.empty()) {
                             Image(label.icon) | Frame{16, 16} | Foreground{accent_color()};
                         }
-                        Text(label.text) | MaxLines{1};
+                        label.title() | MaxLines{1};
                     }) | Padding{8, 6} | Frame{.width = kInfinity, .align = {Align::Start, Align::Center}}
                         | Background{[=] { Fill(RoundedRectangle{6}, on ? kButtonGray : Color{0.5, 0.5, 0.5, 0}); }};
                 });
@@ -103,11 +103,11 @@ Chain detail::tab_view(std::vector<AnyTabPage> pages, std::function<std::optiona
 
         TabViewStyleConfiguration configuration{.selected_index = index, .is_enabled = !is_disabled.current()};
         for (AnyTabPage const &page : pages) {
-            configuration.tabs.push_back(page.label);
+            configuration.tabs.push_back({.title = [content = page.label.content()] { return Row({.spacing = 6}, content); }, .icon = page.icon});
         }
         configuration.tab = [=](std::size_t i, NodeBuilder content) {
             Chain tab = Box(std::move(content)) | OnClick{[=] { select(i); }}
-                | Accessibility{.role = Role::RadioButton, .label = i < pages.size() ? pages[i].label.text : "", .selected = index == std::optional(i)};
+                | Accessibility{.role = Role::RadioButton, .label = i < pages.size() ? pages[i].label.text() : "", .selected = index == std::optional(i)};
             // Around each tab and not around the whole view, because a page needs its own keys.
             return control_keys(std::move(tab), KeyFocus::Inside, [=](KeyPress const &press) {
                 int const step = press.key == kRightKey || press.key == kDownKey ? 1 : press.key == kLeftKey || press.key == kUpKey ? -1 : 0;

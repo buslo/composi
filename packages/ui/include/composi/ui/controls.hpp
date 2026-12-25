@@ -2,6 +2,7 @@
 
 #include "composi/layout/geometry.hpp"
 #include "composi/ui/control_style.hpp" // IWYU pragma: export
+#include "composi/ui/text_or_content.hpp"
 
 #include "composi/composition/chain.hpp"
 #include "composi/composition/node_builder.hpp"
@@ -141,24 +142,9 @@ Chain LabeledContent(std::string title, std::string value);
 Chain GroupBox(NodeBuilder content);
 Chain GroupBox(std::string title, NodeBuilder content);
 
-/// A text, or your own content: `.header = "Sound"` or `.header = [=] { Text("Sound"); Spacer(); Button("Reset", reset); }`.
-class SectionPart {
-public:
-    SectionPart() = default;
-    SectionPart(std::string text);
-    SectionPart(char const *text) : SectionPart(std::string(text)) {}
-    template <std::invocable F>
-    SectionPart(F content) : content_(std::move(content)) {}
-
-    NodeBuilder const &content() const { return content_; }
-
-private:
-    NodeBuilder content_;
-};
-
 struct SectionOptions {
-    SectionPart header = {}; // above the box, side by side, in a semibold font
-    SectionPart footer = {}; // below the box, below each other, in a small gray font
+    TextOrContent header = {}; // above the box, side by side, in a semibold font
+    TextOrContent footer = {}; // below the box, below each other, in a small gray font
 };
 
 /// A box with one row for each child, and a line between two rows. It takes the offered width.

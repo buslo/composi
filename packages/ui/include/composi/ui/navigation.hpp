@@ -2,6 +2,7 @@
 
 #include "composi/ui/control_style.hpp"
 #include "composi/ui/style.hpp"
+#include "composi/ui/text_or_content.hpp"
 #include "composi/ui/window_metrics.hpp"
 
 #include "composi/composition/chain.hpp"
@@ -243,8 +244,10 @@ Chain NavigationSplitView(NavigationPath<Route> path, State<double> width, std::
 }
 
 /// The title in the bar of the screen around it: `Column(...) | NavigationTitle{"Inbox"}`. It does nothing outside of a NavigationStack.
+/// It can be your own content, side by side: `NavigationTitle{[=] { Image(icon) | Frame{16, 16}; Text("Inbox"); }}`.
+/// The back button of the next screen can show it too, so put a button into the NavigationActions and not here.
 struct NavigationTitle {
-    std::string title;
+    TextOrContent title;
 };
 
 /// Controls at the end of the bar: `Column(...) | NavigationActions{[=] { Button("New", write); }}`.

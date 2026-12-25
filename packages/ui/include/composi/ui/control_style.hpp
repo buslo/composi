@@ -149,8 +149,8 @@ public:
 };
 
 struct TabLabel {
-    std::string text;
-    std::string icon; // the same as for an Image, or empty
+    std::function<Chain()> title; // declares the text or the content of the tab
+    std::string icon;             // the same as for an Image, or empty
 };
 
 /// The state of a TabView.
@@ -262,8 +262,14 @@ public:
 
 /// The state of one screen of a NavigationStack.
 struct NavigationStyleConfiguration {
-    std::string title; // from the NavigationTitle in the screen, or empty
-    std::string previous_title; // of the screen that the back button opens, or empty
+    /// Declares the NavigationTitle of the screen, or nothing. A Font, a Foreground, and a MaxLines on it apply to its texts.
+    std::function<Chain()> title;
+
+    /// The same for the title of the screen that the back button opens. It works as the content of `back_button`.
+    std::function<Chain()> previous_title;
+
+    bool has_title = false;
+    bool has_previous_title = false;
     bool can_go_back = false;
     bool has_actions = false; // NavigationActions or a Toolbar
     bool has_search = false;

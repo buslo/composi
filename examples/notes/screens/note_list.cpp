@@ -97,7 +97,12 @@ Component const note_list([](Notebook book, Folder folder) {
             }})
                | card_rows;
         }
-    }) | NavigationTitle{info.name}
+    }) | NavigationTitle{[&info] {
+             Image(info.icon, Fit::Contain)
+                | Frame{16, 16}
+                | Foreground{*info.color};
+             Text(info.name);
+         }}
        | Toolbar{{{.title = "New note", .icon = assets::icons::square_pen, .action = [=] { book.path.select_on(NoteList{folder}, NewNote{folder}); }}}}
        | Searchable{book.search, {.placeholder = "Search the notes"}};
 });

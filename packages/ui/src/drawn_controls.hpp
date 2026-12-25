@@ -19,6 +19,6 @@ Chain picker_menu(std::vector<std::string> labels, std::function<std::optional<s
 Chain menu_below(Chain button, State<bool> open, NodeBuilder content);
 
 /// One choice of PickerStyle::Segments, and one tab of TabViewStyle::Segments.
-void segment(std::string const &label, bool on);
+void segment(std::function<Chain()> const &label, bool on);
 
 } // namespace composi::ui
