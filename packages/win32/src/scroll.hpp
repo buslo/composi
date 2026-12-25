@@ -73,6 +73,9 @@ private:
     double max_offset() const;
     void find_lazy(layout::Element &element, double offset);
 
+    /// Scrolls to the item that a lazy stack wants to show.
+    void reveal_items();
+
     /// The offset that keeps the first visible item in its place, or nothing if that item is not in a lazy stack.
     std::optional<double> anchor() const;
 

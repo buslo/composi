@@ -291,6 +291,9 @@
     if (_element != nullptr) {
         _element->appearance_changed();
     }
+    if (composi::ui::App const *app = composi::ui::App::current()) {
+        app->refresh_system(); // this writes a State, so an update follows
+    }
 }
 
 - (BOOL)windowShouldClose:(NSWindow *)__unused sender {

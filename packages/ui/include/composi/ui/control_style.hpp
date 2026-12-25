@@ -181,6 +181,24 @@ public:
     static TabViewStyle const Sidebar;  // a list at the left of the pages, for many tabs or long labels
 };
 
+/// The state of one row of a List.
+struct ListStyleConfiguration {
+    /// Declares the content of the row. Call it once.
+    std::function<Chain()> row;
+    bool is_selected = false;
+    bool is_hovered = false;
+    bool is_focused = false; // the List has the keys
+    bool is_enabled = true;
+};
+
+/// Sets the look of the rows of each List inside the element. The nearest one wins. It runs one time for each row.
+class ListStyle : public ControlStyle<ListStyleConfiguration> {
+public:
+    using ControlStyle::ControlStyle;
+
+    static ListStyle const Plain; // the default: the selected row is in the accent color, or gray while the List does not have the focus
+};
+
 /// The state of one screen of a NavigationStack.
 struct NavigationStyleConfiguration {
     std::string title; // from the NavigationTitle in the screen, or empty
@@ -277,6 +295,7 @@ Chain operator|(Chain chain, SliderStyle style);
 Chain operator|(Chain chain, PickerStyle style);
 Chain operator|(Chain chain, ProgressViewStyle style);
 Chain operator|(Chain chain, TabViewStyle style);
+Chain operator|(Chain chain, ListStyle style);
 Chain operator|(Chain chain, NavigationStyle style);
 
 } // namespace composi::ui

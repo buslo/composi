@@ -27,9 +27,11 @@ struct Placed {
     double min = 0;    // the limits in the current space
     double max = 0;
     double pressed = 0; // the length at the press
+    double line = 0;    // the place of the line
 };
 
-/// Its children are the first pane, the second pane, and the handle. There is no handle if a pane is hidden, or if the panes are collapsed.
+/// Its children are the first pane, the second pane, the line, and the handle. Collapsed panes have no line and no handle.
+/// A hidden pane has no handle, but its line stays just outside of the split view, so an Animated moves it together with the edge of the pane.
 class SplitElement : public Element {
 public:
     double length = 0;
@@ -68,8 +70,10 @@ protected:
         double const second = options.sized == Pane::First ? rest : placed->length;
         children()[0]->place({}, offer(first, across));
         children()[1]->place(at(first + line()), offer(second, across));
+        placed->line = options.hidden && options.sized == Pane::First ? -kLine : first;
+        children()[2]->place({}, offer(along, across));
         if (!options.hidden) {
-            children()[2]->place(at(first + (kLine - kHandle) / 2), offer(kHandle, across));
+            children()[3]->place(at(first + (kLine - kHandle) / 2), offer(kHandle, across));
         }
     }
 
@@ -97,6 +101,37 @@ struct SplitNode : LayoutNode {
         split.options = options;
         split.placed = placed;
         split.collapsed = collapsed;
+    }
+};
+
+/// Fills the split view, and places the line in it. The line keeps its width in each place, because a thinner line looks pale.
+class LineElement : public Element {
+public:
+    Axis axis = Axis::Horizontal;
+    std::shared_ptr<Placed> placed;
+
+protected:
+    Size pick_size(Proposal proposal) override { return {proposal.width.value_or(0), proposal.height.value_or(0)}; }
+    void place_children(Proposal, Size size) override {
+        if (axis == Axis::Horizontal) {
+            children()[0]->place({placed->line, 0}, {kLine, size.height});
+        } else {
+            children()[0]->place({0, placed->line}, {size.width, kLine});
+        }
+    }
+};
+
+struct LineNode : LayoutNode {
+    Axis axis;
+    std::shared_ptr<Placed> placed;
+    NodeBuilder line;
+    LineNode(Axis a, std::shared_ptr<Placed> p, NodeBuilder l) : axis(a), placed(std::move(p)), line(std::move(l)) {}
+    NodeList build_content() const override { return line.build(); }
+    std::unique_ptr<Element> make_element() const override { return std::make_unique<LineElement>(); }
+    void update(Element &element) const override {
+        auto &own = static_cast<LineElement &>(element);
+        own.axis = axis;
+        own.placed = placed;
     }
 };
 
@@ -137,10 +172,14 @@ Chain split_panes(State<double> length, SplitViewOptions options, bool collapsed
         NodeBuilder const parts = [=] {
             first();
             second();
-            if (options.hidden || collapsed) {
+            if (collapsed) {
                 return;
             }
-            Fill(Rectangle{}, options.line.current()) | (horizontal ? Frame{.width = kLine} : Frame{.height = kLine}) | Frame{kInfinity, kInfinity}
+            Chain{std::make_shared<LineNode>(options.axis, placed, [=] { Fill(Rectangle{}, options.line.current()); })} | Clip{Rectangle{}};
+            if (options.hidden) {
+                return;
+            }
+            Fill(Rectangle{}, Color{0, 0, 0, 0})
                 | OnDrag{drag_line}
                 | Cursor{horizontal ? CursorShape::ResizeHorizontal : CursorShape::ResizeVertical}
                 | Accessibility{.role = Role::Splitter, .value = std::format("{:.0f}", *length), .on_step = [=](int steps) { move_to(placed->length + steps * kStep); }};

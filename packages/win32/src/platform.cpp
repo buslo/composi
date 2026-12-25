@@ -15,6 +15,8 @@ Color accent_color() {
     return {color.R / 255.0, color.G / 255.0, color.B / 255.0};
 }
 
+Appearance read_system_appearance() { return system_is_dark() ? Appearance::Dark : Appearance::Light; }
+
 std::string shortcut_label(Shortcut const &shortcut) {
     static std::array<std::pair<std::string, char const *>, 14> const names{{
         {kReturnKey, "Enter"},

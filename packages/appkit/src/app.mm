@@ -113,7 +113,7 @@ void App::WindowTree::destroy(PlatformHandle handle) {
     }
 }
 
-App::App(NodeBuilder content) : composition_(std::move(content), tree_) {
+App::App(NodeBuilder content) : composition_(system_.around(std::move(content)), tree_) {
     composition_.mount();
     g_current = this;
     set_recompose_listener(schedule_update);

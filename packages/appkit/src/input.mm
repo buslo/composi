@@ -93,7 +93,8 @@
     }
     auto const action = _element->action; // a copy, because the action can replace the original
     if (action) {
-        action({phase, {at.x, at.y}, {_start.x, _start.y}, {self.bounds.size.width, self.bounds.size.height}});
+        action({phase, {at.x, at.y}, {_start.x, _start.y}, {self.bounds.size.width, self.bounds.size.height},
+                (event.modifierFlags & NSEventModifierFlagCommand) != 0, (event.modifierFlags & NSEventModifierFlagShift) != 0, static_cast<int>(event.clickCount)});
     }
 }
 

@@ -23,7 +23,8 @@ enum class Role { Group, // names its content, and keeps each element in it
                   Progress,
                   Spinner,
                   MenuButton, // opens a menu. With a value, it is a choice from a list
-                  MenuItem };
+                  MenuItem,
+                  ListItem }; // a row of a list that the user can select
 
 /// Names an element: `Button([] { Image("x.svg"); }, close) | Accessibility{.label = "Close"}`.
 /// The controls and the texts have a role already. Set a role only for your own control:
@@ -39,11 +40,14 @@ struct Accessibility {
     std::string value = {};
     std::string hint = {}; // a longer help text
 
-    std::optional<bool> selected = {}; // the state of a Toggle and of a RadioButton, or the highlight of a MenuItem
+    std::optional<bool> selected = {}; // the state of a Toggle and of a RadioButton, or the highlight of a MenuItem and of a ListItem
     std::optional<bool> expanded = {}; // for an element that opens something
 
     /// Changes the value by one step: 1 is up, and -1 is down.
     std::function<void(int)> on_step = {};
+
+    /// Runs on a press, in place of a click on the first OnClick inside. For an element that takes its clicks with an OnDrag.
+    std::function<void()> on_press = {};
 
     /// VoiceOver ignores the element and everything inside it. Use it for a decoration.
     bool hidden = false;

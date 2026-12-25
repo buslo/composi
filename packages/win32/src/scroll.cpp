@@ -56,6 +56,7 @@ bool ScrollElement::request_items() {
         if (element->window() == nullptr) {
             continue; // it is hidden, so it had no layout and its lazy stacks can be gone
         }
+        element->reveal_items();
         double const start = element->offset_;
         double const end = start + element->along(element->viewport_);
         Visual const *focus = element->window()->focused();
@@ -71,6 +72,21 @@ bool ScrollElement::request_items() {
         }
     }
     return requested;
+}
+
+void ScrollElement::reveal_items() {
+    for (Lazy const &lazy : lazy_) {
+        auto const part = lazy.stack->take_reveal();
+        if (!part) {
+            continue;
+        }
+        // At an end, what is next to the list is visible too, if there is space.
+        double const start = part->start <= 0 && lazy.offset + part->end <= along(viewport_) ? min_offset() : lazy.offset + part->start - placed_insets_.top;
+        double const last = lazy.offset + part->end + placed_insets_.bottom - along(viewport_);
+        bool const is_last = part->end >= along(lazy.stack->frame().size) - 0.5 && along(content_) - lazy.offset - part->start <= along(viewport_);
+        double const end = is_last ? max_offset() : last;
+        scroll_to(start < offset_ ? start : std::max(offset_, std::min(end, start)), false);
+    }
 }
 
 void ScrollElement::find_lazy(layout::Element &element, double offset) {

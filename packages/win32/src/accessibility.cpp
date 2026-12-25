@@ -65,10 +65,12 @@ Visual *find_focusable(layout::Element const &element) {
     return nullptr;
 }
 
-/// The MenuItem with the highlight inside `element`, or null. The focus stays on the menu, and a screen reader must follow the highlight.
+bool is_highlighted(RoleElement const &item) { return (item.values.role == Role::MenuItem || item.values.role == Role::ListItem) && item.values.selected.value_or(false); }
+
+/// The MenuItem or the ListItem with the highlight inside `element`, or null. The focus stays on the menu, and a screen reader must follow the highlight.
 Visual *highlighted_item(layout::Element const &element) {
     auto const *item = dynamic_cast<RoleElement const *>(&element);
-    if (item != nullptr && item->values.role == Role::MenuItem && item->values.selected.value_or(false)) {
+    if (item != nullptr && is_highlighted(*item)) {
         return const_cast<RoleElement *>(item);
     }
     for (layout::Element const *child : element.children()) {
@@ -191,6 +193,8 @@ CONTROLTYPEID native(Role role) {
         return UIA_ComboBoxControlTypeId;
     case Role::MenuItem:
         return UIA_MenuItemControlTypeId;
+    case Role::ListItem:
+        return UIA_ListItemControlTypeId;
     }
     return UIA_GroupControlTypeId;
 }
@@ -316,7 +320,7 @@ public:
         } else if (pattern == UIA_TogglePatternId) {
             has = role != nullptr && role->values.role == Role::Toggle;
         } else if (pattern == UIA_SelectionItemPatternId) {
-            has = role != nullptr && role->values.role == Role::RadioButton;
+            has = role != nullptr && (role->values.role == Role::RadioButton || role->values.role == Role::ListItem);
         } else if (pattern == UIA_ExpandCollapsePatternId) {
             has = role != nullptr && role->values.expanded.has_value();
         } else if (pattern == UIA_ValuePatternId) {
@@ -468,6 +472,14 @@ public:
         Visual const *visual = get();
         if (visual == nullptr) {
             return UIA_E_ELEMENTNOTAVAILABLE;
+        }
+        if (auto const *role = dynamic_cast<RoleElement const *>(visual); role != nullptr && role->values.on_press) {
+            if (!role->enabled) {
+                return UIA_E_ELEMENTNOTENABLED;
+            }
+            auto const action = role->values.on_press; // a copy, because the action can replace the original
+            action();
+            return S_OK;
         }
         ClickElement *click = find<ClickElement>(element_of(*visual));
         return click != nullptr && click->activate() ? S_OK : UIA_E_ELEMENTNOTENABLED;
@@ -662,7 +674,7 @@ void RoleElement::set(Accessibility const &accessibility, bool is_enabled) {
         if (values.role == Role::Toggle) {
             auto const state = [](bool on) { return static_cast<long>(on ? ToggleState_On : ToggleState_Off); };
             raise_changed(*this, UIA_ToggleToggleStatePropertyId, variant(state(!*values.selected)), variant(state(*values.selected)));
-        } else if (*values.selected && values.role == Role::MenuItem) {
+        } else if (is_highlighted(*this)) {
             UiaRaiseAutomationEvent(element_provider(*this).get(), UIA_AutomationFocusChangedEventId);
         } else if (*values.selected) {
             UiaRaiseAutomationEvent(element_provider(*this).get(), UIA_SelectionItem_ElementSelectedEventId);

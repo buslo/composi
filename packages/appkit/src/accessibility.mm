@@ -156,6 +156,8 @@ NSAccessibilityRole native(Accessibility const &values) {
         return values.value.empty() ? NSAccessibilityMenuButtonRole : NSAccessibilityPopUpButtonRole;
     case Role::MenuItem:
         return NSAccessibilityMenuItemRole;
+    case Role::ListItem:
+        return NSAccessibilityRowRole;
     }
     return NSAccessibilityGroupRole;
 }
@@ -235,7 +237,7 @@ NSAccessibilityRole native(Accessibility const &values) {
     if (_element == nullptr) {
         return NO;
     }
-    bool const highlighted = _element->values.role == composi::ui::Role::MenuItem && _element->values.selected.value_or(false);
+    bool const highlighted = composi::ui::is_highlighted(*_element);
     return highlighted || (!self.isGroup && self.window != nil && composi::ui::FocusElement::is_in(self));
 }
 
@@ -247,6 +249,13 @@ NSAccessibilityRole native(Accessibility const &values) {
 }
 
 - (BOOL)accessibilityPerformPress {
+    if (_element != nullptr && _element->values.on_press) {
+        auto const action = _element->values.on_press; // a copy, because the action can replace the original
+        if (_element->enabled) {
+            action();
+        }
+        return _element != nullptr && _element->enabled;
+    }
     composi::ui::ClickElement *click = _element != nullptr ? composi::ui::find_click(*_element) : nullptr;
     return click != nullptr && click->activate();
 }
@@ -272,7 +281,7 @@ NSAccessibilityRole native(Accessibility const &values) {
 - (BOOL)isAccessibilitySelectorAllowed:(SEL)selector {
     if (_element != nullptr) {
         if (selector == @selector(accessibilityPerformPress)) {
-            return !self.isGroup && composi::ui::find_click(*_element) != nullptr;
+            return !self.isGroup && (_element->values.on_press || composi::ui::find_click(*_element) != nullptr);
         }
         if (selector == @selector(accessibilityPerformIncrement) || selector == @selector(accessibilityPerformDecrement)) {
             return static_cast<bool>(_element->values.on_step);
@@ -327,7 +336,7 @@ void RoleElement::set(Accessibility const &accessibility, bool is_enabled) {
     if (!new_value || view_.window == nil) {
         return;
     }
-    if (values.role != Role::MenuItem) {
+    if (values.role != Role::MenuItem && values.role != Role::ListItem) {
         NSAccessibilityPostNotification(view_, NSAccessibilityValueChangedNotification);
     } else if (values.selected.value_or(false)) {
         NSAccessibilityPostNotification(view_, NSAccessibilityFocusedUIElementChangedNotification);
@@ -430,9 +439,13 @@ std::string accessibility_text(layout::Element const &element) {
     return text;
 }
 
+bool is_highlighted(RoleElement const &item) {
+    return (item.values.role == Role::MenuItem || item.values.role == Role::ListItem) && item.values.selected.value_or(false);
+}
+
 id highlighted_item(layout::Element const &element) {
     auto const *item = dynamic_cast<RoleElement const *>(&element);
-    if (item != nullptr && item->values.role == Role::MenuItem && item->values.selected.value_or(false)) {
+    if (item != nullptr && is_highlighted(*item)) {
         return item->view();
     }
     for (layout::Element const *child : element.children()) {

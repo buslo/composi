@@ -75,7 +75,7 @@ void App::WindowTree::destroy(PlatformHandle handle) {
     Tree::destroy(handle);
 }
 
-App::App(NodeBuilder content) : composition_(std::move(content), tree_) {
+App::App(NodeBuilder content) : composition_(system_.around(std::move(content)), tree_) {
     start_loop_messages();
     g_ui_thread = GetCurrentThreadId();
     Graphics::get().lost = [] {

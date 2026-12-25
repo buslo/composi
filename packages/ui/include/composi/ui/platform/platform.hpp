@@ -12,6 +12,9 @@ namespace composi::ui {
 /// The accent color of the system settings, at this moment.
 Color accent_color();
 
+/// The light or dark mode of the system settings, at this moment. An app reads the Local system_appearance.
+Appearance read_system_appearance();
+
 /// The keys as a menu shows them: "⇧⌘S".
 std::string shortcut_label(Shortcut const &shortcut);
 

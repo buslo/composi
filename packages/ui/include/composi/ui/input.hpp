@@ -36,6 +36,9 @@ struct Drag {
     layout::Point at;    // the pointer
     layout::Point start; // the place of the press
     layout::Size size;   // of the element, now
+    bool command = false; // the keys that are down. On Windows, `command` is the Ctrl key
+    bool shift = false;
+    int clicks = 1; // 2 for the second press of a double click
 };
 
 /// Runs `action` from the press to the release, also while the pointer is outside of the element:

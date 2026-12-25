@@ -138,9 +138,29 @@ ItemRange LazyStackElement::range_for(double start, double end) const {
     return items_between(start - screen, end + screen);
 }
 
-bool LazyStackElement::show(double start, double end, Element const *focused) {
+bool LazyStackElement::has_new_length() const {
     double const placed = axis_ == Axis::Vertical ? frame().size.height : frame().size.width;
-    if (std::abs(placed - length()) > 0.5) {
+    return std::abs(placed - length()) > 0.5;
+}
+
+std::optional<LazyStackElement::Part> LazyStackElement::take_reveal() {
+    if (reveal_.version == revealed_ || has_new_length()) {
+        return std::nullopt;
+    }
+    auto const found = std::ranges::find(*keys_, reveal_.key);
+    if (found == keys_->end()) {
+        revealed_ = reveal_.version;
+        return std::nullopt;
+    }
+    auto const item = static_cast<std::size_t>(found - keys_->begin());
+    if (std::ranges::contains(indices_, item)) {
+        revealed_ = reveal_.version; // its length is known, so this part is the final one
+    }
+    return Part{offsets_[item], offsets_[item + 1] - options_.spacing};
+}
+
+bool LazyStackElement::show(double start, double end, Element const *focused) {
+    if (has_new_length()) {
         return true; // the size came from the old estimate, so the visible part is not correct before the next layout
     }
     anchor_.reset();
@@ -174,13 +194,18 @@ struct LazyStackNode : LayoutNode {
     std::vector<std::size_t> indices;
     Stack options;
     std::function<void(LazyItems)> request;
+    RevealItem reveal;
     NodeList content; // one node for each index
 
     explicit LazyStackNode(Axis a) : axis(a) {}
     NodeList build_content() const override { return content; }
     std::size_t identity_salt() const override { return static_cast<std::size_t>(axis); }
     std::unique_ptr<Element> make_element() const override { return std::make_unique<LazyStackElement>(axis); }
-    void update(Element &element) const override { static_cast<LazyStackElement &>(element).set(keys, items, indices, options, request); }
+    void update(Element &element) const override {
+        auto &stack = static_cast<LazyStackElement &>(element);
+        stack.set(keys, items, indices, options, request);
+        stack.set_reveal(reveal);
+    }
 };
 
 /// The items, and the keys that the range belongs to.
@@ -222,7 +247,7 @@ std::vector<std::size_t> find_indices(LazyItems const &items, std::vector<std::s
     return indices;
 }
 
-Chain lazy_stack(Axis axis, std::size_t count, std::function<std::size_t(std::size_t)> const &key, std::function<void(std::size_t)> item, Stack options) {
+Chain lazy_stack(Axis axis, std::size_t count, std::function<std::size_t(std::size_t)> const &key, std::function<void(std::size_t)> item, Stack options, RevealItem reveal = {}) {
     std::vector<std::size_t> all(count);
     for (std::size_t i = 0; i < count; ++i) {
         all[i] = key(i);
@@ -239,6 +264,7 @@ Chain lazy_stack(Axis axis, std::size_t count, std::function<std::size_t(std::si
         node->items = {find_range(now, *keys), now.items.kept};
         node->indices = find_indices(node->items, *keys);
         node->options = options;
+        node->reveal = reveal;
         node->request = [=](LazyItems items) { shown = Shown{keys, items}; };
         for (std::size_t const i : node->indices) {
             NodeBuilder const content = [=] { (*shared_item)(i); };
@@ -252,8 +278,8 @@ Chain lazy_stack(Axis axis, std::size_t count, std::function<std::size_t(std::si
 
 } // namespace
 
-Chain LazyColumn(std::size_t count, std::function<std::size_t(std::size_t)> const &key, std::function<void(std::size_t)> item, Stack options) {
-    return lazy_stack(Axis::Vertical, count, key, std::move(item), options);
+Chain LazyColumn(std::size_t count, std::function<std::size_t(std::size_t)> const &key, std::function<void(std::size_t)> item, Stack options, RevealItem reveal) {
+    return lazy_stack(Axis::Vertical, count, key, std::move(item), options, reveal);
 }
 
 Chain LazyRow(std::size_t count, std::function<std::size_t(std::size_t)> const &key, std::function<void(std::size_t)> item, Stack options) {

@@ -123,6 +123,7 @@ bool ScrollElement::request_items() {
         if (!is_in_use(element->view_)) {
             continue; // it is hidden, so it had no layout and its lazy stacks can be gone
         }
+        element->reveal_items();
         NSRect const visible = element->view_.contentView.bounds;
         double const start = element->along(visible.origin);
         double const end = start + element->along(Size{visible.size.width, visible.size.height});
@@ -138,6 +139,31 @@ bool ScrollElement::request_items() {
         }
     }
     return requested;
+}
+
+void ScrollElement::reveal_items() {
+    for (Lazy const &lazy : lazy_) {
+        auto const part = lazy.stack->take_reveal();
+        if (!part) {
+            continue;
+        }
+        NSClipView *clip = view_.contentView;
+        NSRect target = clip.bounds;
+        double const now = along(target.origin);
+        double const length = along(Size{target.size.width, target.size.height});
+        // At an end, what is next to the list is visible too, if there is space.
+        double const start = part->start <= 0 && lazy.offset + part->end <= length ? -placed_insets_.top : lazy.offset + part->start - placed_insets_.top;
+        double const last = lazy.offset + part->end + placed_insets_.bottom - length;
+        bool const is_last = part->end >= along(lazy.stack->frame().size) - 0.5 && along(content_) - lazy.offset - part->start <= length;
+        double const end = is_last ? along(content_) + placed_insets_.bottom - length : last;
+        double const next = start < now ? start : std::max(now, std::min(end, start));
+        if (std::abs(next - now) < 0.5) {
+            continue;
+        }
+        (axis_ == Axis::Vertical ? target.origin.y : target.origin.x) = next;
+        [clip scrollToPoint:[clip constrainBoundsRect:target].origin];
+        [view_ reflectScrolledClipView:clip];
+    }
 }
 
 void ScrollElement::find_lazy(layout::Element &element, double offset) {

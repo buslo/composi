@@ -268,4 +268,17 @@ TEST(WindowMetrics, HasTheSizeTiersOfTheWindow) {
     EXPECT_EQ(runs[2].height_tier, SizeTier::Medium);
 }
 
+TEST(App, TheContentFollowsTheAppearanceOfTheSystem) {
+    NSApplication *app = [NSApplication sharedApplication];
+    NSAppearance *before = app.appearance;
+    app.appearance = [NSAppearance appearanceNamed:NSAppearanceNameAqua];
+    std::vector<Appearance> seen;
+    Fixture f([&] { seen.push_back(system_appearance.current()); });
+    seen = {seen.back()};
+    app.appearance = [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
+    f.app.update();
+    app.appearance = before;
+    EXPECT_EQ(seen, (std::vector{Appearance::Light, Appearance::Dark}));
+}
+
 } // namespace composi::ui

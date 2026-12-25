@@ -10,25 +10,25 @@
 namespace composi::ui {
 namespace {
 
-struct List {
-    bool operator==(List const &) const = default;
+struct Home {
+    bool operator==(Home const &) const = default;
 };
 struct Item {
     int id = 0;
     bool operator==(Item const &) const = default;
 };
-using Route = std::variant<List, Item>;
+using Route = std::variant<Home, Item>;
 
 } // namespace
 
 TEST(NavigationStack, AltLeftGoesBackAndTheInputGetsItsFocusBack) {
-    NavigationPath<Route> const path{List{}};
+    NavigationPath<Route> const path{Home{}};
     State text{""};
     State other{""};
     State focused{true};
     Fixture f([=] {
         NavigationStack(path, {
-                                  [=](List) { TextField(text) | Focused{focused}; },
+                                  [=](Home) { TextField(text) | Focused{focused}; },
                                   [=](Item const &) { TextField(other); },
                               });
     });
@@ -42,7 +42,7 @@ TEST(NavigationStack, AltLeftGoesBackAndTheInputGetsItsFocusBack) {
     f.key({.key = kTabKey}); // the back button
     f.key({.key = kTabKey}); // the input, which must not take the key
     EXPECT_TRUE(f.key({.key = kLeftKey, .option = true}, VK_LEFT));
-    EXPECT_EQ(path.current(), Route{List{}});
+    EXPECT_EQ(path.current(), Route{Home{}});
     EXPECT_EQ(f.window().focused(), input);
     EXPECT_TRUE(focused.peek());
 }

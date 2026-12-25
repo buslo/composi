@@ -4,6 +4,7 @@
 #include "composi/composition/node_builder.hpp"
 #include "composi/layout/tree.hpp"
 #include "composi/reactive/state.hpp"
+#include "composi/ui/platform/app_content.hpp"
 
 #include <string>
 #include <unordered_set>
@@ -36,6 +37,9 @@ public:
 
     /// Call it after each scroll. It asks for the new items of the lazy stacks, and finds the elements below the pointer again.
     void scrolled(WindowElement &window);
+
+    /// Call it after a change of the system settings.
+    void refresh_system() const { system_.refresh(); }
 
     std::vector<WindowElement *> windows();
 
@@ -70,6 +74,7 @@ private:
 
     Menus menus_;
     State<int> menu_version_{0};
+    SystemValues system_;
     WindowTree tree_;
     Composition composition_;
     bool updating_ = false; // a new native window reports its size during an update

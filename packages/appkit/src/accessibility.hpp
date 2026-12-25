@@ -55,7 +55,12 @@ id accessibility_hit(id object, NSPoint point);
 /// Joins the texts and the labels inside `element`.
 std::string accessibility_text(layout::Element const &element);
 
-/// The MenuItem with the highlight inside `element`, or nil. The focus stays on the menu, and VoiceOver must follow the highlight.
+class RoleElement;
+
+/// True for a selected MenuItem or ListItem.
+bool is_highlighted(RoleElement const &item);
+
+/// The first one of these inside `element`, or nil. The focus stays on the menu or on the list, and VoiceOver must follow the highlight.
 id highlighted_item(layout::Element const &element);
 
 /// True if `view` is a part of an element with a role, so VoiceOver must not see it.

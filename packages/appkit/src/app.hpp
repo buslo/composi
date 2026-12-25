@@ -3,6 +3,7 @@
 #include "composi/composition/composition.hpp"
 #include "composi/composition/node_builder.hpp"
 #include "composi/layout/tree.hpp"
+#include "composi/ui/platform/app_content.hpp"
 
 #import <AppKit/AppKit.h>
 
@@ -37,6 +38,9 @@ public:
     /// Reports a new focus to the app. During an update it does nothing, because the update reports the result at its end.
     static void focus_moved();
 
+    /// Call it after a change of the system settings.
+    void refresh_system() const { system_.refresh(); }
+
     std::vector<WindowElement *> windows();
 
 private:
@@ -58,6 +62,7 @@ private:
         PlatformHandle leaving_ = nullptr;       // from will_remove() to its destroy()
     };
 
+    SystemValues system_;
     WindowTree tree_;
     Composition composition_;
     NSPoint next_place_ = NSZeroPoint;

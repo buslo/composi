@@ -96,4 +96,20 @@ TEST(SplitView, VoiceOverMovesTheLine) {
     EXPECT_EQ(*width, 70);
 }
 
+TEST(SplitView, TheLineLeavesWithAHiddenPane) {
+    State width{80.0};
+    State hidden{false};
+    Fixture f([=] {
+        auto const white = [] { Fill(Rectangle{}, Color{1, 1, 1}); };
+        SplitView(width, {.min = 40, .hidden = *hidden, .line = Color{1, 0, 0}}, white, white) | Frame{.width = 180} | Padding{10, 0};
+    });
+    EXPECT_EQ(Bitmap(f.root()).at(90, 50), (Pixel{255, 0, 0}));
+    hidden = true;
+    f.app.update();
+    Bitmap const after(f.root());
+    for (int const x : {8, 9, 10, 11, 90}) { // it does not cover what is next to the split view
+        EXPECT_EQ(after.at(x, 50), (Pixel{255, 255, 255})) << x;
+    }
+}
+
 } // namespace composi::ui

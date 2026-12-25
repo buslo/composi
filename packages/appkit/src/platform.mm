@@ -15,6 +15,11 @@ Color accent_color() {
     return {color.redComponent, color.greenComponent, color.blueComponent};
 }
 
+Appearance read_system_appearance() {
+    NSAppearanceName const name = [NSApplication.sharedApplication.effectiveAppearance bestMatchFromAppearancesWithNames:@[ NSAppearanceNameAqua, NSAppearanceNameDarkAqua ]];
+    return [name isEqualToString:NSAppearanceNameDarkAqua] ? Appearance::Dark : Appearance::Light;
+}
+
 std::string shortcut_label(Shortcut const &shortcut) {
     static std::array<std::pair<std::string, char const *>, 9> const symbols{{
         {kReturnKey, "↩"},

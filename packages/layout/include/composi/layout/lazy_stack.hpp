@@ -14,6 +14,13 @@
 
 namespace composi::layout {
 
+/// Asks a lazy stack to scroll until one item is visible. It does so one time for each new `version`.
+struct RevealItem {
+    std::size_t key = 0;
+    std::size_t version = 0; // 0 asks for nothing
+    bool operator==(RevealItem const &) const = default;
+};
+
 /// A Column for a long list. It creates only the items near the visible part of the Scroll around it:
 ///   auto const all = std::make_shared<std::vector<Message> const>(*messages);
 ///   Scroll([=] {
@@ -23,7 +30,7 @@ namespace composi::layout {
 /// An item loses its State when it goes far out of view, so keep a State that must stay in the model.
 /// The item with the keyboard focus stays, also out of view.
 /// It needs a vertical Scroll around it, or the layout gives a std::logic_error. Other elements can come before and after it in the same Scroll.
-Chain LazyColumn(std::size_t count, std::function<std::size_t(std::size_t)> const &key, std::function<void(std::size_t)> item, Stack options = {});
+Chain LazyColumn(std::size_t count, std::function<std::size_t(std::size_t)> const &key, std::function<void(std::size_t)> item, Stack options = {}, RevealItem reveal = {});
 
 /// The same as LazyColumn, from left to right, in a horizontal Scroll: `Scroll({.axis = Axis::Horizontal}, [=] { LazyRow(...); })`.
 /// It is as high as the highest item that exists now. Use a Frame with a height if the items have different heights.
@@ -64,6 +71,17 @@ public:
     /// Empty if no item was there, or if that item is gone.
     std::optional<double> anchor() const;
 
+    void set_reveal(RevealItem reveal) { reveal_ = reveal; }
+
+    /// A part of the stack, from `start` to `end`.
+    struct Part {
+        double start;
+        double end;
+    };
+
+    /// The item that must become visible, or nothing. The part is an estimate until the item exists, so the scroll asks again after each layout.
+    std::optional<Part> take_reveal();
+
     Axis axis() const { return axis_; }
 
     /// A scroll of the platform calls connect() when it finds this element. Without that, nobody calls show().
@@ -83,6 +101,7 @@ private:
     Proposal space_for_item(Proposal proposal) const;
     void keep_lengths(Keys const &next);
     void measure_items(Proposal space);
+    bool has_new_length() const; // the frame is from the layout before
     double end() const { return offsets_.back(); }
     double length() const; // of all items, without the last spacing
     std::size_t item_at(double place) const;
@@ -100,6 +119,8 @@ private:
     std::vector<double> offsets_{0};             // the start of each item, and the end of the last one
     std::optional<double> estimate_;             // the mean length of the first items. It stays, so that the scroll bar is calm
     std::optional<Anchor> anchor_;
+    RevealItem reveal_;
+    std::size_t revealed_ = 0; // the last version that is done
 };
 
 } // namespace composi::layout

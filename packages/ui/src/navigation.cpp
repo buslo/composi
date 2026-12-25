@@ -52,7 +52,9 @@ struct ScreenInfo {
 
     bool is_known = false; // false in the first run with this screen
     bool hidden = false;
-    bool changes_at_once = false; // the last change of `hidden` came from the width or from the sidebar, and not from the path
+    // What changed `hidden` the last time, if it was not the path.
+    bool changes_at_once = false; // the width
+    bool is_sidebar = false;      // the app, which hid the sidebar or showed it
 };
 
 Local<std::shared_ptr<ScreenInfo>> const screen_info{nullptr};
@@ -200,11 +202,15 @@ std::size_t detail::next_screen_id() {
 
 namespace {
 
+/// The sidebar moves out over the left edge, together with the line. The space of its pane closes with the same time and curve.
+constexpr AnimationOptions kSidebarAnimation{};
+AsymmetricTransition const kSidebarMotion{.enter = {.opacity = 1, .offset_fraction = {-1, 0}, .animation = kSidebarAnimation}, .exit = {.opacity = 1, .offset_fraction = {-1, 0}, .animation = kSidebarAnimation}};
+
 /// What the last run of a stack leaves for the next one.
 struct LastRun {
     std::size_t front = 0; // the id of the screen in front
     NavigationTransition transition;
-    bool is_split = false;
+    std::size_t columns = 1;
 };
 
 /// One open screen, with its place in the stack.
@@ -217,19 +223,19 @@ struct Page {
     AsymmetricTransition below;
 };
 
-/// Runs in the component of the stack. With `is_split`, the first screen has its own place, and the second one is the first of the stack.
-std::vector<Page> make_pages(std::vector<detail::AnyScreen> const &screens, bool is_split, bool sidebar_hidden) {
+/// Runs in the component of the stack. The last column is the stack. Each column before it has one screen, which is always visible.
+std::vector<Page> make_pages(std::vector<detail::AnyScreen> const &screens, std::size_t columns, bool sidebar_hidden) {
     auto &last = remember([] { return LastRun{}; });
     NavigationTransition const from_style = navigation_style.current().transition();
-    std::size_t const first = is_split ? 1 : 0;
+    std::size_t const first = columns - 1; // of the stack
 
     // Here and not in the screen, because the next screen shows the title of this one.
     std::vector<std::shared_ptr<ScreenInfo>> infos;
     for (detail::AnyScreen const &screen : screens) {
         key(screen.id, [&] { infos.push_back(remember([] { return std::make_shared<ScreenInfo>(); })); });
     }
-    // The first screen in its own place has no motion, because a click in the sidebar only replaces the other side.
-    auto const transition_of = [&](std::size_t i) { return is_split && i <= first ? NavigationTransition::None : (*infos[i]->transition).value_or(from_style); };
+    // The first screen of a column has no motion, because a click in a list only replaces what is next to it.
+    auto const transition_of = [&](std::size_t i) { return columns > 1 && i <= first ? NavigationTransition::None : (*infos[i]->transition).value_or(from_style); };
     NavigationTransition const front = transition_of(infos.size() - 1);
     bool const front_left = last.front != 0 && !std::ranges::contains(screens, last.front, &detail::AnyScreen::id);
 
@@ -243,9 +249,10 @@ std::vector<Page> make_pages(std::vector<detail::AnyScreen> const &screens, bool
         if (!is_front) {
             info.cover = front;
         }
-        bool const hidden = is_split && i == 0 ? sidebar_hidden : !is_front;
+        bool const hidden = i >= first ? !is_front : i == 0 && sidebar_hidden;
         if (hidden != std::exchange(info.hidden, hidden)) {
-            info.changes_at_once = i == 0 && (is_split || last.is_split);
+            info.is_sidebar = i < first && columns == last.columns;
+            info.changes_at_once = !info.is_sidebar && i + 1 < std::max(columns, last.columns);
         }
         NavigationTransition const own = transition_of(i);
         pages.push_back({
@@ -255,10 +262,10 @@ std::vector<Page> make_pages(std::vector<detail::AnyScreen> const &screens, bool
             .hidden = hidden,
             // A screen that replaces another one comes from the side where the other one does not go.
             .top = {.enter = info.replaced ? info.replaced->below.enter : own.top.enter, .exit = own.top.exit},
-            .below = info.changes_at_once ? NavigationTransition::None.below : info.cover.value_or(from_style).below,
+            .below = info.is_sidebar ? kSidebarMotion : info.changes_at_once ? NavigationTransition::None.below : info.cover.value_or(from_style).below,
         });
     }
-    last = {screens.back().id, front, is_split};
+    last = {screens.back().id, front, columns};
     return pages;
 }
 
@@ -278,7 +285,7 @@ Chain page_box(NodeBuilder content) { return Box(std::move(content)) | Frame{kIn
 
 Chain detail::navigation_stack(std::function<std::vector<AnyScreen>()> screens, std::function<void()> back) {
     return component([=] {
-        page_box([=, pages = make_pages(screens(), false, false)] {
+        page_box([=, pages = make_pages(screens(), 1, false)] {
             for (Page const &page : pages) {
                 draw_page(page, back);
             }
@@ -288,22 +295,39 @@ Chain detail::navigation_stack(std::function<std::vector<AnyScreen>()> screens, 
 
 Chain detail::navigation_split_view(std::function<std::vector<AnyScreen>()> screens, std::function<void()> back, State<double> width, NavigationSplitViewOptions options) {
     return component([=] {
-        bool const is_split = window_metrics.current().width_tier >= options.split_from;
-        auto const pages = make_pages(screens(), is_split, options.hidden);
-        SplitViewOptions const split{.min = options.min, .max = options.max, .min_rest = options.min_rest, .hidden = options.hidden, .line = options.line};
-        split_panes(
-            width, split, !is_split,
-            [=] { page_box([=] { draw_page(pages[0], back); }); },
-            [=] {
+        SizeTier const tier = window_metrics.current().width_tier;
+        std::size_t const columns = tier < options.split_from ? 1 : !options.list || tier < options.list->split_from ? 2 : 3;
+        auto const pages = make_pages(screens(), columns, options.hidden);
+
+        /// The screens [from, to), or the placeholder if this column is empty.
+        auto const column = [=](std::size_t from, std::size_t to, NodeBuilder const &placeholder) -> NodeBuilder {
+            return [=] {
                 page_box([=] {
-                    if (is_split && pages.size() == 1) {
-                        Box(options.placeholder) | Frame{kInfinity, kInfinity};
+                    if (placeholder && pages.size() <= from) {
+                        Box(placeholder) | Frame{kInfinity, kInfinity};
                     }
-                    for (std::size_t i = 1; i < pages.size(); ++i) {
+                    for (std::size_t i = from; i < std::min(to, pages.size()); ++i) {
                         draw_page(pages[i], back);
                     }
                 });
-            });
+            };
+        };
+        NodeBuilder const second = columns > 1 ? options.placeholder : NodeBuilder{};
+        NodeBuilder const third = columns > 2 ? options.detail_placeholder : NodeBuilder{};
+
+        SplitViewOptions split{.min = options.min, .max = options.max, .min_rest = options.min_rest, .hidden = options.hidden, .line = options.line};
+        if (!options.list) {
+            split_panes(width, split, columns == 1, column(0, 1, {}), column(1, pages.size(), second)) | Animated{options.hidden, kSidebarAnimation};
+            return;
+        }
+        // The second screen has its own pane in each form, so it stays in its place in the tree.
+        SplitViewOptions const inside{.min = options.list->min, .max = options.list->max, .min_rest = options.min_rest, .line = options.line};
+        if (columns == 3) {
+            split.min_rest += options.list->min + 1; // and the line
+        }
+        split_panes(width, split, columns == 1, column(0, 1, {}), [=] {
+            split_panes(options.list->width, inside, columns < 3, column(1, 2, second), column(2, pages.size(), third));
+        }) | Animated{options.hidden, kSidebarAnimation};
     });
 }
 

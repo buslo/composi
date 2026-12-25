@@ -540,8 +540,8 @@ void WindowElement::pointer_pressed(Point at, int clicks, WPARAM keys) {
     for (Visual *visual : visuals) {
         pressed_ = visual; // before the call, because the press can end at once
         if (visual->press({.at = local_point(*visual, at), .keys = keys, .clicks = clicks})) {
-            if (!visual->lets_drag_out()) {
-                draggable_ = nullptr; // the scroll bar knows this only after the press
+            if (!visual->lets_drag_out() && draggable_ != nullptr && !static_cast<Visual *>(draggable_)->is_inside(*visual)) {
+                draggable_ = nullptr; // the scroll bar knows this only after the press. A Draggable inside an OnDrag works
             }
             return;
         }
@@ -969,6 +969,7 @@ LRESULT WindowElement::message(UINT message, WPARAM wparam, LPARAM lparam) {
                 for (WindowElement *window : app->windows()) {
                     window->redraw();
                 }
+                app->refresh_system();
                 app->update();
             }
         });

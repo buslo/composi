@@ -12,6 +12,7 @@
 #include <concepts>
 #include <cstddef>
 #include <functional>
+#include <optional>
 #include <source_location>
 #include <string>
 #include <type_traits>
@@ -31,6 +32,16 @@
 ///   });
 namespace composi::ui {
 
+/// The middle column of a NavigationSplitView with three columns.
+struct NavigationListOptions {
+    State<double> width;
+    double min = 220; // the limits of the width
+    double max = 420;
+
+    /// The smallest tier of the window with three columns. A narrower window has two, and the middle one becomes the first screen of the stack.
+    SizeTier split_from = SizeTier::Expanded;
+};
+
 struct NavigationSplitViewOptions {
     /// The smallest tier of the window with both sides. In a narrower window, the view is a NavigationStack.
     /// It is the tier of the whole window, so use Expanded if the view has something next to it.
@@ -40,10 +51,14 @@ struct NavigationSplitViewOptions {
     double max = 320;
     double min_rest = 320; // the smallest width of the other side. It wins over `min`
 
-    /// Hides the sidebar while the view has both sides. It keeps its State.
+    /// Hides the sidebar while the view has both sides. It keeps its State. A change moves the sidebar and the line over the left edge.
     bool hidden = false;
 
-    NodeBuilder placeholder = {}; // what the other side shows while only the first screen is open
+    /// With a value, a wide window has three columns: the first screen, the second one, and a stack with the others.
+    std::optional<NavigationListOptions> list = {};
+
+    NodeBuilder placeholder = {};        // what the column after the sidebar shows while only the first screen is open
+    NodeBuilder detail_placeholder = {}; // what the third column shows while no screen is in it
     ColorStyle line = {0.5, 0.5, 0.5, 0.3};
 };
 
@@ -108,6 +123,24 @@ public:
     /// Opens a screen directly on top of the first one, in place of all the others. This is for a list in the first screen,
     /// such as the sidebar of a NavigationSplitView. If the screen is already there, it keeps its State.
     void select(Route route) const { set({entries_.peek().front().route, std::move(route)}); }
+
+    /// The same on top of the screen of `below`, for a list in the middle column: `path.select_on(NoteList{folder}, OpenNote{id})`.
+    /// If `below` is not open, it opens too, on top of the first screen.
+    void select_on(Route const &below, Route route) const {
+        std::vector<Route> next;
+        for (Entry const &entry : entries_.peek()) {
+            next.push_back(entry.route);
+            if (entry.route == below) {
+                break;
+            }
+        }
+        if (next.back() != below) {
+            next.erase(next.begin() + 1, next.end());
+            next.push_back(below);
+        }
+        next.push_back(std::move(route));
+        set(std::move(next));
+    }
 
     /// Replaces the whole path, for example for a link into the app: `path.set({Inbox{}, Thread{42}})`.
     /// The screens at the start that are the same keep their State. An empty path does nothing.
@@ -193,6 +226,8 @@ Chain NavigationStack(NavigationPath<Route> path, std::type_identity_t<Navigatio
 ///       [=](Inbox) { inbox(path); },                          // a click there runs path.select(Thread{42})
 ///       [=](Thread const &route) { thread(route.id, path); },
 ///   });
+/// With `.list`, a window of SizeTier::Expanded has a third column between them, for the second screen:
+///   NavigationSplitView(path, width, {.list = NavigationListOptions{.width = list_width}}, { ... });
 /// In a window of SizeTier::Compact, it looks and works like one NavigationStack. Each screen keeps its State when that changes.
 /// The user can drag the line, which writes `width`. A NavigationStyle and the modifiers of a screen work as in a NavigationStack.
 template <class Route>

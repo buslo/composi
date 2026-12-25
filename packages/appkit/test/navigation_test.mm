@@ -19,14 +19,14 @@
 namespace composi::ui {
 namespace {
 
-struct List {
-    bool operator==(List const &) const = default;
+struct Home {
+    bool operator==(Home const &) const = default;
 };
 struct Item {
     int id = 0;
     bool operator==(Item const &) const = default;
 };
-using Route = std::variant<List, Item>;
+using Route = std::variant<Home, Item>;
 
 /// The labels of the window for VoiceOver, with a space after each one.
 std::string labels(Fixture &f) {
@@ -41,7 +41,7 @@ std::string labels(Fixture &f) {
 NodeBuilder stack(NavigationPath<Route> path) {
     return [=] {
         NavigationStack(path, {
-                                  [](List) { Text("list"); },
+                                  [](Home) { Text("list"); },
                                   [](Item const &item) { Text("item " + std::to_string(item.id)) | NavigationTitle{"Item"}; },
                               });
     };
@@ -50,27 +50,27 @@ NodeBuilder stack(NavigationPath<Route> path) {
 } // namespace
 
 TEST(NavigationPath, HoldsTheOpenScreensAndNeverLosesTheFirstOne) {
-    NavigationPath<Route> const path{List{}};
+    NavigationPath<Route> const path{Home{}};
     path.pop();
-    EXPECT_EQ(path.routes(), std::vector<Route>{List{}});
+    EXPECT_EQ(path.routes(), std::vector<Route>{Home{}});
     path.push(Item{1});
     path.push(Item{1});
-    EXPECT_EQ(path.routes(), (std::vector<Route>{List{}, Item{1}, Item{1}}));
+    EXPECT_EQ(path.routes(), (std::vector<Route>{Home{}, Item{1}, Item{1}}));
     EXPECT_EQ(path.current(), Route{Item{1}});
     path.set({});
     EXPECT_EQ(path.routes().size(), 3U);
 
     auto const before = path.entries();
-    path.set({List{}, Item{1}, Item{2}});
+    path.set({Home{}, Item{1}, Item{2}});
     auto const after = path.entries();
     EXPECT_EQ(after[1].id, before[1].id); // the same screen
     EXPECT_NE(after[2].id, before[2].id);
     path.clear();
-    EXPECT_EQ(path.routes(), std::vector<Route>{List{}});
+    EXPECT_EQ(path.routes(), std::vector<Route>{Home{}});
 }
 
 TEST(NavigationStack, ShowsTheLastScreenWithItsTitleAndABackButton) {
-    NavigationPath<Route> const path{List{}};
+    NavigationPath<Route> const path{Home{}};
     Fixture f(stack(path));
     EXPECT_EQ(labels(f), "list ");
     path.push(Item{7});
@@ -82,8 +82,8 @@ TEST(NavigationStack, ShowsTheLastScreenWithItsTitleAndABackButton) {
 }
 
 TEST(NavigationStack, TheKeysGoBackOneScreen) {
-    NavigationPath<Route> const path{List{}};
-    path.set({List{}, Item{1}, Item{2}});
+    NavigationPath<Route> const path{Home{}};
+    path.set({Home{}, Item{1}, Item{2}});
     Fixture f(stack(path));
     EXPECT_TRUE(ShortcutElement::perform(key(@"[", NSEventModifierFlagCommand), f.window()));
     f.app.update();
@@ -95,13 +95,13 @@ TEST(NavigationStack, TheKeysGoBackOneScreen) {
 }
 
 TEST(NavigationStack, AWayBackFindsTheStateAndTheFocus) {
-    NavigationPath<Route> const path{List{}};
+    NavigationPath<Route> const path{Home{}};
     State text{""};
     State focused{false};
     auto const ends = std::make_shared<std::vector<int>>();
     Fixture f([=] {
         NavigationStack(path, {
-                                  [=](List) { TextField(text) | Focused{focused}; },
+                                  [=](Home) { TextField(text) | Focused{focused}; },
                                   [=](Item const &item) {
                                       Effect([=] { return [=] { ends->push_back(item.id); }; });
                                       Text("item");
@@ -130,14 +130,14 @@ TEST(NavigationStack, AWayBackFindsTheStateAndTheFocus) {
 }
 
 TEST(NavigationStack, TheBarFollowsTheContent) {
-    NavigationPath<Route> const path{List{}};
+    NavigationPath<Route> const path{Home{}};
     State name{"One"};
     State other{false};
     State count{0};
     auto const runs = std::make_shared<int>(0);
     Fixture f([=] {
         NavigationStack(path, {
-                                  [=](List) {
+                                  [=](Home) {
                                       ++*runs;
                                       int const now = *count;
                                       if (*other) {
@@ -164,7 +164,7 @@ TEST(NavigationStack, TheBarFollowsTheContent) {
 }
 
 TEST(NavigationStack, AStyleDrawsTheBar) {
-    NavigationPath<Route> const path{List{}};
+    NavigationPath<Route> const path{Home{}};
     path.push(Item{3});
     Fixture f([=] {
         Box(stack(path)) | NavigationStyle{[](NavigationStyleConfiguration const &configuration) {
@@ -178,13 +178,13 @@ TEST(NavigationStack, AStyleDrawsTheBar) {
 }
 
 TEST(NavigationStack, AStyleGetsTheTitleOfTheScreenBefore) {
-    NavigationPath<Route> const path{List{}};
+    NavigationPath<Route> const path{Home{}};
     path.push(Item{1});
     State name{"One"};
     Fixture f([=] {
         Box([=] {
             NavigationStack(path, {
-                                      [=](List) { Text("list") | NavigationTitle{*name}; },
+                                      [=](Home) { Text("list") | NavigationTitle{*name}; },
                                       [](Item const &) { Text("item") | NavigationTitle{"Item"}; },
                                   });
         }) | NavigationStyle{[](NavigationStyleConfiguration const &configuration) {
@@ -207,7 +207,7 @@ TEST(NavigationStack, AStyleGetsTheTitleOfTheScreenBefore) {
 }
 
 TEST(NavigationStack, TheLargeTitleStyleHasAllTheParts) {
-    NavigationPath<Route> const path{List{}};
+    NavigationPath<Route> const path{Home{}};
     path.push(Item{3});
     Fixture f([=] { Box(stack(path)) | NavigationStyle::LargeTitle.with(Transition{.animation = {.duration = 0}}); });
     EXPECT_EQ(labels(f), "Back Item item 3 ");

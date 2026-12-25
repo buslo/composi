@@ -9,20 +9,21 @@ An app includes `composi/ui/widgets.hpp`, and links a platform package such as `
 
 | Half | Where | Content |
 | --- | --- | --- |
-| Our own elements | `packages/ui/src` | The controls, the menus, the dialogs, the forms, the styles, `SplitView`, `TabView`, `NavigationStack`, and `NavigationSplitView` |
+| Our own elements | `packages/ui/src` | The controls, the menus, the dialogs, the forms, the styles, `List`, `SplitView`, `TabView`, `NavigationStack`, and `NavigationSplitView` |
 | The platform | A platform package | The other functions of the headers, such as `Text`, `Fill`, `OnClick`, `Scroll`, and `Window` |
 
 The headers in `composi/ui/platform` are for a platform package, and not for an app. Some declare what the platform must supply:
 
 | Header | Content |
 | --- | --- |
-| `platform.hpp` | The accent color, the symbols of the keys, and the keys that go back |
+| `platform.hpp` | The accent color, the light or dark mode, the symbols of the keys, and the keys that go back |
 | `calendar.hpp` | The time zone, and the names and the formats of the dates, for a `DatePicker` |
 | `motion.hpp` | Motion that repeats, for a `Spinner` |
 | `overlay.hpp` | A panel in front of the window. Its look and its place are in this package |
 | `row_lines.hpp` | The lines between the rows of a `Section` |
 | `secondary_click.hpp` | A right click |
 | `window_content.hpp` | The content of a `Window`, with the metrics of the window. The platform gives the values |
+| `app_content.hpp` | The values of the system around the whole content of an app. The platform calls `refresh()` after a change |
 | `look.hpp` | `drawn_click()` and `control_keys()`. Its other parts are in this package |
 
 The others, such as `locals.hpp` and `menu_entries.hpp`, are helpers for both halves.
@@ -72,7 +73,7 @@ A `Form` does not scroll, so it also fits into a `Scroll` with other content. `G
 
 ### Styles of controls
 
-`ButtonStyle`, `ToggleStyle`, `SliderStyle`, `PickerStyle`, `ProgressViewStyle`, `TabViewStyle`, and `NavigationStyle` replace the whole look of a control. Each one is a function that gets the state of the control:
+`ButtonStyle`, `ToggleStyle`, `SliderStyle`, `PickerStyle`, `ProgressViewStyle`, `TabViewStyle`, `NavigationStyle`, and `ListStyle` replace the whole look of a control. Each one is a function that gets the state of the control:
 
 ```cpp
 ToggleStyle const square_toggle_style{[](ToggleStyleConfiguration const &configuration) {
@@ -97,6 +98,7 @@ In some controls, the place of a part depends on the value. The configuration th
 | `ProgressViewStyle` | `place_parts({.track, .filled, .shape})` | The length from the value, and the motion without a value. A style that is not a bar does not call it |
 | `TabViewStyle` | `tab(index, content)` and `pages()` | The click, the keys, the role for VoiceOver, and the pages. The style decides where the tabs are |
 | `NavigationStyle` | `back_button(content)`, `actions()`, and `screen()` | The click, the keys, and the label of the back button. The style decides where the bar is, and it knows the title of the screen before |
+| `ListStyle` | `row()` | The press, the keys, the role for VoiceOver, and the scroll. The style draws one row, and it knows if the list has the focus |
 | `PickerStyle` | `choice(index, content)` | The click, and the role for VoiceOver. The style puts the choices into a `Row`, a `Column`, or something else |
 
 `TabView` and `NavigationStack` come with more than one style:
@@ -179,7 +181,43 @@ The [size tier](#size-tiers) of the window selects the form. `.split_from` is th
 The other parts of an app can read the same tier, so they change together with the view. The view does not measure its own space: with something next to it, use `Expanded`.
 
 A click in the sidebar runs `path.select(route)`, which replaces the other side at once. In the small form, the same call moves the new screen in.
-There are only two columns. A third one needs another path.
+
+With `.list`, an `Expanded` window has three columns: the first screen, the second screen, and a stack with the others. The path is still the same.
+
+| Tier | Columns |
+| --- | --- |
+| `Expanded` | The sidebar, the list, and the stack |
+| `Medium` | The sidebar, and a stack that starts with the list |
+| `Compact` | One stack |
+
+A click in the list runs `path.select_on(list_route, route)`, which replaces only the third column. The list has its own pane in each form, so it keeps its `State` too.
+`.hidden` moves the sidebar out over the left edge, together with its line. A change of the tier has no motion.
+`.placeholder` and `.detail_placeholder` fill the columns that have no screen.
+
+## Lists
+
+`List` shows rows that the user can select. It has its own `Scroll` and a `LazyColumn`:
+
+```cpp
+State<std::optional<int>> selected{std::nullopt};
+List(ids, selected, [=](int id) { message_row(id); });
+```
+
+The type of the selection decides what the user can do:
+
+| Selection | Result |
+| --- | --- |
+| `State<std::optional<Id>>` | One row |
+| `State<std::vector<Id>>` | Each number of rows, with shift, cmd, and cmd-A. On Windows, Ctrl replaces cmd |
+| `{selected, select}` | One row that something else holds, such as a `NavigationPath` |
+
+The selection uses ids and not places, so it stays correct after a change of the order. A `List` does not remove the id of a row that is gone.
+
+A press selects a row when it starts, and gives the focus to the list. The focus does not go to a row, because a row out of view does not exist.
+A key can thus select a row that does not exist yet. The list gives a `RevealItem` with the key of that row to its `LazyColumn`, and the `Scroll` moves to it.
+
+`.around_row` adds modifiers around a whole row, with the part that the `ListStyle` draws: a `Draggable`, a `DropTarget`, or a `ContextMenu`. The same modifiers in the content of a row work only on the content.
+A press on one of several selected rows changes nothing until the release, because it can be the start of a drag of all of them. VoiceOver reads a row as one element.
 
 ## Size tiers
 
@@ -196,6 +234,16 @@ The layout writes a new tier with `after_layout()`, and the components and the l
 
 A tier describes the whole window, and not the place of the component.
 
+## The light and dark mode
+
+`system_appearance.current()` is `Appearance::Light` or `Appearance::Dark`. A component that reads it runs again when the user changes the mode of the system:
+
+```cpp
+ProvideTheme(system_appearance.current() == Appearance::Dark ? kDark : kLight, [] { ... });
+```
+
+The app selects the theme, because only the app knows its colors. An app without a theme needs nothing: a text without a `Foreground` and a `Material` follow the system by themselves.
+
 ## Split views
 
 `SplitView` has two panes, because a pane can contain another `SplitView`. The length belongs to one pane, and the other one gets the rest.
@@ -207,4 +255,5 @@ A pane that is short in a small window thus gets its length back. A drag starts 
 The line is one point wide, but the part that takes the drag has nine points. It is in front of both panes.
 
 `.hidden` removes the content of the pane with the length, as an `if` does. An `if` around the whole `SplitView` would also remove the other pane, with its `State`.
+The line then stays just outside of the split view. An `Animated{hidden}` around the split view thus moves it together with the panes.
 The two panes have the same type of node, so the reconciler matches them by their order.

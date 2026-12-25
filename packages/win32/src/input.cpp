@@ -99,7 +99,7 @@ void DragElement::report(DragPhase phase, Pointer const &pointer) {
     Point const at = pointer.at + rect_in_window().origin - origin_; // the drag itself can move the element
     auto const run = action;                                         // a copy, because the action can replace the original
     if (run) {
-        run({phase, at, start_, rect().size});
+        run({phase, at, start_, rect().size, (pointer.keys & MK_CONTROL) != 0, (pointer.keys & MK_SHIFT) != 0, pointer.clicks});
     }
 }
 
