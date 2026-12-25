@@ -3,14 +3,14 @@
 #include "file_url.hpp"
 #include "text.hpp"
 
-#include "compose/ui/clipboard.hpp"
+#include "composi/ui/clipboard.hpp"
 
 #include <filesystem>
 #include <optional>
 #include <string>
 #include <vector>
 
-namespace compose::ui {
+namespace composi::ui {
 
 std::optional<std::string> read_text(NSPasteboard *board) {
     NSString *text = [board stringForType:NSPasteboardTypeString];
@@ -40,4 +40,4 @@ void clipboard::set_text(std::string const &text) { write_text(NSPasteboard.gene
 std::vector<std::filesystem::path> clipboard::files() { return read_files(NSPasteboard.generalPasteboard); }
 void clipboard::set_files(std::vector<std::filesystem::path> const &files) { write_files(NSPasteboard.generalPasteboard, files); }
 
-} // namespace compose::ui
+} // namespace composi::ui

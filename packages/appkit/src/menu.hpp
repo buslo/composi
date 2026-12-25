@@ -1,10 +1,10 @@
 #pragma once
 
-#include "compose/composition/node_builder.hpp"
-#include "compose/layout/element.hpp"
-#include "compose/layout/node.hpp"
+#include "composi/composition/node_builder.hpp"
+#include "composi/layout/element.hpp"
+#include "composi/layout/node.hpp"
 
-#include "compose/ui/menu.hpp"
+#include "composi/ui/menu.hpp"
 
 #import <AppKit/AppKit.h>
 
@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace compose::ui {
+namespace composi::ui {
 
 /// The element of MenuBar(). It has no place in a window.
 class MenuBarElement : public layout::Element {
@@ -45,4 +45,4 @@ public:
     static bool perform(NSEvent *event, NSWindow *window);
 };
 
-} // namespace compose::ui
+} // namespace composi::ui

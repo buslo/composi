@@ -3,17 +3,17 @@
 #include "../src/presentation.hpp"
 #include "fixture.hpp"
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
-#include "compose/composition/component.hpp"
-#include "compose/reactive/state.hpp"
+#include "composi/composition/component.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <gtest/gtest.h>
 
 #include <stdexcept>
 #include <string>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 /// Sends a key to the view with the focus, and runs an update.
@@ -249,4 +249,4 @@ TEST(Shortcut, LeavesTheKeysOfAnInput) {
     EXPECT_EQ(clicks, 2);
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

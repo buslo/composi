@@ -1,10 +1,10 @@
-#include "compose/composition/component.hpp"
-#include "compose/composition/composition.hpp"
-#include "compose/composition/effect.hpp"
-#include "compose/composition/local.hpp"
-#include "compose/composition/node.hpp"
-#include "compose/reactive/drain.hpp"
-#include "compose/reactive/state.hpp"
+#include "composi/composition/component.hpp"
+#include "composi/composition/composition.hpp"
+#include "composi/composition/effect.hpp"
+#include "composi/composition/local.hpp"
+#include "composi/composition/node.hpp"
+#include "composi/reactive/drain.hpp"
+#include "composi/reactive/state.hpp"
 
 #include "support/recording_applier.hpp"
 #include "support/widgets.hpp"
@@ -15,17 +15,17 @@
 #include <utility>
 #include <vector>
 
-using compose::Component;
-using compose::Composition;
-using compose::drain;
-using compose::Local;
-using compose::Node;
-using compose::PlatformHandle;
-using compose::ProvideLocal;
-using compose::State;
-using compose::test_support::Box;
-using compose::test_support::RecordingApplier;
-using compose::test_support::Window;
+using composi::Component;
+using composi::Composition;
+using composi::drain;
+using composi::Local;
+using composi::Node;
+using composi::PlatformHandle;
+using composi::ProvideLocal;
+using composi::State;
+using composi::test_support::Box;
+using composi::test_support::RecordingApplier;
+using composi::test_support::Window;
 
 namespace {
 
@@ -107,9 +107,9 @@ TEST(Local, StaysWhenOnlyTheInnerComponentRunsAgain) {
 TEST(Local, AModifierSetsAValueForItsNode) {
     ThemeApplier ap;
     int runs = 0;
-    auto const themed = [](compose::Chain chain, std::string value) { return compose::wrap_locals(std::move(chain), {theme.with(std::move(value))}); };
+    auto const themed = [](composi::Chain chain, std::string value) { return composi::wrap_locals(std::move(chain), {theme.with(std::move(value))}); };
     Composition comp([&] {
-        themed(themed(Box(), "near"), "far") | compose::effect([&] { ++runs; });
+        themed(themed(Box(), "near"), "far") | composi::effect([&] { ++runs; });
         themed(Box([] { Box(); }), "outer");
         Box();
     },

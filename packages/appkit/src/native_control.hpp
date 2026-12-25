@@ -2,17 +2,17 @@
 
 #include "visual.hpp"
 
-#include "compose/layout/element.hpp"
-#include "compose/ui/controls.hpp"
+#include "composi/layout/element.hpp"
+#include "composi/ui/controls.hpp"
 
 #include <chrono>
 #include <functional>
 #include <optional>
 #include <string>
 
-@class ComposeTarget;
+@class ComposiTarget;
 
-namespace compose::ui {
+namespace composi::ui {
 
 /// The part that the native controls share. A subclass owns the view.
 class NativeControlElement : public layout::Element, public Visual {
@@ -31,7 +31,7 @@ protected:
     void connect(NSControl *control, std::function<void()> changed);
 
 private:
-    ComposeTarget *target_; // the control keeps no reference, so nothing calls `changed` after this element
+    ComposiTarget *target_; // the control keeps no reference, so nothing calls `changed` after this element
 };
 
 /// The element of DatePicker().
@@ -50,4 +50,4 @@ private:
     NSDatePicker *view_ = [[NSDatePicker alloc] initWithFrame:NSZeroRect];
 };
 
-} // namespace compose::ui
+} // namespace composi::ui

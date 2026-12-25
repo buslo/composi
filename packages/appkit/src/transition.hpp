@@ -2,10 +2,10 @@
 
 #include "visual.hpp"
 
-#include "compose/layout/element.hpp"
-#include "compose/ui/animation.hpp"
+#include "composi/layout/element.hpp"
+#include "composi/ui/animation.hpp"
 
-namespace compose::ui {
+namespace composi::ui {
 
 /// An element that can appear and disappear step by step: a TransitionElement or an OverlayElement.
 /// For the way out, its C++ elements go away at once and only the native views stay, so no old State can get a write.
@@ -44,4 +44,4 @@ void finish_exit();
 /// True for a view that only stays for its animation. It takes no clicks, and the Placer leaves it in its place.
 bool is_leaving(NSView *view);
 
-} // namespace compose::ui
+} // namespace composi::ui

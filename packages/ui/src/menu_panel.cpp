@@ -1,14 +1,14 @@
 // The menus in a window. MenuBar is in menu.mm, because the system shows that one.
-#include "compose/ui/platform/component.hpp"
-#include "compose/ui/platform/look.hpp"
-#include "compose/ui/platform/menu_entries.hpp"
-#include "compose/ui/platform/overlay.hpp"
-#include "compose/ui/platform/platform.hpp"
-#include "compose/ui/platform/secondary_click.hpp"
+#include "composi/ui/platform/component.hpp"
+#include "composi/ui/platform/look.hpp"
+#include "composi/ui/platform/menu_entries.hpp"
+#include "composi/ui/platform/overlay.hpp"
+#include "composi/ui/platform/platform.hpp"
+#include "composi/ui/platform/secondary_click.hpp"
 #include "drawn_controls.hpp"
 
-#include "compose/reactive/state.hpp"
-#include "compose/ui/widgets.hpp"
+#include "composi/reactive/state.hpp"
+#include "composi/ui/widgets.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -18,7 +18,7 @@
 #include <utility>
 #include <vector>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 using Index = std::optional<std::size_t>;
@@ -219,4 +219,4 @@ Chain operator|(Chain chain, ContextMenu menu) {
     });
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

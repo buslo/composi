@@ -1,14 +1,14 @@
 // Popover, Sheet, and Alert. The platform shows the panel, see overlay.hpp.
-#include "compose/ui/platform/overlay.hpp"
+#include "composi/ui/platform/overlay.hpp"
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
 #include <cstddef>
 #include <string>
 #include <utility>
 #include <vector>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 void alert_button(State<bool> const &open, AlertButton const &button, bool is_default) {
@@ -66,4 +66,4 @@ Chain operator|(Chain chain, Alert alert) {
     return present(std::move(chain), OverlayKind::Dialog, open, [alert = std::move(alert)] { alert_content(alert); });
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

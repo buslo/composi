@@ -2,12 +2,12 @@
 
 #include "visual.hpp"
 
-#include "compose/layout/node.hpp"
-#include "compose/ui/shape.hpp"
+#include "composi/layout/node.hpp"
+#include "composi/ui/shape.hpp"
 
-@class ComposeClipView;
+@class ComposiClipView;
 
-namespace compose::ui {
+namespace composi::ui {
 
 /// The element of Clip: a layer around the layers of its content.
 /// It is a view only if its content has a view, because AppKit cannot put a view into a plain layer.
@@ -24,7 +24,7 @@ public:
 
 private:
     CALayer *layer_ = [CALayer layer];
-    mutable ComposeClipView *view_ = nil; // view() makes it at the first use
+    mutable ComposiClipView *view_ = nil; // view() makes it at the first use
 };
 
-} // namespace compose::ui
+} // namespace composi::ui

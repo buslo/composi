@@ -2,7 +2,7 @@
 
 #include "assets.hpp"
 
-#include "compose/reactive/state.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <array>
 #include <functional>
@@ -12,7 +12,7 @@
 
 namespace mail {
 
-using namespace compose;
+using namespace composi;
 
 enum class Folder { Inbox,
                     Starred, // each message with a star, from all folders except Trash

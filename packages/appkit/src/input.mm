@@ -1,7 +1,7 @@
 #include "input.hpp"
 
 #include "accessibility.hpp"
-#include "compose/ui/platform/locals.hpp"
+#include "composi/ui/platform/locals.hpp"
 #include "text.hpp"
 
 #include <array>
@@ -10,19 +10,19 @@
 #include <string>
 #include <utility>
 
-@interface ComposeKeyView : NSView
-@property(nonatomic) compose::ui::KeyElement *element; // null after the element is gone
+@interface ComposiKeyView : NSView
+@property(nonatomic) composi::ui::KeyElement *element; // null after the element is gone
 @property(nonatomic, readonly) BOOL takesClicks;
 @end
 
-@implementation ComposeKeyView
+@implementation ComposiKeyView
 
 - (BOOL)isFlipped {
     return YES;
 }
 
 - (BOOL)acceptsFirstResponder {
-    if (_element == nullptr || !_element->enabled || _element->control == compose::ui::KeyFocus::Inside) {
+    if (_element == nullptr || !_element->enabled || _element->control == composi::ui::KeyFocus::Inside) {
         return NO;
     }
     return !_element->control || NSApp.currentEvent.type != NSEventTypeLeftMouseDown;
@@ -39,7 +39,7 @@
 
 /// In a menu, VoiceOver follows the highlight.
 - (id)accessibilityFocusedUIElement {
-    id const item = _element != nullptr ? compose::ui::highlighted_item(*_element) : nil;
+    id const item = _element != nullptr ? composi::ui::highlighted_item(*_element) : nil;
     return item != nil ? item : [super accessibilityFocusedUIElement];
 }
 
@@ -54,7 +54,7 @@
 - (void)keyDown:(NSEvent *)event {
     if (_element != nullptr && _element->enabled) {
         auto const action = _element->action; // a copy, because the action can replace the original
-        if (action && action(compose::ui::key_press(event))) {
+        if (action && action(composi::ui::key_press(event))) {
             return;
         }
     }
@@ -63,11 +63,11 @@
 
 @end
 
-@interface ComposeDragSourceView : NSView
-@property(nonatomic) compose::ui::DragElement *element; // null after the element is gone
+@interface ComposiDragSourceView : NSView
+@property(nonatomic) composi::ui::DragElement *element; // null after the element is gone
 @end
 
-@implementation ComposeDragSourceView {
+@implementation ComposiDragSourceView {
     BOOL _dragging;
     NSPoint _origin; // the top left corner in the window, at the press
     NSPoint _start;
@@ -81,14 +81,14 @@
     return NO;
 }
 
-- (void)report:(compose::ui::DragPhase)phase event:(NSEvent *)event {
+- (void)report:(composi::ui::DragPhase)phase event:(NSEvent *)event {
     if (_element == nullptr || !_element->enabled) {
         _dragging = NO;
         return;
     }
     // The y of a window goes up.
     NSPoint const at = NSMakePoint(event.locationInWindow.x - _origin.x, _origin.y - event.locationInWindow.y);
-    if (phase == compose::ui::DragPhase::Begin) {
+    if (phase == composi::ui::DragPhase::Begin) {
         _start = at;
     }
     auto const action = _element->action; // a copy, because the action can replace the original
@@ -104,32 +104,32 @@
     }
     // AppKit gives the focus only to the view of the click, and an OnKey can be around this one.
     for (NSView *view = self.superview; view != nil; view = view.superview) {
-        if ([view isKindOfClass:ComposeKeyView.class] && static_cast<ComposeKeyView *>(view).takesClicks) {
+        if ([view isKindOfClass:ComposiKeyView.class] && static_cast<ComposiKeyView *>(view).takesClicks) {
             [self.window makeFirstResponder:view];
             break;
         }
     }
     _dragging = YES;
     _origin = [self convertPoint:NSZeroPoint toView:nil];
-    [self report:compose::ui::DragPhase::Begin event:event];
+    [self report:composi::ui::DragPhase::Begin event:event];
 }
 
 - (void)mouseDragged:(NSEvent *)event {
     if (_dragging) {
-        [self report:compose::ui::DragPhase::Move event:event];
+        [self report:composi::ui::DragPhase::Move event:event];
     }
 }
 
 - (void)mouseUp:(NSEvent *)event {
     if (_dragging) {
-        [self report:compose::ui::DragPhase::End event:event];
+        [self report:composi::ui::DragPhase::End event:event];
         _dragging = NO;
     }
 }
 
 @end
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 struct NamedKey {
@@ -193,7 +193,7 @@ NSString *native_key(std::string const &key) {
     return native_string(key);
 }
 
-DragElement::DragElement() : view_([[ComposeDragSourceView alloc] initWithFrame:NSZeroRect]) {
+DragElement::DragElement() : view_([[ComposiDragSourceView alloc] initWithFrame:NSZeroRect]) {
     view_.wantsLayer = YES;
     view_.element = this;
 }
@@ -206,7 +206,7 @@ DragElement::~DragElement() {
 NSView *DragElement::view() const { return view_; }
 CALayer *DragElement::layer() const { return view_.layer; }
 
-KeyElement::KeyElement() : view_([[ComposeKeyView alloc] initWithFrame:NSZeroRect]) {
+KeyElement::KeyElement() : view_([[ComposiKeyView alloc] initWithFrame:NSZeroRect]) {
     view_.wantsLayer = YES;
     view_.focusRingType = NSFocusRingTypeNone;
     view_.element = this;
@@ -246,4 +246,4 @@ Chain operator|(Chain chain, OnKey on_key) {
     return Chain{std::make_shared<InputNode<KeyElement, std::function<bool(KeyPress const &)>>>(std::move(chain).release(), std::move(on_key.action))};
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

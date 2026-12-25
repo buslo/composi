@@ -9,11 +9,11 @@
 #include <string>
 #include <utility>
 
-@interface ComposeTarget : NSObject
+@interface ComposiTarget : NSObject
 @property(nonatomic) std::function<void()> changed;
 @end
 
-@implementation ComposeTarget
+@implementation ComposiTarget
 
 - (void)changed:(id)__unused sender {
     _changed();
@@ -21,7 +21,7 @@
 
 @end
 
-namespace compose::ui {
+namespace composi::ui {
 
 /// The frame of a native control can be larger than the part that the user sees.
 void NativeControlElement::placed() { view().frame = [view() frameForAlignmentRect:view().frame]; }
@@ -37,7 +37,7 @@ void NativeControlElement::set_enabled(bool enabled) const { static_cast<NSContr
 NSView *NativeControlElement::focus_view() const { return [view() isKindOfClass:NSControl.class] && static_cast<NSControl *>(view()).enabled ? view() : nil; }
 
 void NativeControlElement::connect(NSControl *control, std::function<void()> changed) {
-    target_ = [[ComposeTarget alloc] init];
+    target_ = [[ComposiTarget alloc] init];
     target_.changed = std::move(changed);
     control.wantsLayer = YES;
     control.target = target_;
@@ -71,4 +71,4 @@ void DatePickerElement::set(State<Date> const &state, Date value, DatePickerOpti
     }
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

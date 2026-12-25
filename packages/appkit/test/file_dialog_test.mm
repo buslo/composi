@@ -5,7 +5,7 @@
 
 #include <gtest/gtest.h>
 
-namespace compose::ui {
+namespace composi::ui {
 
 TEST(FileDialog, TheOpenDialogGetsTheOptions) {
     [NSApplication sharedApplication];
@@ -31,4 +31,4 @@ TEST(FileDialog, TheSaveDialogGetsTheOptions) {
     EXPECT_TRUE([panel.allowedContentTypes isEqualToArray:@[ UTTypePDF ]]);
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

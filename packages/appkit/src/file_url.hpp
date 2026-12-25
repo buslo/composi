@@ -5,7 +5,7 @@
 #include <filesystem>
 #include <vector>
 
-namespace compose::ui {
+namespace composi::ui {
 
 inline NSURL *file_url(std::filesystem::path const &path) {
     return [NSURL fileURLWithFileSystemRepresentation:path.c_str() isDirectory:std::filesystem::is_directory(path) relativeToURL:nil];
@@ -23,4 +23,4 @@ inline std::vector<std::filesystem::path> paths(NSArray<NSURL *> *urls) {
     return found;
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

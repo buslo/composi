@@ -1,11 +1,11 @@
-#include "compose/composition/node.hpp"
+#include "composi/composition/node.hpp"
 
 #include <gtest/gtest.h>
 
 #include <memory>
 #include <type_traits>
 
-namespace compose {
+namespace composi {
 namespace {
 
 // A concrete Node usable in core-only tests: defines apply (records the call)
@@ -46,4 +46,4 @@ TEST(Node, ModifierIsANode) {
 }
 
 } // namespace
-} // namespace compose
+} // namespace composi

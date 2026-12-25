@@ -1,13 +1,13 @@
 // A scope that reads several changed cells is queued once and runs once.
-#include "compose/reactive/drain.hpp"
-#include "compose/reactive/scope.hpp"
-#include "compose/reactive/state.hpp"
+#include "composi/reactive/drain.hpp"
+#include "composi/reactive/scope.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <gtest/gtest.h>
 
-using compose::drain;
-using compose::Scope;
-using compose::State;
+using composi::drain;
+using composi::Scope;
+using composi::State;
 
 namespace {
 

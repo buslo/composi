@@ -1,9 +1,9 @@
-#include "compose/composition/component.hpp"
-#include "compose/composition/composition.hpp"
-#include "compose/composition/node_builder.hpp"
-#include "compose/reactive/drain.hpp"
-#include "compose/reactive/remember.hpp"
-#include "compose/reactive/state.hpp"
+#include "composi/composition/component.hpp"
+#include "composi/composition/composition.hpp"
+#include "composi/composition/node_builder.hpp"
+#include "composi/reactive/drain.hpp"
+#include "composi/reactive/remember.hpp"
+#include "composi/reactive/state.hpp"
 
 #include "support/recording_applier.hpp"
 
@@ -13,13 +13,13 @@
 #include <optional>
 #include <vector>
 
-using compose::Component;
-using compose::Composition;
-using compose::drain;
-using compose::Keyed;
-using compose::NodeBuilder;
-using compose::State;
-using compose::test_support::RecordingApplier;
+using composi::Component;
+using composi::Composition;
+using composi::drain;
+using composi::Keyed;
+using composi::NodeBuilder;
+using composi::State;
+using composi::test_support::RecordingApplier;
 
 namespace {
 

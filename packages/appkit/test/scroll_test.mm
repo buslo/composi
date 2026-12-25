@@ -1,16 +1,16 @@
 // The scroll position, the clicks inside a scroll, and the animations.
 #include "fixture.hpp"
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
-#include "compose/reactive/state.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <gtest/gtest.h>
 
 #include <stdexcept>
 #include <string>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 NSScrollView *scroll_view(Fixture &f) { return static_cast<NSScrollView *>(f.root().subviews[0]); }
@@ -87,7 +87,7 @@ TEST(Scroll, AWheelEventOnAButtonMovesTheContent) {
         });
     });
     NSView *button = [f.root() hitTest:[f.root().superview convertPoint:NSMakePoint(100, 50) fromView:f.root()]];
-    ASSERT_STREQ(NSStringFromClass(button.class).UTF8String, "ComposeClickView");
+    ASSERT_STREQ(NSStringFromClass(button.class).UTF8String, "ComposiClickView");
     CGEventRef wheel = CGEventCreateScrollWheelEvent(nullptr, kCGScrollEventUnitPixel, 1, -40);
     [button scrollWheel:[NSEvent eventWithCGEvent:wheel]];
     CFRelease(wheel);
@@ -240,4 +240,4 @@ TEST(Animation, ANewTextAndANewSizeAppearAtOnce) {
     EXPECT_EQ(found, "");
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

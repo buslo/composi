@@ -1,3 +1,3 @@
-add_executable(compose_example_terminal main.cpp)
-target_link_libraries(compose_example_terminal PRIVATE compose::tui)
-compose_enable_warnings(compose_example_terminal)
+add_executable(composi_example_terminal main.cpp)
+target_link_libraries(composi_example_terminal PRIVATE composi::tui)
+composi_enable_warnings(composi_example_terminal)

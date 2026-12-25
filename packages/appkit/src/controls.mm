@@ -1,21 +1,21 @@
-#include "compose/ui/controls.hpp"
+#include "composi/ui/controls.hpp"
 
 #include "accessibility.hpp"
-#include "compose/ui/platform/component.hpp"
-#include "compose/ui/platform/locals.hpp"
+#include "composi/ui/platform/component.hpp"
+#include "composi/ui/platform/locals.hpp"
 #include "native_control.hpp"
 #include "text.hpp"
 
-#include "compose/composition/component.hpp"
-#include "compose/layout/node.hpp"
-#include "compose/ui/widgets.hpp"
+#include "composi/composition/component.hpp"
+#include "composi/layout/node.hpp"
+#include "composi/ui/widgets.hpp"
 
 #include <chrono>
 #include <memory>
 #include <string>
 #include <utility>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 constexpr Color kLink{0.2, 0.5, 0.95};
@@ -46,7 +46,7 @@ Chain Link(std::string label, std::string url) {
         if (NSURL *address = [NSURL URLWithString:native_string(url)]) {
             [NSWorkspace.sharedWorkspace openURL:address];
         } else {
-            NSLog(@"compose: not a URL: %s", url.c_str());
+            NSLog(@"composi: not a URL: %s", url.c_str());
         }
     };
     return Text(std::move(label)) | Foreground{kLink} | OnClick{open} | Accessibility{.role = Role::Link} | Cursor{CursorShape::Hand};
@@ -56,4 +56,4 @@ Chain DatePicker(State<std::chrono::sys_seconds> date, DatePickerOptions options
     return component([=] { BuildContext::emit(std::make_shared<DatePickerNode>(date, options)); });
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

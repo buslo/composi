@@ -1,4 +1,4 @@
-add_executable(compose_example_chat
+add_executable(composi_example_chat
   main.cpp
   model.cpp
   theme.cpp
@@ -13,9 +13,9 @@ add_executable(compose_example_chat
   components/sidebar.cpp
   screens/chat_screen.cpp
 )
-target_include_directories(compose_example_chat PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(compose_example_chat PRIVATE compose::appkit)
-compose_enable_warnings(compose_example_chat)
+target_include_directories(composi_example_chat PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(composi_example_chat PRIVATE composi::appkit)
+composi_enable_warnings(composi_example_chat)
 
 # The icons are from Lucide, https://lucide.dev. Their license is in assets/icons.
-compose_add_assets(compose_example_chat assets)
+composi_add_assets(composi_example_chat assets)

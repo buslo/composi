@@ -1,7 +1,7 @@
-#include "compose/composition/reconcile.hpp"
+#include "composi/composition/reconcile.hpp"
 
-#include "compose/composition/build_context.hpp"
-#include "compose/composition/local.hpp"
+#include "composi/composition/build_context.hpp"
+#include "composi/composition/local.hpp"
 
 #include <cstddef>
 #include <functional>
@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace compose {
+namespace composi {
 namespace {
 
 using InstancePtr = std::unique_ptr<Instance>;
@@ -257,4 +257,4 @@ void reconcile(NodeList const &next, Instance &parent, Applier &applier, Platfor
     }
 }
 
-} // namespace compose
+} // namespace composi

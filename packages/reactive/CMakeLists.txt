@@ -1,1 +1,1 @@
-compose_add_package(reactive)
+composi_add_package(reactive)

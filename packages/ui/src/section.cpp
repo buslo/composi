@@ -1,9 +1,9 @@
-#include "compose/ui/platform/locals.hpp"
-#include "compose/ui/platform/look.hpp"
-#include "compose/ui/platform/row_lines.hpp"
+#include "composi/ui/platform/locals.hpp"
+#include "composi/ui/platform/look.hpp"
+#include "composi/ui/platform/row_lines.hpp"
 
-#include "compose/layout/node.hpp"
-#include "compose/ui/widgets.hpp"
+#include "composi/layout/node.hpp"
+#include "composi/ui/widgets.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -12,7 +12,7 @@
 #include <string>
 #include <utility>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 constexpr double kPaddingX = 12;
@@ -67,4 +67,4 @@ Chain Section(SectionOptions options, NodeBuilder content) {
     });
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

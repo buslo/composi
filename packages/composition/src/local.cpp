@@ -1,10 +1,10 @@
-#include "compose/composition/local.hpp"
+#include "composi/composition/local.hpp"
 
 #include <memory>
 #include <span>
 #include <utility>
 
-namespace compose::detail {
+namespace composi::detail {
 namespace {
 
 thread_local Locals t_locals;
@@ -32,4 +32,4 @@ void const *find_local(void const *local) {
 LocalsScope::LocalsScope(Locals locals) : previous_(std::exchange(t_locals, std::move(locals))) {}
 LocalsScope::~LocalsScope() { t_locals = std::move(previous_); }
 
-} // namespace compose::detail
+} // namespace composi::detail

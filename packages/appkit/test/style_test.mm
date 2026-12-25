@@ -1,17 +1,17 @@
 // Style keys, themes, and materials.
 #include "fixture.hpp"
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
-#include "compose/composition/component.hpp"
-#include "compose/reactive/state.hpp"
+#include "composi/composition/component.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <gtest/gtest.h>
 
 #include <concepts>
 #include <string>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 constexpr Color kRed{1, 0, 0};
@@ -140,4 +140,4 @@ TEST(Material, LetsAClickThrough) {
     EXPECT_EQ(log, "click");
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

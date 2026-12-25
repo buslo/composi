@@ -1,12 +1,12 @@
 #include "menu.hpp"
 
-#include "compose/ui/platform/component.hpp"
-#include "compose/ui/platform/menu_entries.hpp"
+#include "composi/ui/platform/component.hpp"
+#include "composi/ui/platform/menu_entries.hpp"
 #include "input.hpp"
 #include "presentation.hpp"
 #include "text.hpp"
 
-#include "compose/composition/build_context.hpp"
+#include "composi/composition/build_context.hpp"
 
 #include <functional>
 #include <memory>
@@ -17,17 +17,17 @@
 #include <vector>
 
 /// A menu of the MenuBar. It fills itself when it opens.
-@interface ComposeMenu : NSMenu <NSMenuDelegate>
-@property(nonatomic) compose::NodeBuilder content;
+@interface ComposiMenu : NSMenu <NSMenuDelegate>
+@property(nonatomic) composi::NodeBuilder content;
 - (void)fill;
 - (void)fillAll; // with the menus inside it
 @end
 
-@interface ComposeMenuItem : NSMenuItem
+@interface ComposiMenuItem : NSMenuItem
 @property(nonatomic) std::function<void()> run;
 @end
 
-@implementation ComposeMenuItem
+@implementation ComposiMenuItem
 
 - (void)perform:(id)__unused sender {
     std::function<void()> const run = _run; // a copy, because the action can replace the original
@@ -38,7 +38,7 @@
 
 @end
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 NSEventModifierFlags native_flags(Shortcut const &shortcut) {
@@ -51,7 +51,7 @@ NSMenuItem *make_item(EntryNode const &entry) {
     if (entry.kind == EntryNode::Kind::Divider) {
         return NSMenuItem.separatorItem;
     }
-    ComposeMenuItem *item = [[ComposeMenuItem alloc] initWithTitle:native_string(entry.title) action:nil keyEquivalent:@""];
+    ComposiMenuItem *item = [[ComposiMenuItem alloc] initWithTitle:native_string(entry.title) action:nil keyEquivalent:@""];
     if (entry.kind == EntryNode::Kind::SubMenu) {
         item.submenu = make_menu(entry.content);
         item.submenu.title = item.title; // the menu bar shows this one
@@ -70,21 +70,21 @@ NSMenuItem *make_item(EntryNode const &entry) {
 }
 
 } // namespace
-} // namespace compose::ui
+} // namespace composi::ui
 
-@implementation ComposeMenu
+@implementation ComposiMenu
 
 - (void)fill {
     [self removeAllItems];
-    for (auto const &entry : compose::ui::menu_entries(_content)) {
-        [self addItem:compose::ui::make_item(*entry)];
+    for (auto const &entry : composi::ui::menu_entries(_content)) {
+        [self addItem:composi::ui::make_item(*entry)];
     }
 }
 
 - (void)fillAll {
     [self fill];
     for (NSMenuItem *item in self.itemArray) {
-        [static_cast<ComposeMenu *>(item.submenu) fillAll];
+        [static_cast<ComposiMenu *>(item.submenu) fillAll];
     }
 }
 
@@ -94,12 +94,12 @@ NSMenuItem *make_item(EntryNode const &entry) {
 
 @end
 
-namespace compose::ui {
+namespace composi::ui {
 
 namespace {
 
 NSMenu *make_menu(NodeBuilder content) {
-    ComposeMenu *menu = [[ComposeMenu alloc] initWithTitle:@""];
+    ComposiMenu *menu = [[ComposiMenu alloc] initWithTitle:@""];
     menu.autoenablesItems = NO;
     menu.content = std::move(content);
     menu.delegate = menu;
@@ -127,7 +127,7 @@ MenuBarElement::~MenuBarElement() {
 void MenuBarElement::refresh_all() {
     for (MenuBarElement *bar : menu_bars()) {
         for (NSMenuItem *item : bar->items_) {
-            [static_cast<ComposeMenu *>(item.submenu) fillAll];
+            [static_cast<ComposiMenu *>(item.submenu) fillAll];
         }
     }
 }
@@ -148,7 +148,7 @@ void MenuBarElement::set(Menus const &menus) {
     for (std::size_t i = 0; i < menus.size(); ++i) {
         items_[i].title = native_string(menus[i].first);
         items_[i].submenu.title = items_[i].title;
-        static_cast<ComposeMenu *>(items_[i].submenu).content = menus[i].second;
+        static_cast<ComposiMenu *>(items_[i].submenu).content = menus[i].second;
     }
 }
 
@@ -236,7 +236,7 @@ Chain MenuBar(NodeBuilder content) {
         MenuBarElement::Menus menus;
         for (auto const &entry : menu_entries(content)) {
             if (entry->kind != EntryNode::Kind::SubMenu) {
-                throw std::logic_error("compose: a MenuBar can contain only a SubMenu at the top");
+                throw std::logic_error("composi: a MenuBar can contain only a SubMenu at the top");
             }
             menus.emplace_back(entry->title, entry->content);
         }
@@ -244,4 +244,4 @@ Chain MenuBar(NodeBuilder content) {
     });
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

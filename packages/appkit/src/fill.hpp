@@ -2,14 +2,14 @@
 
 #include "visual.hpp"
 
-#include "compose/layout/element.hpp"
-#include "compose/ui/widgets.hpp"
+#include "composi/layout/element.hpp"
+#include "composi/ui/widgets.hpp"
 
 #include <optional>
 
-@class ComposeMaterialView;
+@class ComposiMaterialView;
 
-namespace compose::ui {
+namespace composi::ui {
 
 /// A Border with the color of the current theme.
 struct Line {
@@ -40,7 +40,7 @@ private:
     bool changed_ = true;
     CGSize size_ = CGSizeZero;                   // the size at the last placed()
     CAShapeLayer *layer_ = [CAShapeLayer layer]; // only the border for a material
-    ComposeMaterialView *view_ = nil;            // nil for a color
+    ComposiMaterialView *view_ = nil;            // nil for a color
 };
 
-} // namespace compose::ui
+} // namespace composi::ui

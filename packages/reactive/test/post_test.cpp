@@ -1,18 +1,18 @@
 // post(): another thread gives work to the UI thread.
-#include "compose/reactive/drain.hpp"
-#include "compose/reactive/scope.hpp"
-#include "compose/reactive/state.hpp"
+#include "composi/reactive/drain.hpp"
+#include "composi/reactive/scope.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <gtest/gtest.h>
 
 #include <atomic>
 #include <thread>
 
-using compose::drain;
-using compose::post;
-using compose::Scope;
-using compose::set_recompose_listener;
-using compose::State;
+using composi::drain;
+using composi::post;
+using composi::Scope;
+using composi::set_recompose_listener;
+using composi::State;
 
 TEST(Post, WriteFromAnotherThreadArrivesInTheNextDrain) {
     State<int> n{0};

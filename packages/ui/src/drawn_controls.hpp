@@ -1,6 +1,6 @@
 #pragma once
 
-#include "compose/composition/chain.hpp"
+#include "composi/composition/chain.hpp"
 
 #include <cstddef>
 #include <functional>
@@ -8,9 +8,9 @@
 #include <string>
 #include <vector>
 
-namespace compose::ui {
+namespace composi::ui {
 
 /// A Picker with PickerStyle::Menu. It is a Menu() with the choices as its items.
 Chain picker_menu(std::vector<std::string> labels, std::function<std::optional<std::size_t>()> selected, std::function<void(std::size_t)> select);
 
-} // namespace compose::ui
+} // namespace composi::ui

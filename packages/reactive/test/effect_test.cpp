@@ -1,9 +1,9 @@
 // Effect(): the owner scope keeps the effect, and the effect runs again only for its own reads.
-#include "compose/reactive/drain.hpp"
-#include "compose/reactive/effect.hpp"
-#include "compose/reactive/remember.hpp"
-#include "compose/reactive/scope.hpp"
-#include "compose/reactive/state.hpp"
+#include "composi/reactive/drain.hpp"
+#include "composi/reactive/effect.hpp"
+#include "composi/reactive/remember.hpp"
+#include "composi/reactive/scope.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <gtest/gtest.h>
 
@@ -12,11 +12,11 @@
 #include <string>
 #include <vector>
 
-using compose::drain;
-using compose::Effect;
-using compose::remember;
-using compose::Scope;
-using compose::State;
+using composi::drain;
+using composi::Effect;
+using composi::remember;
+using composi::Scope;
+using composi::State;
 
 // Mount runs the sink once under the owner scope; a dep change re-runs it fine-grained; a COARSE
 // recompose of the owner does NOT re-run it (the slot already holds the sink — re-call is a no-op).

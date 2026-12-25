@@ -1,13 +1,13 @@
-#include "compose/reactive/cell.hpp"
+#include "composi/reactive/cell.hpp"
 
 #include "runtime.hpp"
 
-#include "compose/reactive/scope.hpp"
+#include "composi/reactive/scope.hpp"
 
 #include <algorithm>
 #include <vector>
 
-namespace compose {
+namespace composi {
 
 CellBase::~CellBase() {
     for (Scope *scope : subscribers_) {
@@ -44,4 +44,4 @@ void CellBase::mark_staged() {
     detail::wake_driver(was_idle);
 }
 
-} // namespace compose
+} // namespace composi

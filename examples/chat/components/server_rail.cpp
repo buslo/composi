@@ -3,10 +3,10 @@
 #include "components/badge.hpp"
 #include "theme.hpp"
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
-#include "compose/composition/component.hpp"
-#include "compose/reactive/state.hpp"
+#include "composi/composition/component.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <vector>
 

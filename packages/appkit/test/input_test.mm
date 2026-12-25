@@ -2,16 +2,16 @@
 #include "../src/input.hpp"
 #include "fixture.hpp"
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
-#include "compose/reactive/state.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <gtest/gtest.h>
 
 #include <string>
 #include <vector>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 /// The view that a press at a point goes to, from the top left corner.
@@ -102,4 +102,4 @@ TEST(OnKey, ConvertsAnEvent) {
     EXPECT_STREQ(native_key("s").UTF8String, "s");
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

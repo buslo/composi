@@ -1,11 +1,11 @@
-#include "compose/reactive/topo_sort.hpp"
+#include "composi/reactive/topo_sort.hpp"
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <vector>
 
-namespace compose {
+namespace composi {
 namespace {
 
 // Index of `node` within `order`, or -1 if absent.
@@ -73,4 +73,4 @@ TEST(TopoSort, SelfLoopIsCycle) {
 }
 
 } // namespace
-} // namespace compose
+} // namespace composi

@@ -1,16 +1,16 @@
 // The look and the place of a panel, for a popover, a dialog, and a menu.
-#include "compose/ui/platform/overlay.hpp"
+#include "composi/ui/platform/overlay.hpp"
 
-#include "compose/ui/platform/locals.hpp"
+#include "composi/ui/platform/locals.hpp"
 
-#include "compose/composition/component.hpp"
-#include "compose/ui/widgets.hpp"
+#include "composi/composition/component.hpp"
+#include "composi/ui/widgets.hpp"
 
 #include <algorithm>
 #include <memory>
 #include <utility>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 constexpr double kMargin = 8; // between a panel and the edge of the window
@@ -65,4 +65,4 @@ void place_panel(OverlayKind kind, Element &panel, Rect const &anchor, Size size
     panel.place(at, offer);
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

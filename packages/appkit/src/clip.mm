@@ -6,11 +6,11 @@
 #include <optional>
 
 /// Cuts the clicks to the shape too. A click outside it, or on a part without a view, goes to the view behind.
-@interface ComposeClipView : NSView
+@interface ComposiClipView : NSView
 @property(nonatomic) CGPathRef path;
 @end
 
-@implementation ComposeClipView
+@implementation ComposiClipView
 
 - (void)dealloc {
     CGPathRelease(_path);
@@ -37,7 +37,7 @@
 
 @end
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 bool has_view(layout::Element const &element) {
@@ -59,7 +59,7 @@ NSView *ClipElement::view() const {
         return nil;
     }
     if (view_ == nil) {
-        view_ = [[ComposeClipView alloc] initWithFrame:NSZeroRect];
+        view_ = [[ComposiClipView alloc] initWithFrame:NSZeroRect];
         view_.wantsLayer = YES;
     }
     return view_;
@@ -94,4 +94,4 @@ void ClipElement::placed() {
     CGPathRelease(path);
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

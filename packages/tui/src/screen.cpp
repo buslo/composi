@@ -1,6 +1,6 @@
-#include "compose/tui/screen.hpp"
+#include "composi/tui/screen.hpp"
 
-#include "compose/composition/node.hpp"
+#include "composi/composition/node.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-namespace compose::tui {
+namespace composi::tui {
 namespace {
 
 struct Line {
@@ -192,4 +192,4 @@ void Screen::move_focus(int step) {
     focus_ = all[focus_index_];
 }
 
-} // namespace compose::tui
+} // namespace composi::tui

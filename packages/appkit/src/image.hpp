@@ -3,13 +3,13 @@
 #include "accessibility.hpp"
 #include "visual.hpp"
 
-#include "compose/layout/element.hpp"
-#include "compose/ui/widgets.hpp"
+#include "composi/layout/element.hpp"
+#include "composi/ui/widgets.hpp"
 
 #include <optional>
 #include <string>
 
-namespace compose::ui {
+namespace composi::ui {
 
 /// The element of Image(). The layer scales a bitmap. A vector image, such as an SVG, draws again for each new size.
 class ImageElement : public layout::Element, public Visual, public LayerAccessibility {
@@ -45,4 +45,4 @@ private:
     CALayer *layer_ = [CALayer layer];
 };
 
-} // namespace compose::ui
+} // namespace composi::ui

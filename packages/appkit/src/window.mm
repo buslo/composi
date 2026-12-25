@@ -12,10 +12,10 @@
 #include "transition.hpp"
 #include "visual.hpp"
 
-#include "compose/composition/component.hpp"
-#include "compose/layout/element.hpp"
-#include "compose/layout/lazy_stack.hpp"
-#include "compose/layout/node.hpp"
+#include "composi/composition/component.hpp"
+#include "composi/layout/element.hpp"
+#include "composi/layout/lazy_stack.hpp"
+#include "composi/layout/node.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -28,11 +28,11 @@
 #include <vector>
 
 /// Reports each change of the focus, and puts the window buttons into the WindowDragBox.
-@interface ComposeWindow : NSWindow
+@interface ComposiWindow : NSWindow
 - (void)placeButtons;
 @end
 
-@implementation ComposeWindow {
+@implementation ComposiWindow {
     std::vector<NSRect> _standardFrames; // of the three buttons, or empty while they are at their standard place
     double _standardHeight;              // of the title bar
     BOOL _placing;
@@ -46,7 +46,7 @@
 /// The container cuts its content, so it must reach down to the buttons. It lets the clicks on its empty part through.
 - (void)placeButtons {
     BOOL const native = (self.styleMask & NSWindowStyleMaskFullSizeContentView) == 0 || (self.styleMask & NSWindowStyleMaskFullScreen) != 0;
-    compose::ui::DragBoxElement const *box = native ? nullptr : compose::ui::DragBoxElement::with_buttons(self);
+    composi::ui::DragBoxElement const *box = native ? nullptr : composi::ui::DragBoxElement::with_buttons(self);
     if (_placing || (box == nullptr && _standardFrames.empty())) {
         return;
     }
@@ -80,15 +80,15 @@
         }
         _standardFrames.clear();
     } else {
-        using compose::layout::Align;
+        using composi::layout::Align;
         // At an edge of the box, the buttons keep the distance that they have in a title bar.
         double const space_x = first.origin.x;
         double const space_y = (_standardHeight - first.size.height) / 2;
         auto const inset = [](Align align, double space) { return align == Align::Start ? space : align == Align::End ? -space
                                                                                                                       : 0; };
         NSRect const area = [box->view() convertRect:box->view().bounds toView:nil];
-        compose::layout::Size const group{NSMaxX(_standardFrames.back()) - first.origin.x, first.size.height};
-        compose::layout::Point const at = box->window_buttons->place({area.size.width, area.size.height}, group);
+        composi::layout::Size const group{NSMaxX(_standardFrames.back()) - first.origin.x, first.size.height};
+        composi::layout::Point const at = box->window_buttons->place({area.size.width, area.size.height}, group);
         double const x = std::round(area.origin.x + at.x + inset(box->window_buttons->x, space_x));
         double const y = std::round(NSMaxY(area) - at.y - inset(box->window_buttons->y, space_y) - group.height); // from the bottom of the window
 
@@ -121,7 +121,7 @@
         if (next == view) {
             return;
         }
-        if (next != nil && !compose::ui::OverlayElement::covers(next)) {
+        if (next != nil && !composi::ui::OverlayElement::covers(next)) {
             [self makeFirstResponder:next];
             return;
         }
@@ -129,7 +129,7 @@
 }
 
 - (void)selectKeyViewFollowingView:(NSView *)view {
-    if (compose::ui::OverlayElement::front(self) == nullptr) {
+    if (composi::ui::OverlayElement::front(self) == nullptr) {
         [super selectKeyViewFollowingView:view];
         return;
     }
@@ -137,7 +137,7 @@
 }
 
 - (void)selectKeyViewPrecedingView:(NSView *)view {
-    if (compose::ui::OverlayElement::front(self) == nullptr) {
+    if (composi::ui::OverlayElement::front(self) == nullptr) {
         [super selectKeyViewPrecedingView:view];
         return;
     }
@@ -145,8 +145,8 @@
 }
 
 - (void)selectNextKeyView:(id)sender {
-    NSResponder *focused = compose::ui::FocusElement::focused_view(self);
-    if (compose::ui::OverlayElement::front(self) == nullptr || ![focused isKindOfClass:NSView.class]) {
+    NSResponder *focused = composi::ui::FocusElement::focused_view(self);
+    if (composi::ui::OverlayElement::front(self) == nullptr || ![focused isKindOfClass:NSView.class]) {
         [super selectNextKeyView:sender];
         return;
     }
@@ -154,8 +154,8 @@
 }
 
 - (void)selectPreviousKeyView:(id)sender {
-    NSResponder *focused = compose::ui::FocusElement::focused_view(self);
-    if (compose::ui::OverlayElement::front(self) == nullptr || ![focused isKindOfClass:NSView.class]) {
+    NSResponder *focused = composi::ui::FocusElement::focused_view(self);
+    if (composi::ui::OverlayElement::front(self) == nullptr || ![focused isKindOfClass:NSView.class]) {
         [super selectPreviousKeyView:sender];
         return;
     }
@@ -165,15 +165,15 @@
 - (BOOL)makeFirstResponder:(NSResponder *)responder {
     // The editor of a text field comes after the field itself, so it needs no check.
     BOOL const editor = [responder isKindOfClass:NSTextView.class] && static_cast<NSTextView *>(responder).fieldEditor;
-    if (!editor && [responder isKindOfClass:NSView.class] && compose::ui::OverlayElement::covers(static_cast<NSView *>(responder))) {
+    if (!editor && [responder isKindOfClass:NSView.class] && composi::ui::OverlayElement::covers(static_cast<NSView *>(responder))) {
         return NO;
     }
     BOOL const accepted = [super makeFirstResponder:responder];
     // An update that replaces the focused view takes its focus away. The update reports the result at its end.
-    compose::ui::App const *app = compose::ui::App::current();
+    composi::ui::App const *app = composi::ui::App::current();
     if (app != nullptr && !app->is_updating()) {
-        compose::ui::FocusElement::report_all();
-        compose::ui::ScrollElement::request_items(); // a lazy stack keeps the item with the focus
+        composi::ui::FocusElement::report_all();
+        composi::ui::ScrollElement::request_items(); // a lazy stack keeps the item with the focus
     }
     return accepted;
 }
@@ -182,14 +182,14 @@
 
 /// The content view and the delegate of one window. It follows the pointer for all elements, because AppKit sends
 /// no event to a view that appears, moves, or scrolls below a pointer that does not move.
-@interface ComposeWindowView : NSView <NSWindowDelegate>
-@property(nonatomic) compose::ui::WindowElement *element; // null after the element is gone
+@interface ComposiWindowView : NSView <NSWindowDelegate>
+@property(nonatomic) composi::ui::WindowElement *element; // null after the element is gone
 - (void)reportHover;
 @end
 
-@implementation ComposeWindowView {
+@implementation ComposiWindowView {
     std::optional<NSPoint> _pointer; // the place in the window, or nothing outside of it
-    ComposeDropTextView *_editor;    // of the text field with the focus
+    ComposiDropTextView *_editor;    // of the text field with the focus
 }
 
 - (instancetype)initWithFrame:(NSRect)frame {
@@ -203,7 +203,7 @@
 
 /// With a WindowDragBox, only the box moves the window.
 - (BOOL)mouseDownCanMoveWindow {
-    return !compose::ui::DragBoxElement::is_in(self.window);
+    return !composi::ui::DragBoxElement::is_in(self.window);
 }
 
 - (void)windowDidExitFullScreen:(NSNotification *)__unused notification {
@@ -216,7 +216,7 @@
 }
 
 - (void)reportHover {
-    compose::ui::HoverElement::report_all(self.window, _pointer);
+    composi::ui::HoverElement::report_all(self.window, _pointer);
 }
 
 - (void)mouseEntered:(NSEvent *)event {
@@ -236,9 +236,9 @@
 }
 
 - (void)scrolled:(NSNotification *)notification {
-    compose::ui::App const *app = compose::ui::App::current();
+    composi::ui::App const *app = composi::ui::App::current();
     if (static_cast<NSView *>(notification.object).window == self.window && app != nullptr && !app->is_updating()) {
-        compose::ui::ScrollElement::request_items(); // this writes a State, so an update follows
+        composi::ui::ScrollElement::request_items(); // this writes a State, so an update follows
         [self reportHover];
     }
 }
@@ -274,7 +274,7 @@
         return nil;
     }
     if (_editor == nil) {
-        _editor = [[ComposeDropTextView alloc] initWithFrame:NSZeroRect];
+        _editor = [[ComposiDropTextView alloc] initWithFrame:NSZeroRect];
         _editor.fieldEditor = YES;
     }
     return _editor;
@@ -289,23 +289,23 @@
     if (_element == nullptr) {
         return @[];
     }
-    compose::ui::OverlayElement const *overlay = compose::ui::OverlayElement::front(self.window);
-    return overlay != nullptr ? @[ overlay->view() ] : compose::ui::accessibility_children(*_element, self);
+    composi::ui::OverlayElement const *overlay = composi::ui::OverlayElement::front(self.window);
+    return overlay != nullptr ? @[ overlay->view() ] : composi::ui::accessibility_children(*_element, self);
 }
 
 - (id)accessibilityHitTest:(NSPoint)point {
-    return compose::ui::accessibility_hit(self, point);
+    return composi::ui::accessibility_hit(self, point);
 }
 
 - (void)updateApp {
-    if (_element != nullptr && compose::ui::App::current() != nullptr) {
-        compose::ui::App::current()->update();
+    if (_element != nullptr && composi::ui::App::current() != nullptr) {
+        composi::ui::App::current()->update();
     }
 }
 
 @end
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 using layout::Element;
@@ -366,7 +366,7 @@ private:
             auto *visual = dynamic_cast<Visual *>(child);
             if (visual == nullptr) {
                 if (auto const *stack = dynamic_cast<layout::LazyStackElement const *>(child); stack != nullptr && !stack->is_connected()) {
-                    throw std::logic_error("compose: a LazyColumn needs a vertical Scroll around it, and a LazyRow needs a horizontal one");
+                    throw std::logic_error("composi: a LazyColumn needs a vertical Scroll around it, and a LazyRow needs a horizontal one");
                 }
                 auto *animated = dynamic_cast<AnimatedElement *>(child);
                 std::optional<AnimationOptions> const own = animated != nullptr ? animated->take() : std::nullopt;
@@ -431,10 +431,10 @@ Chain Window(WindowOptions options, NodeBuilder content) { return Chain{std::mak
 
 WindowElement::WindowElement() {
     NSWindowStyleMask const style = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable;
-    window_ = [[ComposeWindow alloc] initWithContentRect:NSMakeRect(0, 0, options_.width, options_.height) styleMask:style backing:NSBackingStoreBuffered defer:NO];
+    window_ = [[ComposiWindow alloc] initWithContentRect:NSMakeRect(0, 0, options_.width, options_.height) styleMask:style backing:NSBackingStoreBuffered defer:NO];
     window_.releasedWhenClosed = NO;
     window_.autorecalculatesKeyViewLoop = YES; // Tab follows the place on the screen
-    view_ = [[ComposeWindowView alloc] initWithFrame:NSZeroRect];
+    view_ = [[ComposiWindowView alloc] initWithFrame:NSZeroRect];
     view_.wantsLayer = YES;
     window_.contentView = view_;
     window_.delegate = view_;
@@ -524,4 +524,4 @@ void WindowElement::place_children(layout::Proposal proposal, layout::Size size)
     }
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

@@ -2,16 +2,16 @@
 #include "../src/image.hpp"
 #include "fixture.hpp"
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
-#include "compose/reactive/state.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <gtest/gtest.h>
 
 #include <optional>
 #include <string>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 constexpr Color kRed{1, 0, 0};
@@ -211,4 +211,4 @@ TEST(Clip, CutsTheClicks) {
     EXPECT_EQ(log, "inner outer ");
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

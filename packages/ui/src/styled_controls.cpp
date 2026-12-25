@@ -1,19 +1,19 @@
 // Button and Toggle: the behavior, and the styles that the library has.
-#include "compose/ui/platform/component.hpp"
-#include "compose/ui/platform/locals.hpp"
-#include "compose/ui/platform/look.hpp"
-#include "compose/ui/platform/platform.hpp"
+#include "composi/ui/platform/component.hpp"
+#include "composi/ui/platform/locals.hpp"
+#include "composi/ui/platform/look.hpp"
+#include "composi/ui/platform/platform.hpp"
 
-#include "compose/composition/component.hpp"
-#include "compose/reactive/state.hpp"
-#include "compose/ui/widgets.hpp"
+#include "composi/composition/component.hpp"
+#include "composi/reactive/state.hpp"
+#include "composi/ui/widgets.hpp"
 
 #include <functional>
 #include <optional>
 #include <string>
 #include <utility>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 constexpr Color kDestructive{0.92, 0.26, 0.21};
@@ -76,4 +76,4 @@ Chain Toggle(State<bool> on) {
     });
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

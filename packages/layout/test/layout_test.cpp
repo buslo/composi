@@ -1,15 +1,15 @@
 // The frames that each container and each modifier gives, with simple leaves in the place of platform views.
-#include "compose/layout/containers.hpp"
-#include "compose/layout/element.hpp"
-#include "compose/layout/modifiers.hpp"
-#include "compose/layout/node.hpp"
-#include "compose/layout/tree.hpp"
+#include "composi/layout/containers.hpp"
+#include "composi/layout/element.hpp"
+#include "composi/layout/modifiers.hpp"
+#include "composi/layout/node.hpp"
+#include "composi/layout/tree.hpp"
 
-#include "compose/composition/component.hpp"
-#include "compose/composition/composition.hpp"
-#include "compose/composition/effect.hpp"
-#include "compose/reactive/drain.hpp"
-#include "compose/reactive/state.hpp"
+#include "composi/composition/component.hpp"
+#include "composi/composition/composition.hpp"
+#include "composi/composition/effect.hpp"
+#include "composi/reactive/drain.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <gtest/gtest.h>
 
@@ -22,7 +22,7 @@
 #include <utility>
 #include <vector>
 
-namespace compose::layout {
+namespace composi::layout {
 
 void PrintTo(Rect const &r, std::ostream *out) {
     *out << "{" << r.origin.x << ", " << r.origin.y << ", " << r.size.width << " x " << r.size.height << "}";
@@ -316,4 +316,4 @@ TEST(Tree, DeepStacksDoNotMeasureALeafTooOften) {
     EXPECT_LT(dynamic_cast<TextElement const &>(*leaf).measured, 20);
 }
 
-} // namespace compose::layout
+} // namespace composi::layout

@@ -37,10 +37,10 @@ NSColor *placeholder_color(NSColor *text) {
 
 } // namespace
 
-@interface ComposeTextField : NSTextField
+@interface ComposiTextField : NSTextField
 @end
 
-@implementation ComposeTextField
+@implementation ComposiTextField
 
 - (BOOL)becomeFirstResponder {
     BOOL const accepted = [super becomeFirstResponder];
@@ -50,10 +50,10 @@ NSColor *placeholder_color(NSColor *text) {
 
 @end
 
-@interface ComposeSecureField : NSSecureTextField
+@interface ComposiSecureField : NSSecureTextField
 @end
 
-@implementation ComposeSecureField
+@implementation ComposiSecureField
 
 - (BOOL)becomeFirstResponder {
     BOOL const accepted = [super becomeFirstResponder];
@@ -63,11 +63,11 @@ NSColor *placeholder_color(NSColor *text) {
 
 @end
 
-@interface ComposeFieldDelegate : NSObject <NSTextFieldDelegate>
-@property(nonatomic) compose::ui::TextFieldElement *element; // null after the element is gone
+@interface ComposiFieldDelegate : NSObject <NSTextFieldDelegate>
+@property(nonatomic) composi::ui::TextFieldElement *element; // null after the element is gone
 @end
 
-@implementation ComposeFieldDelegate
+@implementation ComposiFieldDelegate
 
 - (void)controlTextDidChange:(NSNotification *)notification {
     if (_element != nullptr) {
@@ -81,13 +81,13 @@ NSColor *placeholder_color(NSColor *text) {
 
 @end
 
-@interface ComposeTextView : ComposeDropTextView <NSTextViewDelegate>
-@property(nonatomic) compose::ui::TextEditorElement *element; // null after the element is gone
+@interface ComposiTextView : ComposiDropTextView <NSTextViewDelegate>
+@property(nonatomic) composi::ui::TextEditorElement *element; // null after the element is gone
 @property(nonatomic, copy) NSString *placeholder;
 @property(nonatomic, strong) NSUndoManager *history; // its own one, because the window shares one with all views
 @end
 
-@implementation ComposeTextView
+@implementation ComposiTextView
 
 - (void)drawRect:(NSRect)rect {
     [super drawRect:rect];
@@ -121,10 +121,10 @@ NSColor *placeholder_color(NSColor *text) {
 
 @end
 
-@interface ComposeSelectableView : NSTextView
+@interface ComposiSelectableView : NSTextView
 @end
 
-@implementation ComposeSelectableView
+@implementation ComposiSelectableView
 
 /// Tab goes only to the inputs, as for a label of the system.
 - (BOOL)canBecomeKeyView {
@@ -133,7 +133,7 @@ NSColor *placeholder_color(NSColor *text) {
 
 @end
 
-namespace compose::ui {
+namespace composi::ui {
 
 void TextInputElement::set(State<std::string> const &state, std::string const &text, std::function<void()> on_submit) {
     bool const same = state_ && state_->cell() == state.cell();
@@ -163,7 +163,7 @@ void TextInputElement::show_if_new(std::string const &text, bool undo) {
     }
 }
 
-TextFieldElement::TextFieldElement(bool secure) : view_([secure ? [ComposeSecureField alloc] : [ComposeTextField alloc] initWithFrame:NSZeroRect]), delegate_([[ComposeFieldDelegate alloc] init]) {
+TextFieldElement::TextFieldElement(bool secure) : view_([secure ? [ComposiSecureField alloc] : [ComposiTextField alloc] initWithFrame:NSZeroRect]), delegate_([[ComposiFieldDelegate alloc] init]) {
     view_.wantsLayer = YES;
     view_.bordered = NO;
     view_.drawsBackground = NO;
@@ -215,7 +215,7 @@ void TextFieldElement::show(NSString *text, bool undo) {
     }
 }
 
-TextEditorElement::TextEditorElement() : scroll_([[NSScrollView alloc] initWithFrame:NSZeroRect]), view_([ComposeTextView textViewUsingTextLayoutManager:NO]) {
+TextEditorElement::TextEditorElement() : scroll_([[NSScrollView alloc] initWithFrame:NSZeroRect]), view_([ComposiTextView textViewUsingTextLayoutManager:NO]) {
     scroll_.wantsLayer = YES;
     scroll_.drawsBackground = NO;
     scroll_.hasVerticalScroller = YES;
@@ -313,7 +313,7 @@ void TextEditorElement::show(NSString *text, bool undo) {
     view_.needsDisplay = YES;
 }
 
-SelectableTextElement::SelectableTextElement() : view_([ComposeSelectableView textViewUsingTextLayoutManager:NO]) {
+SelectableTextElement::SelectableTextElement() : view_([ComposiSelectableView textViewUsingTextLayoutManager:NO]) {
     view_.wantsLayer = YES;
     view_.drawsBackground = NO;
     view_.focusRingType = NSFocusRingTypeNone;
@@ -369,4 +369,4 @@ void SelectableTextElement::placed() {
     }
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

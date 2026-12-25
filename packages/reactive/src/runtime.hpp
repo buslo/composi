@@ -1,13 +1,13 @@
 #pragma once
 
-#include "compose/reactive/drain.hpp"
+#include "composi/reactive/drain.hpp"
 
 #include <functional>
 #include <mutex>
 #include <vector>
 
 /// The internal state that the source files of this package share. See docs/reactive.md.
-namespace compose {
+namespace composi {
 
 class CellBase;
 class Scope;
@@ -60,4 +60,4 @@ public:
 };
 
 } // namespace detail
-} // namespace compose
+} // namespace composi

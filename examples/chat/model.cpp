@@ -3,9 +3,9 @@
 #include "assets.hpp"
 #include "theme.hpp"
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
-#include "compose/reactive/state.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -71,7 +71,7 @@ void Channel::toggle(int id, std::size_t reaction) {
 std::vector<ServerPtr> make_servers() {
     return {
         make_server(
-           "compose-cpp",
+           "composi",
            "C++",
            kAccent,
            {

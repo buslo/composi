@@ -1,15 +1,15 @@
 #pragma once
 
-#include "compose/composition/composition.hpp"
-#include "compose/composition/node_builder.hpp"
-#include "compose/layout/tree.hpp"
+#include "composi/composition/composition.hpp"
+#include "composi/composition/node_builder.hpp"
+#include "composi/layout/tree.hpp"
 
 #import <AppKit/AppKit.h>
 
 #include <unordered_set>
 #include <vector>
 
-namespace compose::ui {
+namespace composi::ui {
 
 class WindowElement;
 
@@ -62,4 +62,4 @@ private:
     bool requesting_items_ = false;
 };
 
-} // namespace compose::ui
+} // namespace composi::ui

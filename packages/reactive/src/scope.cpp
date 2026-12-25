@@ -1,8 +1,8 @@
-#include "compose/reactive/scope.hpp"
+#include "composi/reactive/scope.hpp"
 
 #include "runtime.hpp"
 
-#include "compose/reactive/cell.hpp"
+#include "composi/reactive/cell.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace compose {
+namespace composi {
 
 detail::CurrentScope::CurrentScope(Scope *scope) : previous_(std::exchange(runtime().current, scope)) {}
 detail::CurrentScope::~CurrentScope() { runtime().current = previous_; }
@@ -98,4 +98,4 @@ void Scope::sweep_unvisited_slots() {
     std::erase_if(slots_, unvisited);
 }
 
-} // namespace compose
+} // namespace composi

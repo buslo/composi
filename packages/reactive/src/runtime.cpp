@@ -1,6 +1,6 @@
 #include "runtime.hpp"
 
-#include "compose/reactive/scope.hpp"
+#include "composi/reactive/scope.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-namespace compose {
+namespace composi {
 namespace detail {
 
 Runtime &runtime() {
@@ -21,7 +21,7 @@ Runtime &runtime() {
 void check_thread() {
 #ifndef NDEBUG
     static std::thread::id const ui_thread = std::this_thread::get_id();
-    assert(ui_thread == std::this_thread::get_id() && "compose: only the UI thread can write a State or run a Scope. Use post()");
+    assert(ui_thread == std::this_thread::get_id() && "composi: only the UI thread can write a State or run a Scope. Use post()");
 #endif
 }
 
@@ -81,4 +81,4 @@ void set_recompose_listener(std::function<void()> on_dirty) {
     detail::runtime().listener = std::move(on_dirty);
 }
 
-} // namespace compose
+} // namespace composi

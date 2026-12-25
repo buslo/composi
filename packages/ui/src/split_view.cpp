@@ -1,10 +1,10 @@
-#include "compose/ui/split_view.hpp"
+#include "composi/ui/split_view.hpp"
 
-#include "compose/ui/platform/component.hpp"
+#include "composi/ui/platform/component.hpp"
 
-#include "compose/layout/node.hpp"
-#include "compose/reactive/remember.hpp"
-#include "compose/ui/widgets.hpp"
+#include "composi/layout/node.hpp"
+#include "composi/reactive/remember.hpp"
+#include "composi/ui/widgets.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -13,7 +13,7 @@
 #include <optional>
 #include <utility>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 constexpr double kLine = 1;
@@ -132,4 +132,4 @@ Chain SplitView(State<double> length, SplitViewOptions options, NodeBuilder firs
     });
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

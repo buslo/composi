@@ -4,7 +4,7 @@
 #include "file_url.hpp"
 #include "text.hpp"
 
-#include "compose/ui/platform/locals.hpp"
+#include "composi/ui/platform/locals.hpp"
 
 #include <any>
 #include <cmath>
@@ -15,11 +15,11 @@
 #include <typeinfo>
 #include <utility>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 /// The mark on the pasteboard for a value that stays in this app.
-NSPasteboardType const kValueType = @"dev.compose.value";
+NSPasteboardType const kValueType = @"dev.composi.value";
 
 /// The distance that the pointer moves before a press becomes a drag.
 constexpr double kDragDistance = 4;
@@ -69,13 +69,13 @@ NSImage *picture_of(NSView *view) {
 }
 
 } // namespace
-} // namespace compose::ui
+} // namespace composi::ui
 
-@interface ComposeDraggableView : NSView <NSDraggingSource>
-@property(nonatomic) compose::ui::DraggableElement *element; // null after the element is gone
+@interface ComposiDraggableView : NSView <NSDraggingSource>
+@property(nonatomic) composi::ui::DraggableElement *element; // null after the element is gone
 @end
 
-@implementation ComposeDraggableView
+@implementation ComposiDraggableView
 
 - (instancetype)initWithFrame:(NSRect)frame {
     self = [super initWithFrame:frame];
@@ -93,13 +93,13 @@ NSImage *picture_of(NSView *view) {
 
 /// The press itself can go to a button inside, so the drag starts to count at its first move.
 - (void)mouseDragged:(NSEvent *)event {
-    compose::ui::Press &press = compose::ui::g_press;
+    composi::ui::Press &press = composi::ui::g_press;
     if (event.eventNumber != press.number) {
         press = {event.eventNumber, event.locationInWindow};
-        compose::ui::DragSession::end(); // a new press means that the old drag is over, also if AppKit did not say it
+        composi::ui::DragSession::end(); // a new press means that the old drag is over, also if AppKit did not say it
     }
     double const distance = std::hypot(event.locationInWindow.x - press.start.x, event.locationInWindow.y - press.start.y);
-    if (_element != nullptr && _element->enabled && !compose::ui::DragSession::is_active() && distance >= compose::ui::kDragDistance) {
+    if (_element != nullptr && _element->enabled && !composi::ui::DragSession::is_active() && distance >= composi::ui::kDragDistance) {
         [self startWithEvent:event];
     }
     [super mouseDragged:event]; // an OnClick around this view must see that the press is over
@@ -107,16 +107,16 @@ NSImage *picture_of(NSView *view) {
 
 - (void)startWithEvent:(NSEvent *)event {
     NSMutableArray<NSDraggingItem *> *items = [NSMutableArray array];
-    for (id<NSPasteboardWriting> writer in compose::ui::drag_items(_element->value)) {
+    for (id<NSPasteboardWriting> writer in composi::ui::drag_items(_element->value)) {
         NSDraggingItem *item = [[NSDraggingItem alloc] initWithPasteboardWriter:writer];
         // One picture stands for all the files.
-        [item setDraggingFrame:self.bounds contents:items.count == 0 ? compose::ui::picture_of(self) : nil];
+        [item setDraggingFrame:self.bounds contents:items.count == 0 ? composi::ui::picture_of(self) : nil];
         [items addObject:item];
     }
     if (items.count == 0) {
         return;
     }
-    compose::ui::DragSession::begin(_element->value);
+    composi::ui::DragSession::begin(_element->value);
     [self beginDraggingSessionWithItems:items event:event source:self];
 }
 
@@ -125,21 +125,21 @@ NSImage *picture_of(NSView *view) {
 }
 
 - (void)draggingSession:(NSDraggingSession *)__unused session endedAtPoint:(NSPoint)__unused point operation:(NSDragOperation)__unused operation {
-    compose::ui::DragSession::end();
+    composi::ui::DragSession::end();
 }
 
 @end
 
-@interface ComposeDropView : NSView
-@property(nonatomic) compose::ui::DropElement *element; // null after the element is gone
+@interface ComposiDropView : NSView
+@property(nonatomic) composi::ui::DropElement *element; // null after the element is gone
 @end
 
-@implementation ComposeDropView
+@implementation ComposiDropView
 
 - (instancetype)initWithFrame:(NSRect)frame {
     self = [super initWithFrame:frame];
     self.wantsLayer = YES;
-    [self registerForDraggedTypes:@[ compose::ui::kValueType, NSPasteboardTypeFileURL, NSPasteboardTypeString ]];
+    [self registerForDraggedTypes:@[ composi::ui::kValueType, NSPasteboardTypeFileURL, NSPasteboardTypeString ]];
     return self;
 }
 
@@ -148,40 +148,40 @@ NSImage *picture_of(NSView *view) {
 }
 
 - (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender {
-    return compose::ui::DropElement::enter(self, sender);
+    return composi::ui::DropElement::enter(self, sender);
 }
 
 - (NSDragOperation)draggingUpdated:(id<NSDraggingInfo>)sender {
-    return compose::ui::DropElement::enter(self, sender);
+    return composi::ui::DropElement::enter(self, sender);
 }
 
 - (void)draggingExited:(id<NSDraggingInfo>)__unused sender {
-    compose::ui::DropElement::leave();
+    composi::ui::DropElement::leave();
 }
 
 - (BOOL)performDragOperation:(id<NSDraggingInfo>)sender {
-    return compose::ui::DropElement::drop(self, sender);
+    return composi::ui::DropElement::drop(self, sender);
 }
 
 @end
 
-@implementation ComposeDropTextView {
+@implementation ComposiDropTextView {
     BOOL _forwards; // the drop goes to a DropTarget
 }
 
 - (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)sender {
-    NSDragOperation const operation = compose::ui::DropElement::enter(self, sender, true);
+    NSDragOperation const operation = composi::ui::DropElement::enter(self, sender, true);
     _forwards = operation != NSDragOperationNone;
     return _forwards ? operation : [super draggingEntered:sender];
 }
 
 - (NSDragOperation)draggingUpdated:(id<NSDraggingInfo>)sender {
-    return _forwards ? compose::ui::DropElement::enter(self, sender, true) : [super draggingUpdated:sender];
+    return _forwards ? composi::ui::DropElement::enter(self, sender, true) : [super draggingUpdated:sender];
 }
 
 - (void)draggingExited:(id<NSDraggingInfo>)sender {
     if (_forwards) {
-        compose::ui::DropElement::leave();
+        composi::ui::DropElement::leave();
         return;
     }
     [super draggingExited:sender];
@@ -192,7 +192,7 @@ NSImage *picture_of(NSView *view) {
 }
 
 - (BOOL)performDragOperation:(id<NSDraggingInfo>)sender {
-    return _forwards ? compose::ui::DropElement::drop(self, sender, true) : [super performDragOperation:sender];
+    return _forwards ? composi::ui::DropElement::drop(self, sender, true) : [super performDragOperation:sender];
 }
 
 - (void)concludeDragOperation:(id<NSDraggingInfo>)sender {
@@ -203,7 +203,7 @@ NSImage *picture_of(NSView *view) {
 
 @end
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 std::any &dragged() {
@@ -235,7 +235,7 @@ struct Target {
 
 Target find_target(NSView *view, id<NSDraggingInfo> info, bool keeps_text) {
     for (; view != nil; view = view.superview) {
-        DropElement *element = [view isKindOfClass:ComposeDropView.class] ? static_cast<ComposeDropView *>(view).element : nullptr;
+        DropElement *element = [view isKindOfClass:ComposiDropView.class] ? static_cast<ComposiDropView *>(view).element : nullptr;
         if (element == nullptr || !element->enabled || (keeps_text && *element->type == typeid(std::string))) {
             continue;
         }
@@ -296,7 +296,7 @@ NSArray<id<NSPasteboardWriting>> *drag_items(std::any const &value) {
     return items;
 }
 
-DraggableElement::DraggableElement() : view_([[ComposeDraggableView alloc] initWithFrame:NSZeroRect]) { view_.element = this; }
+DraggableElement::DraggableElement() : view_([[ComposiDraggableView alloc] initWithFrame:NSZeroRect]) { view_.element = this; }
 
 DraggableElement::~DraggableElement() {
     view_.element = nullptr;
@@ -306,7 +306,7 @@ DraggableElement::~DraggableElement() {
 NSView *DraggableElement::view() const { return view_; }
 CALayer *DraggableElement::layer() const { return view_.layer; }
 
-DropElement::DropElement() : view_([[ComposeDropView alloc] initWithFrame:NSZeroRect]) { view_.element = this; }
+DropElement::DropElement() : view_([[ComposiDropView alloc] initWithFrame:NSZeroRect]) { view_.element = this; }
 
 DropElement::~DropElement() {
     view_.element = nullptr;
@@ -386,4 +386,4 @@ Chain detail::drop_target(Chain chain, std::type_info const &type, std::function
     return Chain{std::make_shared<DropNode>(std::move(chain).release(), type, std::move(action), std::move(over))};
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

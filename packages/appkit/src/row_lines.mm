@@ -1,15 +1,15 @@
-#include "compose/ui/platform/row_lines.hpp"
+#include "composi/ui/platform/row_lines.hpp"
 
 #include "visual.hpp"
 
-#include "compose/layout/node.hpp"
+#include "composi/layout/node.hpp"
 
 #include <cmath>
 #include <memory>
 #include <unordered_map>
 #include <utility>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 /// Each line has a layer, so that it can move with its row.
@@ -52,4 +52,4 @@ struct RowLinesNode : layout::LayoutNode {
 
 NodePtr row_lines() { return std::make_shared<RowLinesNode>(); }
 
-} // namespace compose::ui
+} // namespace composi::ui

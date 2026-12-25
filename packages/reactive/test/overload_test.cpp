@@ -1,13 +1,13 @@
-#include "compose/reactive/binding.hpp"
-#include "compose/reactive/derived.hpp"
-#include "compose/reactive/state.hpp"
+#include "composi/reactive/binding.hpp"
+#include "composi/reactive/derived.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <gtest/gtest.h>
 
-using compose::Binding;
-using compose::Derived;
-using compose::derived;
-using compose::State;
+using composi::Binding;
+using composi::Derived;
+using composi::derived;
+using composi::State;
 
 namespace {
 

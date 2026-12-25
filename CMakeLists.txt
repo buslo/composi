@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(compose VERSION 0.1.0 LANGUAGES CXX)
+project(composi VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -17,8 +17,8 @@ endif()
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 
 include(CTest)
-include(ComposePackage)
-include(ComposeAssets)
+include(ComposiPackage)
+include(ComposiAssets)
 
 # Add a package after the packages that it depends on.
 add_subdirectory(packages/reactive)
@@ -32,16 +32,16 @@ if(APPLE)
   add_subdirectory(packages/appkit)
 endif()
 
-option(COMPOSE_BUILD_BENCHMARKS "Build the benchmarks" ${PROJECT_IS_TOP_LEVEL})
-if(COMPOSE_BUILD_BENCHMARKS AND APPLE)
+option(COMPOSI_BUILD_BENCHMARKS "Build the benchmarks" ${PROJECT_IS_TOP_LEVEL})
+if(COMPOSI_BUILD_BENCHMARKS AND APPLE)
   add_subdirectory(benchmarks/appkit)
 endif()
 
-option(COMPOSE_BUILD_EXAMPLES "Build the example apps" ${PROJECT_IS_TOP_LEVEL})
-if(COMPOSE_BUILD_EXAMPLES AND UNIX)
+option(COMPOSI_BUILD_EXAMPLES "Build the example apps" ${PROJECT_IS_TOP_LEVEL})
+if(COMPOSI_BUILD_EXAMPLES AND UNIX)
   add_subdirectory(examples/terminal)
 endif()
-if(COMPOSE_BUILD_EXAMPLES AND APPLE)
+if(COMPOSI_BUILD_EXAMPLES AND APPLE)
   add_subdirectory(examples/appkit)
   add_subdirectory(examples/chat)
   add_subdirectory(examples/controls)

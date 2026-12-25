@@ -2,14 +2,14 @@
 
 #include "visual.hpp"
 
-#include "compose/layout/node.hpp"
-#include "compose/ui/widgets.hpp"
+#include "composi/layout/node.hpp"
+#include "composi/ui/widgets.hpp"
 
 #include <optional>
 
-@class ComposeDragView;
+@class ComposiDragView;
 
-namespace compose::ui {
+namespace composi::ui {
 
 /// The element of WindowDragBox: a view that moves the window.
 class DragBoxElement : public layout::WrapperElement, public Visual {
@@ -32,7 +32,7 @@ protected:
     Size pick_size(Proposal proposal) override;
 
 private:
-    ComposeDragView *view_;
+    ComposiDragView *view_;
 };
 
-} // namespace compose::ui
+} // namespace composi::ui

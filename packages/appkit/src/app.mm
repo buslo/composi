@@ -8,9 +8,9 @@
 #include "transition.hpp"
 #include "window.hpp"
 
-#include "compose/layout/lazy_stack.hpp"
-#include "compose/reactive/drain.hpp"
-#include "compose/ui/run.hpp"
+#include "composi/layout/lazy_stack.hpp"
+#include "composi/reactive/drain.hpp"
+#include "composi/ui/run.hpp"
 
 #import <QuartzCore/QuartzCore.h>
 
@@ -19,7 +19,7 @@
 #include <utility>
 #include <vector>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 App *g_current = nullptr;
@@ -93,8 +93,8 @@ PlatformHandle App::WindowTree::create(Node const &node, PlatformHandle parent) 
         return handle;
     }
     destroy(handle);
-    throw std::logic_error(is_window ? "compose: a Window cannot be inside another Window" : at_top ? "compose: a MenuBar cannot be inside a Window"
-                                                                                                    : "compose: the content of run() can declare only a Window or a MenuBar at the top");
+    throw std::logic_error(is_window ? "composi: a Window cannot be inside another Window" : at_top ? "composi: a MenuBar cannot be inside a Window"
+                                                                                                    : "composi: the content of run() can declare only a Window or a MenuBar at the top");
 }
 
 void App::WindowTree::will_remove(PlatformHandle handle) {
@@ -181,26 +181,26 @@ void App::update() {
     }
 }
 
-} // namespace compose::ui
+} // namespace composi::ui
 
-@interface ComposeAppDelegate : NSObject <NSApplicationDelegate>
+@interface ComposiAppDelegate : NSObject <NSApplicationDelegate>
 @end
 
-@implementation ComposeAppDelegate
+@implementation ComposiAppDelegate
 
 - (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)__unused sender {
-    compose::ui::stop_loop();
+    composi::ui::stop_loop();
     return NSTerminateCancel;
 }
 
 @end
 
-int compose::ui::run(NodeBuilder content) {
+int composi::ui::run(NodeBuilder content) {
     @autoreleasepool {
         NSApplication *app = [NSApplication sharedApplication];
         app.activationPolicy = NSApplicationActivationPolicyRegular;
         app.mainMenu = make_main_menu();
-        ComposeAppDelegate *delegate = [[ComposeAppDelegate alloc] init];
+        ComposiAppDelegate *delegate = [[ComposiAppDelegate alloc] init];
         app.delegate = delegate;
         App const composition(std::move(content));
         // Before the menus and the views, for all windows and popovers.

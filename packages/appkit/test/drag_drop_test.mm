@@ -3,8 +3,8 @@
 #include "../src/drag_drop.hpp"
 #include "fixture.hpp"
 
-#include "compose/reactive/state.hpp"
-#include "compose/ui/widgets.hpp"
+#include "composi/reactive/state.hpp"
+#include "composi/ui/widgets.hpp"
 
 #include <gtest/gtest.h>
 
@@ -19,7 +19,7 @@
 @implementation FakeDrag
 @end
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 struct Card {
@@ -36,7 +36,7 @@ struct DragDrop : testing::Test {
     }
 };
 
-NSView *target(Fixture &f, int n = 0) { return find_named(f.root(), "ComposeDropView", n); }
+NSView *target(Fixture &f, int n = 0) { return find_named(f.root(), "ComposiDropView", n); }
 
 void box() { Fill(Rectangle{}, {1, 0, 0}) | Frame{40, 40}; }
 
@@ -113,7 +113,7 @@ TEST_F(DragDrop, ATextInputKeepsATextAndGivesAFileAway) {
     });
     [f.window() makeFirstResponder:find<NSTextField>(f.root())];
     auto *field = static_cast<NSTextView *>(f.window().firstResponder);
-    auto *editor = static_cast<NSTextView *>(find_named(f.root(), "ComposeTextView"));
+    auto *editor = static_cast<NSTextView *>(find_named(f.root(), "ComposiTextView"));
     for (NSTextView *input : {field, editor}) {
         write_files(fake.draggingPasteboard, {"/usr/bin"});
         EXPECT_EQ([input draggingEntered:info], NSDragOperationCopy);
@@ -157,7 +157,7 @@ TEST_F(DragDrop, ANewPressEndsADragWithoutAnEnd) {
     Fixture f([] { Box([] { box(); }) | Draggable{Card{1}} | kWindow; });
     DragSession::begin(std::any(Card{2}));
     NSEvent *move = [NSEvent mouseEventWithType:NSEventTypeLeftMouseDragged location:NSMakePoint(10, 90) modifierFlags:0 timestamp:0 windowNumber:0 context:nil eventNumber:42 clickCount:1 pressure:1];
-    [find_named(f.root(), "ComposeDraggableView") mouseDragged:move];
+    [find_named(f.root(), "ComposiDraggableView") mouseDragged:move];
     EXPECT_FALSE(DragSession::is_active());
 }
 
@@ -176,4 +176,4 @@ TEST_F(DragDrop, OnlyFilesAndATextLeaveTheApp) {
     EXPECT_TRUE(read_files(board).empty());
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

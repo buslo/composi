@@ -1,11 +1,11 @@
 #pragma once
 
-#include "compose/layout/element.hpp"
+#include "composi/layout/element.hpp"
 
 #import <AppKit/AppKit.h>
 #import <QuartzCore/QuartzCore.h>
 
-namespace compose::ui {
+namespace composi::ui {
 
 /// True while the reconciler removes an element with a way out. See transition.hpp.
 inline bool keeps_views = false;
@@ -57,4 +57,4 @@ public:
     virtual void appearance_changed() {}
 };
 
-} // namespace compose::ui
+} // namespace composi::ui

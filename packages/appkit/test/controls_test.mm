@@ -1,16 +1,16 @@
 // The native controls, and the containers of a form.
 #include "fixture.hpp"
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
-#include "compose/reactive/state.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <gtest/gtest.h>
 
 #include <chrono>
 #include <string>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 /// Runs the action of a control, as after a change of the user.
@@ -67,7 +67,7 @@ namespace {
 
 /// Presses the slider at x, moves to `to`, and releases.
 void drag(Fixture &f, double x, double to) {
-    NSView *view = find_named(f.root(), "ComposeDragSourceView");
+    NSView *view = find_named(f.root(), "ComposiDragSourceView");
     auto const at = [&](NSEventType type, double place) { return mouse(type, [f.root() convertPoint:NSMakePoint(place, 50) toView:nil]); };
     [view mouseDown:at(NSEventTypeLeftMouseDown, x)];
     [view mouseDragged:at(NSEventTypeLeftMouseDragged, to)];
@@ -76,7 +76,7 @@ void drag(Fixture &f, double x, double to) {
 }
 
 /// The left edge of the knob.
-double knob(Fixture &f) { return find_named(f.root(), "ComposeDragSourceView").layer.sublayers[2].frame.origin.x; }
+double knob(Fixture &f) { return find_named(f.root(), "ComposiDragSourceView").layer.sublayers[2].frame.origin.x; }
 
 void press_key(NSView *view, unichar code) { [view keyDown:key([NSString stringWithCharacters:&code length:1])]; }
 
@@ -102,7 +102,7 @@ TEST(Slider, AStepLimitsTheValues) {
     Fixture f([=] { Slider(value, {.max = 10, .step = 4}); });
     drag(f, 10, 100);
     EXPECT_EQ(*value, 4);
-    NSView *keys = find_named(f.root(), "ComposeKeyView");
+    NSView *keys = find_named(f.root(), "ComposiKeyView");
     press_key(keys, NSRightArrowFunctionKey);
     EXPECT_EQ(*value, 8);
     press_key(keys, NSDownArrowFunctionKey);
@@ -305,14 +305,14 @@ TEST(Disabled, TurnsOffEverythingInside) {
     click_button();
     EXPECT_EQ(clicks, 0);
     EXPECT_FALSE(button.accessibilityEnabled);
-    EXPECT_FALSE(compose::ui::button(f.root(), 1).accessibilityEnabled); // the outer one wins
+    EXPECT_FALSE(composi::ui::button(f.root(), 1).accessibilityEnabled); // the outer one wins
     EXPECT_FALSE(find<NSTextField>(f.root()).enabled);
     off = false;
     f.app.update();
     click_button();
     EXPECT_EQ(clicks, 1);
     EXPECT_EQ(button.alphaValue, 1);
-    EXPECT_TRUE(compose::ui::button(f.root(), 1).accessibilityEnabled);
+    EXPECT_TRUE(composi::ui::button(f.root(), 1).accessibilityEnabled);
     EXPECT_TRUE(find<NSTextField>(f.root()).enabled);
 }
 
@@ -342,4 +342,4 @@ TEST(Effects, SetTheView) {
     EXPECT_STREQ(opacity.subviews[0].toolTip.UTF8String, "help");
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

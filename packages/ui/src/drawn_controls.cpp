@@ -1,17 +1,17 @@
 // Slider, Stepper, Picker, ProgressView, and Spinner, from our own elements only.
-#include "compose/ui/platform/component.hpp"
-#include "compose/ui/platform/locals.hpp"
-#include "compose/ui/platform/look.hpp"
-#include "compose/ui/platform/motion.hpp"
-#include "compose/ui/platform/platform.hpp"
+#include "composi/ui/platform/component.hpp"
+#include "composi/ui/platform/locals.hpp"
+#include "composi/ui/platform/look.hpp"
+#include "composi/ui/platform/motion.hpp"
+#include "composi/ui/platform/platform.hpp"
 #include "drawn_controls.hpp"
 
-#include "compose/composition/component.hpp"
-#include "compose/layout/node.hpp"
-#include "compose/reactive/effect.hpp"
-#include "compose/reactive/remember.hpp"
-#include "compose/reactive/state.hpp"
-#include "compose/ui/widgets.hpp"
+#include "composi/composition/component.hpp"
+#include "composi/layout/node.hpp"
+#include "composi/reactive/effect.hpp"
+#include "composi/reactive/remember.hpp"
+#include "composi/reactive/state.hpp"
+#include "composi/ui/widgets.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -25,7 +25,7 @@
 #include <utility>
 #include <vector>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 constexpr double kKnob = 18;
@@ -301,4 +301,4 @@ Chain detail::picker(std::vector<std::string> labels, std::function<std::optiona
     });
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

@@ -2,14 +2,14 @@
 
 #include "visual.hpp"
 
-#include "compose/layout/node.hpp"
+#include "composi/layout/node.hpp"
 
 #include <functional>
 #include <string>
 
-@class ComposeClickView;
+@class ComposiClickView;
 
-namespace compose::ui {
+namespace composi::ui {
 
 /// The element of OnClick: a view around the layers of its content.
 class ClickElement : public layout::WrapperElement, public Visual {
@@ -40,7 +40,7 @@ private:
     std::function<void()> action_;
     std::function<void(bool)> report_;
     bool enabled_ = true;
-    ComposeClickView *view_;
+    ComposiClickView *view_;
 };
 
-} // namespace compose::ui
+} // namespace composi::ui

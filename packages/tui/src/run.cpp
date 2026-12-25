@@ -1,9 +1,9 @@
-#include "compose/tui/run.hpp"
+#include "composi/tui/run.hpp"
 
-#include "compose/tui/screen.hpp"
+#include "composi/tui/screen.hpp"
 
-#include "compose/composition/composition.hpp"
-#include "compose/reactive/drain.hpp"
+#include "composi/composition/composition.hpp"
+#include "composi/reactive/drain.hpp"
 
 #include <array>
 #include <cerrno>
@@ -23,7 +23,7 @@
 #include <termios.h>
 #include <unistd.h>
 
-namespace compose::tui {
+namespace composi::tui {
 namespace {
 
 void write_all(std::string_view text) {
@@ -179,4 +179,4 @@ std::function<void()> every(std::chrono::milliseconds interval, std::function<vo
     };
 }
 
-} // namespace compose::tui
+} // namespace composi::tui

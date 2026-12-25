@@ -26,7 +26,7 @@ AppKit applies the limits only when the user changes the size. `WindowElement` a
 The title still names the window for Mission Control and VoiceOver.
 
 A `WindowDragBox` replaces the title bar: it moves the window, and the window buttons go to the place that its `window_buttons` option gives.
-AppKit has no function to move these buttons. `ComposeWindow` changes the frames of the native buttons and of the title bar around them, and it does that again after each resize.
+AppKit has no function to move these buttons. `ComposiWindow` changes the frames of the native buttons and of the title bar around them, and it does that again after each resize.
 In full screen, macOS has its own title bar, so the buttons are not in the box.
 
 Each window is the root of its own layout. A `Window` inside another one is an error, because it has no place in that layout.
@@ -94,7 +94,7 @@ An SVG or a PDF has no pixels, so it draws again for each new size.
 AppKit reads the SVG files, but it paints `currentColor` in black. `ImageElement` thus writes the `Foreground` into the source.
 An icon set such as [Lucide](https://lucide.dev) needs nothing else. An SVG with its own colors keeps them.
 
-`compose_add_assets(<target> assets)` in CMake copies the images of a folder and generates a key for each one: `Image(assets::icons::mic_off)`.
+`composi_add_assets(<target> assets)` in CMake copies the images of a folder and generates a key for each one: `Image(assets::icons::mic_off)`.
 A wrong name is thus an error of the compiler, and not an empty place in the window. The next build finds a new file by itself.
 
 A `Clip` also cuts the clicks. AppKit cannot put a view into a plain layer, so a `Clip` becomes a view when its content gets one.
@@ -135,7 +135,7 @@ With `Axis::Horizontal`, it offers a height and no width. Such a scroll is only 
 AppKit does the rest: the wheel, the momentum, and the scroll bar. A scroll changes no `State` and runs no layout.
 All the content has layers, also the part that is not visible. A long list thus needs a `LazyColumn` or a `LazyRow`.
 
-AppKit drops a sideways scroll over a vertical `NSScrollView`, and the other way round. `ComposeScrollView` gives it to the scroll around it.
+AppKit drops a sideways scroll over a vertical `NSScrollView`, and the other way round. `ComposiScrollView` gives it to the scroll around it.
 The start of a gesture decides which one gets it.
 
 A `LazyColumn` creates only the rows near the visible part, with one more screen on each side. A `State` in it holds that range of rows.
@@ -287,10 +287,10 @@ The order is: a `Shortcut`, Escape for a popover or a menu, the view with the fo
 Another app thus cannot read it. Only `Files` and `std::string` have a type that other apps know.
 
 AppKit asks only the innermost view that knows the type on the pasteboard. That view thus looks for the nearest `DropTarget` around it that accepts the value.
-A native text view is such a view too. It would write the path of a file into the text, so `ComposeDropTextView` asks the targets around it first. It keeps a text.
+A native text view is such a view too. It would write the path of a file into the text, so `ComposiDropTextView` asks the targets around it first. It keeps a text.
 The window gives this class to a `TextField` as its editor. A `SecureField` keeps its own editor, so a file on it does not go to the target while it has the focus.
 
-A press can become a click or a drag. The drag starts after 4 points, and `ComposeClickView` then ends its press without a click.
+A press can become a click or a drag. The drag starts after 4 points, and `ComposiClickView` then ends its press without a click.
 AppKit sends no release after that. A new press also ends an old drag, so a lost message cannot block the next one.
 
 A drop from our own source is a move, and every other drop is a copy. A native text view deletes its text after a move.
@@ -313,7 +313,7 @@ A key without cmd or control stays with a text input. Only a `TextField` gives R
 `Focused` connects the focus of its content to a `State`, in both directions. AppKit owns the focus, and the `State` follows it.
 
 - A write of the app moves the focus after the layout, because a new view must be in its window first.
-- `ComposeWindow` reports a click or Tab from `makeFirstResponder:`. AppKit has no notification that comes after a text field gets its editor.
+- `ComposiWindow` reports a click or Tab from `makeFirstResponder:`. AppKit has no notification that comes after a text field gets its editor.
 - During an update, a removed view loses its focus, but its `State` does not change. An input that replaces it in the same place thus gets the focus.
 
 AppKit gives the focus to the first input of a new window. A `Focused` with a `State` of `true` changes that.
@@ -327,5 +327,5 @@ The state is false while the window is not the key window. During a drag, it kee
 
 ## Source files of an app
 
-Use `.cpp` files, because the headers have no Objective-C in them. In a `.mm` file, `using namespace compose` conflicts with
+Use `.cpp` files, because the headers have no Objective-C in them. In a `.mm` file, `using namespace composi` conflicts with
 the old Carbon types `Component`, `Point`, `Rect`, and `Size`.

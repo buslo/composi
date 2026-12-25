@@ -3,7 +3,7 @@
 This document gives the reasons behind the code in `packages/ui`. The headers say what each function does.
 
 The package declares everything that an app uses: the widgets, the modifiers, `Window`, and `run()`. It has no platform code.
-An app includes `compose/ui/widgets.hpp`, and links a platform package such as `compose::appkit`. The same source can thus run on another platform.
+An app includes `composi/ui/widgets.hpp`, and links a platform package such as `composi::appkit`. The same source can thus run on another platform.
 
 ## The two halves
 
@@ -12,7 +12,7 @@ An app includes `compose/ui/widgets.hpp`, and links a platform package such as `
 | Our own elements | `packages/ui/src` | The controls, the menus, the dialogs, the forms, the styles, and `SplitView` |
 | The platform | A platform package | The other functions of the headers, such as `Text`, `Fill`, `OnClick`, `Scroll`, and `Window` |
 
-The headers in `compose/ui/platform` are for a platform package, and not for an app. Some declare what the platform must supply:
+The headers in `composi/ui/platform` are for a platform package, and not for an app. Some declare what the platform must supply:
 
 | Header | Content |
 | --- | --- |

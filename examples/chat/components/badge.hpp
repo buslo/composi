@@ -1,13 +1,13 @@
 #pragma once
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
-#include "compose/composition/component.hpp"
+#include "composi/composition/component.hpp"
 
 namespace chat {
 
-using namespace compose;
-using namespace compose::ui;
+using namespace composi;
+using namespace composi::ui;
 
 /// The number of unread messages.
 extern Component<void(int count)> const badge;

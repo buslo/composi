@@ -1,8 +1,8 @@
 #pragma once
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
-#include "compose/reactive/state.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <cstddef>
 #include <memory>
@@ -11,8 +11,8 @@
 
 namespace chat {
 
-using namespace compose;
-using namespace compose::ui;
+using namespace composi;
+using namespace composi::ui;
 
 struct Person {
     std::string name;

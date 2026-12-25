@@ -1,10 +1,10 @@
-#include "compose/reactive/drain.hpp"
+#include "composi/reactive/drain.hpp"
 
 #include "runtime.hpp"
 
-#include "compose/reactive/scope.hpp"
-#include "compose/reactive/staging.hpp"
-#include "compose/reactive/topo_sort.hpp"
+#include "composi/reactive/scope.hpp"
+#include "composi/reactive/staging.hpp"
+#include "composi/reactive/topo_sort.hpp"
 
 #include <algorithm>
 #include <functional>
@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-namespace compose {
+namespace composi {
 namespace {
 
 using detail::ActiveBatch;
@@ -69,7 +69,7 @@ std::vector<int> producers_first(std::vector<Scope *> const &scopes) {
 
     TopoResult result = topo_sort(count, edges);
     if (result.has_cycle) {
-        throw std::runtime_error("compose: reactive dependency cycle (a derived/sink chain depends on itself)");
+        throw std::runtime_error("composi: reactive dependency cycle (a derived/sink chain depends on itself)");
     }
     return std::move(result.order);
 }
@@ -87,7 +87,7 @@ void run_producers_first(ActiveBatch &batch) {
 void run_until_idle() {
     for (int pass = 1; has_work(); ++pass) {
         if (pass > detail::kMaxPasses) {
-            throw std::runtime_error("compose: maximum update depth exceeded (recompose did not converge after 100 passes)");
+            throw std::runtime_error("composi: maximum update depth exceeded (recompose did not converge after 100 passes)");
         }
         run_posted();
         commit_staged();
@@ -115,4 +115,4 @@ void drain() {
 
 void recompose() { drain(); }
 
-} // namespace compose
+} // namespace composi

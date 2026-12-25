@@ -1,15 +1,15 @@
 // The looks of Button and Toggle.
 #include "fixture.hpp"
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
-#include "compose/reactive/state.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <gtest/gtest.h>
 
 #include <string>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 constexpr Pixel kRed{255, 0, 0};
@@ -160,7 +160,7 @@ TEST(SliderStyle, PlacesThePartsAndTheDragKnowsTheKnob) {
     EXPECT_EQ(at(81, 2), kBlue);
     EXPECT_EQ(at(118, 28), kBlue);
 
-    NSView *view = find_named(f.root(), "ComposeDragSourceView");
+    NSView *view = find_named(f.root(), "ComposiDragSourceView");
     auto const event = [&](NSEventType type, double x) { return mouse(type, [f.root() convertPoint:NSMakePoint(x, 15) toView:nil]); };
     [view mouseDown:event(NSEventTypeLeftMouseDown, 10 + 20)]; // the center of the knob at the minimum
     f.app.update();
@@ -246,4 +246,4 @@ TEST(ProgressViewStyle, DrawsABarOrSomethingElse) {
     EXPECT_EQ(corner(f, 12), kBlue);
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

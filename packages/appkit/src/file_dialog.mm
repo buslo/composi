@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 /// Sets what both dialogs have. An NSOpenPanel is an NSSavePanel.
@@ -81,4 +81,4 @@ void save_file_dialog(SaveFileOptions options, std::function<void(std::filesyste
     show(panel, [=] { on_choose(panel.URL.path.UTF8String); });
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

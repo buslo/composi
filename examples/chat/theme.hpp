@@ -1,11 +1,11 @@
 #pragma once
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
 namespace chat {
 
-using namespace compose;
-using namespace compose::ui;
+using namespace composi;
+using namespace composi::ui;
 
 constexpr Color rgb(unsigned hex, double alpha = 1) {
     return {((hex >> 16) & 255) / 255.0, ((hex >> 8) & 255) / 255.0, (hex & 255) / 255.0, alpha};

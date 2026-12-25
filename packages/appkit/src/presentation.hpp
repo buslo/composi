@@ -1,21 +1,21 @@
 #pragma once
 
-#include "compose/ui/platform/overlay.hpp"
+#include "composi/ui/platform/overlay.hpp"
 #include "pass_view.hpp"
 #include "transition.hpp"
 #include "visual.hpp"
 
-#include "compose/layout/node.hpp"
-#include "compose/ui/presentation.hpp"
+#include "composi/layout/node.hpp"
+#include "composi/ui/presentation.hpp"
 
 #include <cstddef>
 #include <functional>
 #include <optional>
 #include <vector>
 
-@class ComposeOverlayView;
+@class ComposiOverlayView;
 
-namespace compose::ui {
+namespace composi::ui {
 
 /// The element of Popover, of Sheet, and of Alert: a view around the content of the window, which has the place for a popover.
 /// While it is open, its OverlayElement is the second child. The layout and the Placer ignore that one here.
@@ -26,7 +26,7 @@ public:
     CALayer *layer() const override { return view_.layer; }
 
 private:
-    ComposePassView *view_ = [[ComposePassView alloc] initWithFrame:NSZeroRect];
+    ComposiPassView *view_ = [[ComposiPassView alloc] initWithFrame:NSZeroRect];
 };
 
 /// Content in front of everything else in a window. Its view covers the whole window, so that no click goes behind it.
@@ -86,7 +86,7 @@ private:
     bool is_leaving_ = false; // the view stays for its way out
     bool has_focus_ = false;         // it got the focus once
     __weak NSView *old_focus_ = nil; // the view with the focus before it opened
-    ComposeOverlayView *view_;
+    ComposiOverlayView *view_;
 };
 
-} // namespace compose::ui
+} // namespace composi::ui

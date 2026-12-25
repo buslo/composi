@@ -1,7 +1,7 @@
 // The clipboard. No test writes to the one of the user.
 #include "../src/clipboard.hpp"
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
 #include <gtest/gtest.h>
 
@@ -9,7 +9,7 @@
 #include <optional>
 #include <vector>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 struct Clipboard : testing::Test {
@@ -36,4 +36,4 @@ TEST_F(Clipboard, AWebAddressIsNotAFile) {
     EXPECT_TRUE(read_files(board).empty());
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

@@ -2,11 +2,11 @@
 // It has no server, so nobody answers.
 #include "screens/chat_screen.hpp"
 
-#include "compose/ui/run.hpp"
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/run.hpp"
+#include "composi/ui/widgets.hpp"
 
-using namespace compose;
-using namespace compose::ui;
+using namespace composi;
+using namespace composi::ui;
 using namespace chat;
 
 int main() {

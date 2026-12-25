@@ -1,11 +1,11 @@
-#include "compose/composition/component.hpp"
-#include "compose/composition/composition.hpp"
-#include "compose/composition/instance.hpp"
-#include "compose/composition/node.hpp"
-#include "compose/composition/reconcile.hpp"
+#include "composi/composition/component.hpp"
+#include "composi/composition/composition.hpp"
+#include "composi/composition/instance.hpp"
+#include "composi/composition/node.hpp"
+#include "composi/composition/reconcile.hpp"
 
-#include "compose/reactive/drain.hpp"
-#include "compose/reactive/state.hpp"
+#include "composi/reactive/drain.hpp"
+#include "composi/reactive/state.hpp"
 
 #include "support/recording_applier.hpp"
 #include "support/widgets.hpp"
@@ -18,11 +18,11 @@
 #include <utility>
 #include <vector>
 
-using compose::Instance;
-using compose::Node;
-using compose::PlatformHandle;
-using compose::reconcile;
-using compose::test_support::RecordingApplier;
+using composi::Instance;
+using composi::Node;
+using composi::PlatformHandle;
+using composi::reconcile;
+using composi::test_support::RecordingApplier;
 
 namespace {
 
@@ -142,11 +142,11 @@ TEST(Reconcile, AnnouncesTheOutermostObjectsOfARemoval) {
     struct Announcing : RecordingApplier {
         void will_remove(PlatformHandle handle) override { ops.push_back({'w', handle, nullptr}); }
     } ap;
-    compose::State<bool> shown{true};
-    auto const box = [](compose::NodeBuilder content) { return compose::test_support::Box(std::move(content)); };
-    compose::Composition comp([&] {
+    composi::State<bool> shown{true};
+    auto const box = [](composi::NodeBuilder content) { return composi::test_support::Box(std::move(content)); };
+    composi::Composition comp([&] {
         if (*shown) {
-            compose::Component const pair([&] {
+            composi::Component const pair([&] {
                 box([&] { box({}); });
                 box({});
             });
@@ -157,7 +157,7 @@ TEST(Reconcile, AnnouncesTheOutermostObjectsOfARemoval) {
     comp.mount();
     ap.clear();
     shown = false;
-    compose::drain();
+    composi::drain();
     std::string kinds;
     for (auto const &op : ap.ops) {
         kinds += op.kind;

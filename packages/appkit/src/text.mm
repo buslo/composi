@@ -16,7 +16,7 @@ struct Cut {
 };
 
 Cut find_cut(CTFramesetterRef framesetter, CFIndex length, int max_lines, double width) {
-    if (max_lines == compose::ui::kUnlimited) {
+    if (max_lines == composi::ui::kUnlimited) {
         return {0, length, false};
     }
     CTTypesetterRef typesetter = CTFramesetterGetTypesetter(framesetter);
@@ -53,14 +53,14 @@ CTLineRef create_last_line(NSAttributedString *text, Cut const &cut, double widt
 } // namespace
 
 /// Draws one text. The layer below a flipped view has its origin at the top, and Core Text needs it at the bottom.
-@interface ComposeTextLayer : CALayer
+@interface ComposiTextLayer : CALayer
 @property(nonatomic) CTFramesetterRef framesetter;
 @property(nonatomic, strong) NSAttributedString *text;
 @property(nonatomic) int maxLines;
 @property(nonatomic, strong) NSColor *color;
 @end
 
-@implementation ComposeTextLayer
+@implementation ComposiTextLayer
 
 /// No animation. The layer draws after the update, and the default one fades the old text and stretches it to the new size.
 - (id<CAAction>)actionForKey:(NSString *)__unused key {
@@ -121,7 +121,7 @@ CTLineRef create_last_line(NSAttributedString *text, Cut const &cut, double widt
 
 @end
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 NSFontWeight native(Weight weight) {
@@ -151,7 +151,7 @@ NSString *native_string(std::string const &text) {
     return string != nil ? string : @"";
 }
 
-TextElement::TextElement() : layer_([ComposeTextLayer layer]) { layer_.needsDisplayOnBoundsChange = YES; }
+TextElement::TextElement() : layer_([ComposiTextLayer layer]) { layer_.needsDisplayOnBoundsChange = YES; }
 TextElement::~TextElement() { detach(layer_); }
 
 CALayer *TextElement::layer() const { return layer_; }
@@ -212,4 +212,4 @@ Size TextElement::pick_size(Proposal proposal) {
     return known->size;
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

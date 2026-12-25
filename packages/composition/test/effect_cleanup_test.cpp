@@ -1,10 +1,10 @@
 // The cleanup of an effect runs before each new run, and once when the node dies.
-#include "compose/composition/effect.hpp"
-#include "compose/composition/instance.hpp"
-#include "compose/composition/node.hpp"
-#include "compose/composition/reconcile.hpp"
-#include "compose/reactive/drain.hpp"
-#include "compose/reactive/state.hpp"
+#include "composi/composition/effect.hpp"
+#include "composi/composition/instance.hpp"
+#include "composi/composition/node.hpp"
+#include "composi/composition/reconcile.hpp"
+#include "composi/reactive/drain.hpp"
+#include "composi/reactive/state.hpp"
 
 #include "support/recording_applier.hpp"
 
@@ -16,15 +16,15 @@
 #include <utility>
 #include <vector>
 
-using compose::drain;
-using compose::effect;
-using compose::EffectModifier;
-using compose::Instance;
-using compose::Node;
-using compose::PlatformHandle;
-using compose::reconcile;
-using compose::State;
-using compose::test_support::RecordingApplier;
+using composi::drain;
+using composi::effect;
+using composi::EffectModifier;
+using composi::Instance;
+using composi::Node;
+using composi::PlatformHandle;
+using composi::reconcile;
+using composi::State;
+using composi::test_support::RecordingApplier;
 
 namespace {
 

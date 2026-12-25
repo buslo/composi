@@ -1,11 +1,11 @@
 {
-  "name": "@compose/ui",
+  "name": "@composi/ui",
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "build": "pnpm -w run configure && cmake --build ../../build/debug --target compose_ui"
+    "build": "pnpm -w run configure && cmake --build ../../build/debug --target composi_ui"
   },
   "dependencies": {
-    "@compose/layout": "workspace:*"
+    "@composi/layout": "workspace:*"
   }
 }

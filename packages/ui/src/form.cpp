@@ -1,16 +1,16 @@
 // The elements of a form that need only the layout, Text, and Fill.
-#include "compose/ui/platform/component.hpp"
-#include "compose/ui/platform/locals.hpp"
-#include "compose/ui/platform/look.hpp"
+#include "composi/ui/platform/component.hpp"
+#include "composi/ui/platform/locals.hpp"
+#include "composi/ui/platform/look.hpp"
 
-#include "compose/composition/component.hpp"
-#include "compose/ui/widgets.hpp"
+#include "composi/composition/component.hpp"
+#include "composi/ui/widgets.hpp"
 
 #include <functional>
 #include <string>
 #include <utility>
 
-namespace compose::ui {
+namespace composi::ui {
 
 /// The value goes to the content in a component, because only that one can read the Disabled around it.
 Chain operator|(Chain chain, Disabled disabled) {
@@ -81,4 +81,4 @@ Chain Form(NodeBuilder content) {
     return Column({.spacing = 20, .align = Align::Start}, std::move(content)) | Padding{20} | Frame{.width = kInfinity};
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

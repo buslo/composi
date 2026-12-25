@@ -3,15 +3,15 @@
 #include "accessibility.hpp"
 #include "visual.hpp"
 
-#include "compose/layout/element.hpp"
-#include "compose/ui/widgets.hpp"
+#include "composi/layout/element.hpp"
+#include "composi/ui/widgets.hpp"
 
 #include <optional>
 #include <string>
 
-@class ComposeTextLayer;
+@class ComposiTextLayer;
 
-namespace compose::ui {
+namespace composi::ui {
 
 struct TextStyle {
     double size = 13;
@@ -65,7 +65,7 @@ private:
     std::string text_;
     std::optional<TextStyle> style_;
     int max_lines_ = kUnlimited;
-    ComposeTextLayer *layer_;
+    ComposiTextLayer *layer_;
 };
 
-} // namespace compose::ui
+} // namespace composi::ui

@@ -1,18 +1,18 @@
 #pragma once
 
-#include "compose/layout/node.hpp"
-#include "compose/ui/accessibility.hpp"
-#include "compose/ui/platform/locals.hpp"
+#include "composi/layout/node.hpp"
+#include "composi/ui/accessibility.hpp"
+#include "composi/ui/platform/locals.hpp"
 
 #import <AppKit/AppKit.h>
 #import <QuartzCore/QuartzCore.h>
 
 #include <string>
 
-@class ComposeLayerAccessibility;
-@class ComposeRoleView;
+@class ComposiLayerAccessibility;
+@class ComposiRoleView;
 
-namespace compose::ui {
+namespace composi::ui {
 
 /// The part of a TextElement and of an ImageElement that VoiceOver sees. A layer is nothing for AppKit, so an object stands for it.
 class LayerAccessibility {
@@ -33,7 +33,7 @@ protected:
     virtual std::string own_text() const { return ""; }
 
 private:
-    mutable ComposeLayerAccessibility *object_ = nil;
+    mutable ComposiLayerAccessibility *object_ = nil;
 };
 
 /// The element of Accessibility without a role.
@@ -61,4 +61,4 @@ id highlighted_item(layout::Element const &element);
 /// True if `view` is a part of an element with a role, so VoiceOver must not see it.
 bool is_in_role(NSView *view);
 
-} // namespace compose::ui
+} // namespace composi::ui

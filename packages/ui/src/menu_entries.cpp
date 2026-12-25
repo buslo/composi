@@ -1,6 +1,6 @@
-#include "compose/ui/platform/menu_entries.hpp"
+#include "composi/ui/platform/menu_entries.hpp"
 
-#include "compose/composition/build_context.hpp"
+#include "composi/composition/build_context.hpp"
 
 #include <cstdio>
 #include <functional>
@@ -8,7 +8,7 @@
 #include <string>
 #include <utility>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 /// A component in a menu is only a function here.
@@ -19,7 +19,7 @@ void collect(std::function<void()> const &body, Entries &entries) {
         } else if (auto const *inside = node->recompose_body()) {
             collect(*inside, entries);
         } else {
-            std::fputs("compose: a menu can contain only a MenuItem, a SubMenu, and a MenuDivider\n", stderr);
+            std::fputs("composi: a menu can contain only a MenuItem, a SubMenu, and a MenuDivider\n", stderr);
         }
     }
 }
@@ -49,4 +49,4 @@ void SubMenu(std::string title, NodeBuilder content) {
 
 void MenuDivider() { BuildContext::emit(std::make_shared<EntryNode>(EntryNode::Kind::Divider)); }
 
-} // namespace compose::ui
+} // namespace composi::ui

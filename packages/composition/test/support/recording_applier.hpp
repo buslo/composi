@@ -1,7 +1,7 @@
 #pragma once
 
-#include "compose/composition/applier.hpp"
-#include "compose/composition/node.hpp"
+#include "composi/composition/applier.hpp"
+#include "composi/composition/node.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -9,7 +9,7 @@
 #include <span>
 #include <vector>
 
-namespace compose::test_support {
+namespace composi::test_support {
 
 /// An Applier that records each call and returns a different fake handle for each create.
 struct RecordingApplier : Applier {
@@ -39,4 +39,4 @@ struct RecordingApplier : Applier {
     void clear() { ops.clear(); }
 };
 
-} // namespace compose::test_support
+} // namespace composi::test_support

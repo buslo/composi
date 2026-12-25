@@ -3,24 +3,24 @@
 #include "animated.hpp"
 #include "pass_view.hpp"
 
-#include "compose/layout/node.hpp"
+#include "composi/layout/node.hpp"
 
 #include <cstdint>
 #include <memory>
 #include <utility>
 
-@interface ComposeTransitionView : ComposePassView
+@interface ComposiTransitionView : ComposiPassView
 @end
 
-@implementation ComposeTransitionView
+@implementation ComposiTransitionView
 
 - (NSView *)hitTest:(NSPoint)point {
-    return compose::ui::is_leaving(self) ? nil : [super hitTest:point];
+    return composi::ui::is_leaving(self) ? nil : [super hitTest:point];
 }
 
 @end
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 NSString *const kOpacity = @"transition opacity";
@@ -82,7 +82,7 @@ public:
     }
 
 private:
-    ComposeTransitionView *view_ = [[ComposeTransitionView alloc] initWithFrame:NSZeroRect];
+    ComposiTransitionView *view_ = [[ComposiTransitionView alloc] initWithFrame:NSZeroRect];
 };
 
 struct TransitionNode : layout::WrapperNode {
@@ -148,4 +148,4 @@ bool is_leaving(NSView *view) { return [leaving_views() containsObject:view]; }
 Chain operator|(Chain chain, Transition transition) { return std::move(chain) | AsymmetricTransition{transition, transition}; }
 Chain operator|(Chain chain, AsymmetricTransition transition) { return Chain{std::make_shared<TransitionNode>(std::move(chain).release(), transition)}; }
 
-} // namespace compose::ui
+} // namespace composi::ui

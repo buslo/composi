@@ -1,9 +1,9 @@
-#include "compose/tui/widgets.hpp"
+#include "composi/tui/widgets.hpp"
 
-#include "compose/tui/element.hpp"
+#include "composi/tui/element.hpp"
 
-#include "compose/composition/component.hpp"
-#include "compose/composition/node.hpp"
+#include "composi/composition/component.hpp"
+#include "composi/composition/node.hpp"
 
 #include <cstddef>
 #include <functional>
@@ -11,7 +11,7 @@
 #include <string>
 #include <utility>
 
-namespace compose::tui {
+namespace composi::tui {
 namespace {
 
 Element &element(PlatformHandle handle) { return *static_cast<Element *>(handle); }
@@ -68,4 +68,4 @@ Chain TextField(State<std::string> value, std::string placeholder, std::function
 Chain operator|(Chain chain, Bold) { return wrap(std::move(chain), std::make_shared<StyleModifier<&Element::bold>>()); }
 Chain operator|(Chain chain, Dim) { return wrap(std::move(chain), std::make_shared<StyleModifier<&Element::dim>>()); }
 
-} // namespace compose::tui
+} // namespace composi::tui

@@ -1,19 +1,19 @@
 #pragma once
 
-#include "compose/ui/platform/look.hpp"
+#include "composi/ui/platform/look.hpp"
 #include "visual.hpp"
 
-#include "compose/layout/node.hpp"
-#include "compose/ui/input.hpp"
+#include "composi/layout/node.hpp"
+#include "composi/ui/input.hpp"
 
 #include <functional>
 #include <optional>
 #include <string>
 
-@class ComposeDragSourceView;
-@class ComposeKeyView;
+@class ComposiDragSourceView;
+@class ComposiKeyView;
 
-namespace compose::ui {
+namespace composi::ui {
 
 /// The key of an event, with its modifiers.
 KeyPress key_press(NSEvent *event);
@@ -34,7 +34,7 @@ public:
     CALayer *layer() const override;
 
 private:
-    ComposeDragSourceView *view_;
+    ComposiDragSourceView *view_;
 };
 
 /// The element of OnKey.
@@ -52,7 +52,7 @@ public:
     CALayer *layer() const override;
 
 private:
-    ComposeKeyView *view_;
+    ComposiKeyView *view_;
 };
 
-} // namespace compose::ui
+} // namespace composi::ui

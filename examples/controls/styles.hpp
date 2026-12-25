@@ -1,11 +1,11 @@
 #pragma once
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
 namespace controls {
 
-using namespace compose;
-using namespace compose::ui;
+using namespace composi;
+using namespace composi::ui;
 
 // A style of the app for each type of control. The library keeps the click, the keys, and the role for VoiceOver.
 extern ButtonStyle const pill_button_style;

@@ -2,14 +2,14 @@
 
 #include "model.hpp"
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
-#include "compose/composition/component.hpp"
+#include "composi/composition/component.hpp"
 
 namespace mail {
 
-using namespace compose;
-using namespace compose::ui;
+using namespace composi;
+using namespace composi::ui;
 
 /// The folders, and the button for a new message.
 extern Component<void(Mailbox box)> const sidebar;

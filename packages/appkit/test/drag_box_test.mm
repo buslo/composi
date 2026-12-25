@@ -3,10 +3,10 @@
 #include "../src/window.hpp"
 #include "fixture.hpp"
 
-#include "compose/ui/run.hpp"
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/run.hpp"
+#include "composi/ui/widgets.hpp"
 
-#include "compose/reactive/state.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <gtest/gtest.h>
 
@@ -15,7 +15,7 @@
 #include <optional>
 #include <string>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 int g_drags = 0;
@@ -135,4 +135,4 @@ TEST(WindowDragBox, OnlyTheBoxMovesTheWindow) {
     EXPECT_FALSE(f.window().contentView.mouseDownCanMoveWindow);
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

@@ -2,15 +2,15 @@
 #include "../src/presentation.hpp"
 #include "fixture.hpp"
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
-#include "compose/reactive/state.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <gtest/gtest.h>
 
 #include <string>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 std::string text(id value) { return value == nil ? "" : [value description].UTF8String; }
@@ -250,4 +250,4 @@ TEST(Accessibility, TheKeyboardFocusIsOnTheControl) {
     EXPECT_EQ(NSAccessibilityUnignoredAncestor(f.window().firstResponder), toggle);
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

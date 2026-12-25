@@ -1,1 +1,1 @@
-compose_add_package(ui OBJECT DEPS compose::layout)
+composi_add_package(ui OBJECT DEPS composi::layout)

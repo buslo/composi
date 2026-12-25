@@ -1,17 +1,17 @@
 // The screen with real widgets: the text, the focus, and the keys.
-#include "compose/tui/screen.hpp"
-#include "compose/tui/widgets.hpp"
+#include "composi/tui/screen.hpp"
+#include "composi/tui/widgets.hpp"
 
-#include "compose/composition/composition.hpp"
-#include "compose/reactive/drain.hpp"
-#include "compose/reactive/state.hpp"
+#include "composi/composition/composition.hpp"
+#include "composi/reactive/drain.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <gtest/gtest.h>
 
 #include <regex>
 #include <string>
 
-namespace compose::tui {
+namespace composi::tui {
 namespace {
 
 /// Returns the screen without escape codes. The focused element is between < and >.
@@ -93,4 +93,4 @@ TEST(Screen, TheFocusMovesToANearElementWhenItsElementDisappears) {
     EXPECT_EQ(text_of(screen), "<[a]>\n");
 }
 
-} // namespace compose::tui
+} // namespace composi::tui

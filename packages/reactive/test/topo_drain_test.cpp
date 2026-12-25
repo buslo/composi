@@ -1,7 +1,7 @@
-#include "compose/reactive/derived.hpp"
-#include "compose/reactive/drain.hpp"
-#include "compose/reactive/scope.hpp"
-#include "compose/reactive/state.hpp"
+#include "composi/reactive/derived.hpp"
+#include "composi/reactive/drain.hpp"
+#include "composi/reactive/scope.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <gtest/gtest.h>
 
@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace compose {
+namespace composi {
 namespace {
 
 // RAII guard: select a drain policy for the test body, restore the default (cascade) after, so
@@ -128,4 +128,4 @@ TEST(DrainRunaway, TopologicalThrowsMaximumUpdateDepth) {
 }
 
 } // namespace
-} // namespace compose
+} // namespace composi

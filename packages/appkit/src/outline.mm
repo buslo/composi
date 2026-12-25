@@ -5,7 +5,7 @@
 #include <optional>
 #include <variant>
 
-namespace compose::ui {
+namespace composi::ui {
 
 std::optional<double> corner_radius(Shape const &shape, CGSize size) {
     double const half = std::min(size.width, size.height) / 2;
@@ -56,4 +56,4 @@ CGPathRef create_path(Shape const &shape, CGSize size) {
     return path;
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

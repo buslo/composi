@@ -1,7 +1,7 @@
-#include "compose/reactive/drain.hpp"
-#include "compose/reactive/remember.hpp"
-#include "compose/reactive/scope.hpp"
-#include "compose/reactive/state.hpp"
+#include "composi/reactive/drain.hpp"
+#include "composi/reactive/remember.hpp"
+#include "composi/reactive/scope.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <gtest/gtest.h>
 
@@ -12,11 +12,11 @@
 #include <type_traits>
 #include <vector>
 
-using compose::drain;
-using compose::key;
-using compose::remember;
-using compose::Scope;
-using compose::State;
+using composi::drain;
+using composi::key;
+using composi::remember;
+using composi::Scope;
+using composi::State;
 
 TEST(Remember, RunsFactoryOncePersistsValue) {
     int calls = 0;

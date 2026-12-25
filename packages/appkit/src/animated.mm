@@ -7,7 +7,7 @@
 #include <optional>
 #include <utility>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 CAMediaTimingFunctionName native(Curve curve) {
@@ -167,4 +167,4 @@ struct AnimatedNode : layout::WrapperNode {
 
 Chain operator|(Chain chain, Animated animated) { return Chain{std::make_shared<AnimatedNode>(std::move(chain).release(), std::move(animated))}; }
 
-} // namespace compose::ui
+} // namespace composi::ui

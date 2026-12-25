@@ -1,12 +1,12 @@
 #pragma once
 
-#include "compose/layout/node.hpp"
+#include "composi/layout/node.hpp"
 
 #import <AppKit/AppKit.h>
 
 #include <functional>
 
-namespace compose::ui {
+namespace composi::ui {
 
 /// The element of Focused: it keeps the State and the focus of its content the same.
 class FocusElement : public layout::WrapperElement {
@@ -41,4 +41,4 @@ private:
     bool changed_ = false; // the app changed the State, and the focus did not follow yet
 };
 
-} // namespace compose::ui
+} // namespace composi::ui

@@ -1,8 +1,8 @@
-#include "compose/composition/component.hpp"
-#include "compose/composition/composition.hpp"
-#include "compose/composition/node_builder.hpp"
-#include "compose/reactive/drain.hpp"
-#include "compose/reactive/state.hpp"
+#include "composi/composition/component.hpp"
+#include "composi/composition/composition.hpp"
+#include "composi/composition/node_builder.hpp"
+#include "composi/reactive/drain.hpp"
+#include "composi/reactive/state.hpp"
 
 #include "support/recording_applier.hpp"
 #include "support/widgets.hpp"
@@ -11,14 +11,14 @@
 
 #include <vector>
 
-using compose::Component;
-using compose::Composition;
-using compose::drain;
-using compose::NodeBuilder;
-using compose::State;
-using compose::test_support::RecordingApplier;
-using compose::test_support::Width;
-using compose::test_support::Window;
+using composi::Component;
+using composi::Composition;
+using composi::drain;
+using composi::NodeBuilder;
+using composi::State;
+using composi::test_support::RecordingApplier;
+using composi::test_support::Width;
+using composi::test_support::Window;
 
 // A component's body runs as its own scope: the window it emits is materialised via descent.
 TEST(Descent, ComponentBodyEmitsWindow) {

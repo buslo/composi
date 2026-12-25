@@ -1,16 +1,16 @@
-#include "compose/ui/style.hpp"
+#include "composi/ui/style.hpp"
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
-#include "compose/composition/build_context.hpp"
-#include "compose/composition/component.hpp"
+#include "composi/composition/build_context.hpp"
+#include "composi/composition/component.hpp"
 
 #include <initializer_list>
 #include <memory>
 #include <utility>
 #include <variant>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 NodeBuilder rectangle(PaintStyle style) {
@@ -59,4 +59,4 @@ void ProvideTheme(Theme const &theme, NodeBuilder content) {
     BuildContext::emit(std::move(node));
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

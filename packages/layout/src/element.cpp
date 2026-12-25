@@ -1,6 +1,6 @@
-#include "compose/layout/element.hpp"
+#include "composi/layout/element.hpp"
 
-namespace compose::layout {
+namespace composi::layout {
 
 Size Element::measure(Proposal proposal) {
     // A stack measures each child several times, so without a cache the cost grows with the power of the depth.
@@ -26,4 +26,4 @@ void Element::reset() {
     }
 }
 
-} // namespace compose::layout
+} // namespace composi::layout

@@ -1,13 +1,13 @@
 #pragma once
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
-#include "compose/composition/component.hpp"
+#include "composi/composition/component.hpp"
 
 namespace chat {
 
-using namespace compose;
-using namespace compose::ui;
+using namespace composi;
+using namespace composi::ui;
 
 /// The servers, the channels, the messages, and the members.
 extern Component<void()> const chat_screen;

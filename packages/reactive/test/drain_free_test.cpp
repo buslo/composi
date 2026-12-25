@@ -12,15 +12,15 @@
 // skips it. Asserted under BOTH drain policies (topological is the one the field crash hit; cascade
 // shares the swapped-batch hazard).
 
-#include "compose/reactive/drain.hpp"
-#include "compose/reactive/scope.hpp"
-#include "compose/reactive/state.hpp"
+#include "composi/reactive/drain.hpp"
+#include "composi/reactive/scope.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <gtest/gtest.h>
 
 #include <memory>
 
-namespace compose {
+namespace composi {
 namespace {
 
 struct PolicyGuard {
@@ -77,4 +77,4 @@ TEST(DrainFree, ScopeFreedMidBatchCascadeDoesNotDangle) {
 }
 
 } // namespace
-} // namespace compose
+} // namespace composi

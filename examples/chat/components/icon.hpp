@@ -1,11 +1,11 @@
 #pragma once
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
 namespace chat {
 
-using namespace compose;
-using namespace compose::ui;
+using namespace composi;
+using namespace composi::ui;
 
 /// An icon from Lucide. It has the color of the text.
 Chain icon(char const *file, double size);

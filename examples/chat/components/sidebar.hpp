@@ -2,14 +2,14 @@
 
 #include "model.hpp"
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
-#include "compose/composition/component.hpp"
+#include "composi/composition/component.hpp"
 
 namespace chat {
 
-using namespace compose;
-using namespace compose::ui;
+using namespace composi;
+using namespace composi::ui;
 
 /// The channels of a server, and the panel of the user.
 extern Component<void(ServerPtr server)> const sidebar;

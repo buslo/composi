@@ -1,7 +1,7 @@
-#include "compose/reactive/drain.hpp"
-#include "compose/reactive/scope.hpp"
-#include "compose/reactive/staging.hpp"
-#include "compose/reactive/state.hpp"
+#include "composi/reactive/drain.hpp"
+#include "composi/reactive/scope.hpp"
+#include "composi/reactive/staging.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <gtest/gtest.h>
 
@@ -10,10 +10,10 @@
 // pending -> committed and invalidates subscribers on a real change. This is the A->B frame
 // semantic: within a frame all reads see A; B becomes visible at the barrier.
 
-using compose::commit_staged;
-using compose::drain;
-using compose::Scope;
-using compose::State;
+using composi::commit_staged;
+using composi::drain;
+using composi::Scope;
+using composi::State;
 
 TEST(Staging, WriteIsStagedUntilDrain) {
     State<int> s{1};

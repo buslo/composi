@@ -2,14 +2,14 @@
 
 #include "visual.hpp"
 
-#include "compose/layout/node.hpp"
-#include "compose/ui/animation.hpp"
+#include "composi/layout/node.hpp"
+#include "composi/ui/animation.hpp"
 
 #include <optional>
 #include <utility>
 #include <vector>
 
-namespace compose::ui {
+namespace composi::ui {
 
 /// Sets the duration, the curve, and the delay of an animation for `layer`.
 void set_timing(CAAnimation *animation, CALayer *layer, AnimationOptions const &options);
@@ -46,4 +46,4 @@ private:
     std::vector<std::pair<CALayer *, CGPoint>> parts_; // with their old places
 };
 
-} // namespace compose::ui
+} // namespace composi::ui

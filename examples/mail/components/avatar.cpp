@@ -2,9 +2,9 @@
 
 #include "theme.hpp"
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
-#include "compose/composition/component.hpp"
+#include "composi/composition/component.hpp"
 
 #include <array>
 #include <cstddef>

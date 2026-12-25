@@ -8,10 +8,10 @@
 #include <variant>
 
 /// A click goes to the view behind, as for a layer.
-@interface ComposeMaterialView : NSVisualEffectView
+@interface ComposiMaterialView : NSVisualEffectView
 @end
 
-@implementation ComposeMaterialView
+@implementation ComposiMaterialView
 
 - (BOOL)isFlipped {
     return YES;
@@ -23,7 +23,7 @@
 
 @end
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 id native(Color const &color) { return CFBridgingRelease(CGColorCreateSRGB(color.red, color.green, color.blue, color.alpha)); }
@@ -95,7 +95,7 @@ void FillElement::set(Shape const &shape, Paint const &paint, std::optional<Line
         return;
     }
     if (view_ == nil) {
-        view_ = [[ComposeMaterialView alloc] initWithFrame:NSZeroRect];
+        view_ = [[ComposiMaterialView alloc] initWithFrame:NSZeroRect];
         view_.wantsLayer = YES;
     }
     view_.material = native(material->kind);
@@ -145,4 +145,4 @@ Size FillElement::pick_size(Proposal proposal) {
     return {proposal.width.value_or(10), proposal.height.value_or(10)};
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

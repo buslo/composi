@@ -9,11 +9,11 @@
 #include <optional>
 #include <vector>
 
-@interface ComposeDocumentView : NSView
-@property(nonatomic) compose::ui::ScrollElement *element; // null after the element is gone
+@interface ComposiDocumentView : NSView
+@property(nonatomic) composi::ui::ScrollElement *element; // null after the element is gone
 @end
 
-@implementation ComposeDocumentView
+@implementation ComposiDocumentView
 
 - (BOOL)isFlipped {
     return YES;
@@ -24,19 +24,19 @@
 }
 
 - (NSArray *)accessibilityChildren {
-    return _element != nullptr ? compose::ui::accessibility_children(*_element, self) : @[];
+    return _element != nullptr ? composi::ui::accessibility_children(*_element, self) : @[];
 }
 
 - (id)accessibilityHitTest:(NSPoint)point {
-    return compose::ui::accessibility_hit(self, point);
+    return composi::ui::accessibility_hit(self, point);
 }
 
 @end
 
-@interface ComposeScrollView : NSScrollView
+@interface ComposiScrollView : NSScrollView
 @end
 
-@implementation ComposeScrollView {
+@implementation ComposiScrollView {
     BOOL _passesOn; // the current gesture goes to the scroll around this one
 }
 
@@ -47,7 +47,7 @@
 
 /// The items of a menu are directly in the menu for VoiceOver.
 - (BOOL)isAccessibilityElement {
-    return !compose::ui::OverlayElement::is_in_menu(self);
+    return !composi::ui::OverlayElement::is_in_menu(self);
 }
 
 /// AppKit drops a scroll in the other direction. Here it goes to the scroll around this one.
@@ -78,7 +78,7 @@
 
 @end
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 /// All live elements, on the one UI thread.
@@ -89,7 +89,7 @@ std::vector<ScrollElement *> &elements() {
 
 } // namespace
 
-ScrollElement::ScrollElement(Axis axis) : axis_(axis), view_([[ComposeScrollView alloc] initWithFrame:NSZeroRect]), document_([[ComposeDocumentView alloc] initWithFrame:NSZeroRect]) {
+ScrollElement::ScrollElement(Axis axis) : axis_(axis), view_([[ComposiScrollView alloc] initWithFrame:NSZeroRect]), document_([[ComposiDocumentView alloc] initWithFrame:NSZeroRect]) {
     view_.wantsLayer = YES;
     document_.wantsLayer = YES;
     document_.element = this;
@@ -219,4 +219,4 @@ void ScrollElement::placed() {
     [view_ reflectScrolledClipView:clip];
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

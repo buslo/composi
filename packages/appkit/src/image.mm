@@ -7,7 +7,7 @@
 #include <optional>
 #include <string>
 
-namespace compose::ui {
+namespace composi::ui {
 
 ImageElement::ImageElement() {
     layer_.masksToBounds = YES;                     // for Fit::Cover
@@ -38,7 +38,7 @@ void ImageElement::load(NSString *path) {
     }
     image_ = [[NSImage alloc] initWithContentsOfFile:path];
     if (image_ == nil) {
-        NSLog(@"compose: no image at %@", path);
+        NSLog(@"composi: no image at %@", path);
     }
     scale_ = 0;
     natural_ = {image_.size.width, image_.size.height};
@@ -111,4 +111,4 @@ Size ImageElement::pick_size(Proposal proposal) {
     return {proposal.width.value_or(whole.width), proposal.height.value_or(whole.height)};
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

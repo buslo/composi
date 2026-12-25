@@ -1,3 +1,3 @@
 find_package(Threads REQUIRED)
 
-compose_add_package(tui DEPS compose::composition Threads::Threads)
+composi_add_package(tui DEPS composi::composition Threads::Threads)

@@ -1,7 +1,7 @@
-#include "compose/reactive/drain.hpp"
-#include "compose/reactive/scope.hpp"
-#include "compose/reactive/staging.hpp"
-#include "compose/reactive/state.hpp"
+#include "composi/reactive/drain.hpp"
+#include "composi/reactive/scope.hpp"
+#include "composi/reactive/staging.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <gtest/gtest.h>
 
@@ -10,12 +10,12 @@
 #include <optional>
 #include <stdexcept>
 
-using compose::commit_staged;
-using compose::drain;
-using compose::recompose;
-using compose::Scope;
-using compose::set_recompose_listener;
-using compose::State;
+using composi::commit_staged;
+using composi::drain;
+using composi::recompose;
+using composi::Scope;
+using composi::set_recompose_listener;
+using composi::State;
 
 TEST(State, HoldsInitialValue) {
     State<int> count{5};

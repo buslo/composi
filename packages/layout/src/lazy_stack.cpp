@@ -1,10 +1,10 @@
-#include "compose/layout/lazy_stack.hpp"
+#include "composi/layout/lazy_stack.hpp"
 
-#include "compose/layout/containers.hpp"
-#include "compose/layout/node.hpp"
+#include "composi/layout/containers.hpp"
+#include "composi/layout/node.hpp"
 
-#include "compose/composition/component.hpp"
-#include "compose/reactive/state.hpp"
+#include "composi/composition/component.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -17,7 +17,7 @@
 #include <utility>
 #include <vector>
 
-namespace compose::layout {
+namespace composi::layout {
 
 namespace {
 
@@ -260,4 +260,4 @@ Chain LazyRow(std::size_t count, std::function<std::size_t(std::size_t)> const &
     return lazy_stack(Axis::Horizontal, count, key, std::move(item), options);
 }
 
-} // namespace compose::layout
+} // namespace composi::layout

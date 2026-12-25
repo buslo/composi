@@ -1,7 +1,7 @@
 #include "accessibility.hpp"
 
 #include "click.hpp"
-#include "compose/ui/platform/locals.hpp"
+#include "composi/ui/platform/locals.hpp"
 #include "focus.hpp"
 #include "native_control.hpp"
 #include "pass_view.hpp"
@@ -12,14 +12,14 @@
 #include "text_input.hpp"
 #include "visual.hpp"
 
-#include "compose/composition/component.hpp"
+#include "composi/composition/component.hpp"
 
 #include <memory>
 #include <string>
 #include <utility>
 #include <vector>
 
-namespace compose::ui {
+namespace composi::ui {
 
 /// The element of Accessibility with a role.
 class RoleElement : public AccessibilityElement, public Visual {
@@ -39,18 +39,18 @@ public:
     CALayer *layer() const override;
 
 private:
-    ComposeRoleView *view_;
+    ComposiRoleView *view_;
 };
 
-} // namespace compose::ui
+} // namespace composi::ui
 
-@interface ComposeLayerAccessibility : NSAccessibilityElement
-@property(nonatomic) compose::ui::LayerAccessibility const *element; // null after the element is gone
+@interface ComposiLayerAccessibility : NSAccessibilityElement
+@property(nonatomic) composi::ui::LayerAccessibility const *element; // null after the element is gone
 @property(nonatomic, weak) CALayer *layer;
 @property(nonatomic, weak) NSView *host;
 @end
 
-@implementation ComposeLayerAccessibility
+@implementation ComposiLayerAccessibility
 
 - (BOOL)isAccessibilityElement {
     return _element != nullptr;
@@ -61,7 +61,7 @@ private:
 }
 
 - (NSString *)text {
-    return _element != nullptr ? compose::ui::native_string(_element->description()) : nil;
+    return _element != nullptr ? composi::ui::native_string(_element->description()) : nil;
 }
 
 /// AppKit has the content of a text in its value, and the name of an image in its label.
@@ -89,12 +89,12 @@ private:
 
 @end
 
-@interface ComposeRoleView : ComposePassView
-@property(nonatomic) compose::ui::RoleElement *element; // null after the element is gone
+@interface ComposiRoleView : ComposiPassView
+@property(nonatomic) composi::ui::RoleElement *element; // null after the element is gone
 @property(nonatomic, readonly) BOOL isGroup;
 @end
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 ClickElement *find_click(layout::Element &element) {
@@ -162,16 +162,16 @@ NSAccessibilityRole native(Accessibility const &values) {
 }
 
 } // namespace
-} // namespace compose::ui
+} // namespace composi::ui
 
-@implementation ComposeRoleView
+@implementation ComposiRoleView
 
 - (BOOL)isGroup {
-    return _element != nullptr && _element->values.role == compose::ui::Role::Group;
+    return _element != nullptr && _element->values.role == composi::ui::Role::Group;
 }
 
 - (BOOL)isAccessibilityElement {
-    return _element != nullptr && !_element->hidden && !compose::ui::is_in_role(self);
+    return _element != nullptr && !_element->hidden && !composi::ui::is_in_role(self);
 }
 
 - (BOOL)isAccessibilityEnabled {
@@ -179,11 +179,11 @@ NSAccessibilityRole native(Accessibility const &values) {
 }
 
 - (NSAccessibilityRole)accessibilityRole {
-    return _element != nullptr ? compose::ui::native(_element->values) : NSAccessibilityUnknownRole;
+    return _element != nullptr ? composi::ui::native(_element->values) : NSAccessibilityUnknownRole;
 }
 
 - (NSAccessibilitySubrole)accessibilitySubrole {
-    return _element != nullptr && _element->values.role == compose::ui::Role::Toggle ? NSAccessibilitySwitchSubrole : nil;
+    return _element != nullptr && _element->values.role == composi::ui::Role::Toggle ? NSAccessibilitySwitchSubrole : nil;
 }
 
 - (NSString *)accessibilityRoleDescription {
@@ -191,29 +191,29 @@ NSAccessibilityRole native(Accessibility const &values) {
 }
 
 - (BOOL)isText {
-    return _element != nullptr && _element->values.role == compose::ui::Role::Text;
+    return _element != nullptr && _element->values.role == composi::ui::Role::Text;
 }
 
 - (NSString *)accessibilityLabel {
-    return _element != nullptr && ![self isText] ? compose::ui::native_string(_element->label()) : nil;
+    return _element != nullptr && ![self isText] ? composi::ui::native_string(_element->label()) : nil;
 }
 
 - (id)accessibilityValue {
     if (_element == nullptr) {
         return nil;
     }
-    compose::ui::Accessibility const &values = _element->values;
-    if (values.selected && (values.role == compose::ui::Role::Toggle || values.role == compose::ui::Role::RadioButton)) {
+    composi::ui::Accessibility const &values = _element->values;
+    if (values.selected && (values.role == composi::ui::Role::Toggle || values.role == composi::ui::Role::RadioButton)) {
         return *values.selected ? @1 : @0;
     }
     if ([self isText] && values.value.empty()) {
-        return compose::ui::native_string(_element->label());
+        return composi::ui::native_string(_element->label());
     }
-    return values.value.empty() ? nil : compose::ui::native_string(values.value);
+    return values.value.empty() ? nil : composi::ui::native_string(values.value);
 }
 
 - (NSString *)accessibilityHelp {
-    return _element != nullptr && !_element->values.hint.empty() ? compose::ui::native_string(_element->values.hint) : nil;
+    return _element != nullptr && !_element->values.hint.empty() ? composi::ui::native_string(_element->values.hint) : nil;
 }
 
 - (BOOL)isAccessibilitySelected {
@@ -225,30 +225,30 @@ NSAccessibilityRole native(Accessibility const &values) {
 }
 
 - (NSArray *)accessibilityChildren {
-    return self.isGroup ? compose::ui::accessibility_children(*_element, self) : @[];
+    return self.isGroup ? composi::ui::accessibility_children(*_element, self) : @[];
 }
 
 - (id)accessibilityHitTest:(NSPoint)point {
-    return compose::ui::accessibility_hit(self, point);
+    return composi::ui::accessibility_hit(self, point);
 }
 
 - (BOOL)isAccessibilityFocused {
     if (_element == nullptr) {
         return NO;
     }
-    bool const highlighted = _element->values.role == compose::ui::Role::MenuItem && _element->values.selected.value_or(false);
-    return highlighted || (!self.isGroup && self.window != nil && compose::ui::FocusElement::is_in(self));
+    bool const highlighted = _element->values.role == composi::ui::Role::MenuItem && _element->values.selected.value_or(false);
+    return highlighted || (!self.isGroup && self.window != nil && composi::ui::FocusElement::is_in(self));
 }
 
 - (void)setAccessibilityFocused:(BOOL)focused {
-    NSView *view = focused && _element != nullptr ? compose::ui::find_focus_view(*_element) : nil;
+    NSView *view = focused && _element != nullptr ? composi::ui::find_focus_view(*_element) : nil;
     if (view != nil) {
         [self.window makeFirstResponder:view];
     }
 }
 
 - (BOOL)accessibilityPerformPress {
-    compose::ui::ClickElement *click = _element != nullptr ? compose::ui::find_click(*_element) : nullptr;
+    composi::ui::ClickElement *click = _element != nullptr ? composi::ui::find_click(*_element) : nullptr;
     return click != nullptr && click->activate();
 }
 
@@ -273,7 +273,7 @@ NSAccessibilityRole native(Accessibility const &values) {
 - (BOOL)isAccessibilitySelectorAllowed:(SEL)selector {
     if (_element != nullptr) {
         if (selector == @selector(accessibilityPerformPress)) {
-            return !self.isGroup && compose::ui::find_click(*_element) != nullptr;
+            return !self.isGroup && composi::ui::find_click(*_element) != nullptr;
         }
         if (selector == @selector(accessibilityPerformIncrement) || selector == @selector(accessibilityPerformDecrement)) {
             return static_cast<bool>(_element->values.on_step);
@@ -287,13 +287,13 @@ NSAccessibilityRole native(Accessibility const &values) {
 
 @end
 
-namespace compose::ui {
+namespace composi::ui {
 
 LayerAccessibility::~LayerAccessibility() { object_.element = nullptr; }
 
 id LayerAccessibility::object(CALayer *layer, NSView *host) const {
     if (object_ == nil) {
-        object_ = [[ComposeLayerAccessibility alloc] init];
+        object_ = [[ComposiLayerAccessibility alloc] init];
         object_.element = this;
     }
     object_.layer = layer;
@@ -301,7 +301,7 @@ id LayerAccessibility::object(CALayer *layer, NSView *host) const {
     return object_;
 }
 
-RoleElement::RoleElement() : view_([[ComposeRoleView alloc] initWithFrame:NSZeroRect]) { view_.element = this; }
+RoleElement::RoleElement() : view_([[ComposiRoleView alloc] initWithFrame:NSZeroRect]) { view_.element = this; }
 
 RoleElement::~RoleElement() {
     view_.element = nullptr;
@@ -446,7 +446,7 @@ id highlighted_item(layout::Element const &element) {
 
 bool is_in_role(NSView *view) {
     for (NSView *outer = view.superview; outer != nil; outer = outer.superview) {
-        if ([outer isKindOfClass:ComposeRoleView.class] && !static_cast<ComposeRoleView *>(outer).isGroup) {
+        if ([outer isKindOfClass:ComposiRoleView.class] && !static_cast<ComposiRoleView *>(outer).isGroup) {
             return true;
         }
     }
@@ -499,4 +499,4 @@ Chain operator|(Chain chain, Accessibility accessibility) {
     return Chain{std::make_shared<HiddenNode>(std::move(content).release(), accessibility.hidden)};
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

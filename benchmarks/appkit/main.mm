@@ -3,10 +3,10 @@
 #include "../../packages/appkit/src/app.hpp"
 #include "../../packages/appkit/src/window.hpp"
 
-#include "compose/composition/component.hpp"
-#include "compose/reactive/state.hpp"
-#include "compose/ui/run.hpp"
-#include "compose/ui/widgets.hpp"
+#include "composi/composition/component.hpp"
+#include "composi/reactive/state.hpp"
+#include "composi/ui/run.hpp"
+#include "composi/ui/widgets.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -17,7 +17,7 @@
 #include <string>
 #include <vector>
 
-namespace ui = compose::ui;
+namespace ui = composi::ui;
 
 namespace {
 
@@ -47,7 +47,7 @@ Result measure(std::function<void(int)> const &work) {
 }
 
 /// The same content as a message in a list: 5 texts and shapes in 3 stacks.
-compose::Component const row([](std::size_t index, compose::State<int> first) {
+composi::Component const row([](std::size_t index, composi::State<int> first) {
     ui::Row({.spacing = 8}, [=] {
         ui::Fill(ui::RoundedRectangle{8}, ui::Color{0.2, 0.5, 0.5}) | ui::Frame{32, 32};
         ui::Column({.spacing = 2, .align = ui::Align::Start}, [=] {
@@ -62,9 +62,9 @@ compose::Component const row([](std::size_t index, compose::State<int> first) {
 });
 
 void run_case(char const *name, std::size_t count, bool lazy) {
-    compose::State<int> const first{0};
-    compose::State<double> const width{250.0};
-    compose::State<int> const other{0};
+    composi::State<int> const first{0};
+    composi::State<double> const width{250.0};
+    composi::State<int> const other{0};
     double created = 0;
     Result state{};
     Result split{};
@@ -76,7 +76,7 @@ void run_case(char const *name, std::size_t count, bool lazy) {
                     ui::LazyColumn(count, [](std::size_t i) { return i; }, [=](std::size_t i) { row(i, first); });
                 } else {
                     for (std::size_t i = 0; i < count; ++i) {
-                        compose::Keyed(i, row, i, first);
+                        composi::Keyed(i, row, i, first);
                     }
                 }
             });

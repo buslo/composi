@@ -1,16 +1,16 @@
 // The pointer as a State. The tests send the events of the tracking area to the window.
 #include "fixture.hpp"
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
-#include "compose/reactive/state.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <gtest/gtest.h>
 
 #include <optional>
 #include <string>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 /// Moves the pointer to a point from the top left corner.
@@ -121,4 +121,4 @@ TEST(Hover, AClickGoesThrough) {
     EXPECT_EQ(log, "inner outer ");
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

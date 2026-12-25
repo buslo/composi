@@ -1,9 +1,9 @@
 {
-  "name": "@compose/reactive",
+  "name": "@composi/reactive",
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "build": "pnpm -w run configure && cmake --build ../../build/debug --target compose_reactive",
-    "test": "pnpm -w run configure && cmake --build ../../build/debug --target compose_reactive_tests && ctest --test-dir ../../build/debug -L '^reactive$' --output-on-failure --no-tests=error"
+    "build": "pnpm -w run configure && cmake --build ../../build/debug --target composi_reactive",
+    "test": "pnpm -w run configure && cmake --build ../../build/debug --target composi_reactive_tests && ctest --test-dir ../../build/debug -L '^reactive$' --output-on-failure --no-tests=error"
   }
 }

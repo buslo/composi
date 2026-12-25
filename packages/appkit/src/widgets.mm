@@ -1,10 +1,10 @@
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
 #include "accessibility.hpp"
 #include "click.hpp"
 #include "clip.hpp"
-#include "compose/ui/platform/locals.hpp"
-#include "compose/ui/platform/look.hpp"
+#include "composi/ui/platform/locals.hpp"
+#include "composi/ui/platform/look.hpp"
 #include "drag_box.hpp"
 #include "fill.hpp"
 #include "focus.hpp"
@@ -15,9 +15,9 @@
 #include "text.hpp"
 #include "text_input.hpp"
 
-#include "compose/composition/component.hpp"
-#include "compose/composition/local.hpp"
-#include "compose/layout/node.hpp"
+#include "composi/composition/component.hpp"
+#include "composi/composition/local.hpp"
+#include "composi/layout/node.hpp"
 
 #include <functional>
 #include <memory>
@@ -26,7 +26,7 @@
 #include <utility>
 #include <vector>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 Local<Weight> font_weight{Weight::Regular};
@@ -265,4 +265,4 @@ Chain operator|(Chain chain, Clip clip) { return Chain{std::make_shared<ClipNode
 Chain operator|(Chain chain, Focused focused) { return connect<FocusElement>(std::move(chain), std::move(focused)); }
 Chain operator|(Chain chain, Hovered hovered) { return connect<HoverElement>(std::move(chain), std::move(hovered)); }
 
-} // namespace compose::ui
+} // namespace composi::ui

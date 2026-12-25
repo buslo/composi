@@ -2,14 +2,14 @@
 
 #include "visual.hpp"
 
-#include "compose/layout/node.hpp"
+#include "composi/layout/node.hpp"
 
 #include <functional>
 #include <optional>
 
-@class ComposeHoverView;
+@class ComposiHoverView;
 
-namespace compose::ui {
+namespace composi::ui {
 
 /// The element of Hovered: a view around its content that knows if the pointer is on it.
 class HoverElement : public layout::WrapperElement, public Visual {
@@ -29,7 +29,7 @@ public:
 private:
     std::function<void(bool)> report_;
     bool state_ = false; // the value of the State, as far as this element knows
-    ComposeHoverView *view_;
+    ComposiHoverView *view_;
 };
 
-} // namespace compose::ui
+} // namespace composi::ui

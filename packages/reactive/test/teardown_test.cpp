@@ -1,16 +1,16 @@
 // The lifetime of a cell when its scope dies.
-#include "compose/reactive/remember.hpp"
-#include "compose/reactive/scope.hpp"
-#include "compose/reactive/staging.hpp"
-#include "compose/reactive/state.hpp"
+#include "composi/reactive/remember.hpp"
+#include "composi/reactive/scope.hpp"
+#include "composi/reactive/staging.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <gtest/gtest.h>
 
 #include <optional>
 
-using compose::commit_staged;
-using compose::Scope;
-using compose::State;
+using composi::commit_staged;
+using composi::Scope;
+using composi::State;
 
 namespace {
 

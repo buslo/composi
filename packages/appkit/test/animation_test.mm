@@ -1,16 +1,16 @@
 // The motion between two looks of an element.
 #include "fixture.hpp"
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
-#include "compose/reactive/state.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <gtest/gtest.h>
 
 #include <string>
 #include <vector>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 constexpr Color kRed{1, 0, 0};
@@ -374,4 +374,4 @@ TEST_F(TransitionTest, TheWindowCanCloseDuringIt) {
     wait(0.1);
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

@@ -2,7 +2,7 @@
 
 #include <functional>
 
-@implementation ComposePassView
+@implementation ComposiPassView
 
 - (instancetype)initWithFrame:(NSRect)frame {
     self = [super initWithFrame:frame];
@@ -20,7 +20,7 @@
 }
 
 - (BOOL)clickAt:(NSEvent *)event {
-    std::function<void(compose::layout::Point)> const action = _secondaryClick; // a copy, because the action can replace the original
+    std::function<void(composi::layout::Point)> const action = _secondaryClick; // a copy, because the action can replace the original
     if (action) {
         NSPoint const at = [self convertPoint:event.locationInWindow fromView:nil];
         action({at.x, at.y});

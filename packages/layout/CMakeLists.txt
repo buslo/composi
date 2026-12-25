@@ -1,1 +1,1 @@
-compose_add_package(layout DEPS compose::composition)
+composi_add_package(layout DEPS composi::composition)

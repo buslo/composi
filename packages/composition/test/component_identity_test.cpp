@@ -1,11 +1,11 @@
 // The identity of a component: the place of its call, not its position among its siblings.
-#include "compose/composition/component.hpp"
-#include "compose/composition/composition.hpp"
-#include "compose/composition/effect.hpp"
-#include "compose/reactive/drain.hpp"
-#include "compose/reactive/effect.hpp"
-#include "compose/reactive/remember.hpp"
-#include "compose/reactive/state.hpp"
+#include "composi/composition/component.hpp"
+#include "composi/composition/composition.hpp"
+#include "composi/composition/effect.hpp"
+#include "composi/reactive/drain.hpp"
+#include "composi/reactive/effect.hpp"
+#include "composi/reactive/remember.hpp"
+#include "composi/reactive/state.hpp"
 
 #include "support/recording_applier.hpp"
 #include "support/widgets.hpp"
@@ -16,16 +16,16 @@
 #include <string>
 #include <vector>
 
-using compose::Component;
-using compose::Composition;
-using compose::drain;
-using compose::Effect;
-using compose::effect;
-using compose::Keyed;
-using compose::NodeBuilder;
-using compose::State;
-using compose::test_support::Box;
-using compose::test_support::RecordingApplier;
+using composi::Component;
+using composi::Composition;
+using composi::drain;
+using composi::Effect;
+using composi::effect;
+using composi::Keyed;
+using composi::NodeBuilder;
+using composi::State;
+using composi::test_support::Box;
+using composi::test_support::RecordingApplier;
 
 namespace {
 
@@ -177,7 +177,7 @@ TEST(Arrange, KeepsTheDeclarationOrderThroughComponents) {
     show = true; // runs only the middle component
     drain();
     ASSERT_EQ(ap.ops.size(), 1u);
-    EXPECT_EQ(ap.order.at(nullptr), (std::vector<compose::PlatformHandle>{before[0], ap.ops[0].handle, before[1]}));
+    EXPECT_EQ(ap.order.at(nullptr), (std::vector<composi::PlatformHandle>{before[0], ap.ops[0].handle, before[1]}));
 }
 
 TEST(Arrange, FollowsAKeyedReorder) {
@@ -195,7 +195,7 @@ TEST(Arrange, FollowsAKeyedReorder) {
     ids = std::vector<int>{3, 1, 2};
     drain();
     EXPECT_EQ(ap.count('c'), 3);
-    EXPECT_EQ(ap.order.at(nullptr), (std::vector<compose::PlatformHandle>{before[2], before[0], before[1]}));
+    EXPECT_EQ(ap.order.at(nullptr), (std::vector<composi::PlatformHandle>{before[2], before[0], before[1]}));
 }
 
 TEST(CompositionTeardown, DestroysEachObjectAndRunsEachCleanup) {

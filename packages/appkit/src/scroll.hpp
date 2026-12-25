@@ -3,16 +3,16 @@
 #include "safe_area.hpp"
 #include "visual.hpp"
 
-#include "compose/layout/lazy_stack.hpp"
-#include "compose/layout/node.hpp"
-#include "compose/ui/widgets.hpp"
+#include "composi/layout/lazy_stack.hpp"
+#include "composi/layout/node.hpp"
+#include "composi/ui/widgets.hpp"
 
 #include <optional>
 #include <vector>
 
-@class ComposeDocumentView;
+@class ComposiDocumentView;
 
-namespace compose::ui {
+namespace composi::ui {
 
 /// The element of Scroll: an NSScrollView, and a document view with the content in it.
 class ScrollElement : public layout::Element, public Visual, public SafeArea {
@@ -58,7 +58,7 @@ private:
 
     Axis axis_;
     NSScrollView *view_;
-    ComposeDocumentView *document_;
+    ComposiDocumentView *document_;
     Size viewport_;          // the size of the visible part
     Size content_;           // the size of the document view
     Insets placed_insets_;   // the insets of the native view
@@ -66,4 +66,4 @@ private:
     bool follow_end_ = true; // the user sees the end, and it must stay visible
 };
 
-} // namespace compose::ui
+} // namespace composi::ui

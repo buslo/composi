@@ -2,15 +2,15 @@
 #include "../src/menu.hpp"
 #include "fixture.hpp"
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
-#include "compose/reactive/state.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <gtest/gtest.h>
 
 #include <string>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 NSTextField *field(Fixture &f) { return static_cast<NSTextField *>(f.root().subviews[0]); }
@@ -180,4 +180,4 @@ TEST(SelectableText, KeepsTheSelectionButTakesNoTextAndNoTab) {
     EXPECT_EQ(clicks, 1);
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

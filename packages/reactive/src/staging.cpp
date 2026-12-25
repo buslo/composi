@@ -1,13 +1,13 @@
-#include "compose/reactive/staging.hpp"
+#include "composi/reactive/staging.hpp"
 
 #include "runtime.hpp"
 
-#include "compose/reactive/cell.hpp"
+#include "composi/reactive/cell.hpp"
 
 #include <utility>
 #include <vector>
 
-namespace compose {
+namespace composi {
 
 void commit_staged() {
     std::vector<CellBase *> const batch = std::exchange(detail::runtime().staged, {});
@@ -19,4 +19,4 @@ void commit_staged() {
     }
 }
 
-} // namespace compose
+} // namespace composi

@@ -2,8 +2,8 @@
 
 #include "visual.hpp"
 
-#include "compose/layout/node.hpp"
-#include "compose/ui/drag_drop.hpp"
+#include "composi/layout/node.hpp"
+#include "composi/ui/drag_drop.hpp"
 
 #import <AppKit/AppKit.h>
 
@@ -11,10 +11,10 @@
 #include <functional>
 #include <typeinfo>
 
-@class ComposeDraggableView;
-@class ComposeDropView;
+@class ComposiDraggableView;
+@class ComposiDropView;
 
-namespace compose::ui {
+namespace composi::ui {
 
 /// The value that the user drags from this app. The pasteboard cannot hold a C++ value, so it has only a mark.
 class DragSession {
@@ -40,7 +40,7 @@ public:
     CALayer *layer() const override;
 
 private:
-    ComposeDraggableView *view_;
+    ComposiDraggableView *view_;
 };
 
 /// The element of DropTarget.
@@ -66,11 +66,11 @@ public:
     static bool drop(NSView *view, id<NSDraggingInfo> info, bool keeps_text = false);
 
 private:
-    ComposeDropView *view_;
+    ComposiDropView *view_;
 };
 
-} // namespace compose::ui
+} // namespace composi::ui
 
 /// A text view that gives a drop to the DropTarget around it, for example a file. It keeps a text.
-@interface ComposeDropTextView : NSTextView
+@interface ComposiDropTextView : NSTextView
 @end

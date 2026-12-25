@@ -187,19 +187,19 @@ importers:
 
   packages/appkit:
     dependencies:
-      '@compose/ui':
+      '@composi/ui':
         specifier: workspace:*
         version: link:../ui
 
   packages/composition:
     dependencies:
-      '@compose/reactive':
+      '@composi/reactive':
         specifier: workspace:*
         version: link:../reactive
 
   packages/layout:
     dependencies:
-      '@compose/composition':
+      '@composi/composition':
         specifier: workspace:*
         version: link:../composition
 
@@ -207,12 +207,12 @@ importers:
 
   packages/tui:
     dependencies:
-      '@compose/composition':
+      '@composi/composition':
         specifier: workspace:*
         version: link:../composition
 
   packages/ui:
     dependencies:
-      '@compose/layout':
+      '@composi/layout':
         specifier: workspace:*
         version: link:../layout

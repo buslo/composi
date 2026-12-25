@@ -1,14 +1,14 @@
-#include "compose/ui/platform/motion.hpp"
+#include "composi/ui/platform/motion.hpp"
 
 #include "visual.hpp"
 
-#include "compose/layout/node.hpp"
+#include "composi/layout/node.hpp"
 
 #include <memory>
 #include <numbers>
 #include <utility>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 NSString *const kAnimation = @"motion";
@@ -92,4 +92,4 @@ struct TurnNode : layout::WrapperNode {
 Chain operator|(Chain chain, Slide) { return Chain{std::make_shared<SlideNode>(std::move(chain).release())}; }
 Chain operator|(Chain chain, Turn turn) { return Chain{std::make_shared<TurnNode>(std::move(chain).release(), turn.steps)}; }
 
-} // namespace compose::ui
+} // namespace composi::ui

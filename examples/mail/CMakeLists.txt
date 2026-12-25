@@ -1,4 +1,4 @@
-add_executable(compose_example_mail
+add_executable(composi_example_mail
   main.cpp
   model.cpp
   theme.cpp
@@ -11,9 +11,9 @@ add_executable(compose_example_mail
   screens/editor.cpp
   screens/mail_screen.cpp
 )
-target_include_directories(compose_example_mail PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(compose_example_mail PRIVATE compose::appkit)
-compose_enable_warnings(compose_example_mail)
+target_include_directories(composi_example_mail PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(composi_example_mail PRIVATE composi::appkit)
+composi_enable_warnings(composi_example_mail)
 
 # The icons are from Lucide, https://lucide.dev. Their license is in assets/icons.
-compose_add_assets(compose_example_mail assets)
+composi_add_assets(composi_example_mail assets)

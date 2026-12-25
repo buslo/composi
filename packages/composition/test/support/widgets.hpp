@@ -1,9 +1,9 @@
 #pragma once
 
-#include "compose/composition/chain.hpp"
-#include "compose/composition/component.hpp"
-#include "compose/composition/node.hpp"
-#include "compose/composition/node_builder.hpp"
+#include "composi/composition/chain.hpp"
+#include "composi/composition/component.hpp"
+#include "composi/composition/node.hpp"
+#include "composi/composition/node_builder.hpp"
 
 #include <cstddef>
 #include <functional>
@@ -12,7 +12,7 @@
 #include <utility>
 
 /// A small set of nodes and modifiers, in the form that a user of the package writes them.
-namespace compose::test_support {
+namespace composi::test_support {
 
 struct WindowNode : Node {
     std::string title;
@@ -50,4 +50,4 @@ struct Width {
 };
 inline Chain operator|(Chain chain, Width w) { return wrap(std::move(chain), std::make_shared<WidthModifier>(w.width)); }
 
-} // namespace compose::test_support
+} // namespace composi::test_support

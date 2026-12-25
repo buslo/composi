@@ -1,11 +1,11 @@
-#include "compose/composition/build_context.hpp"
-#include "compose/composition/node.hpp"
+#include "composi/composition/build_context.hpp"
+#include "composi/composition/node.hpp"
 
 #include <gtest/gtest.h>
 
 #include <memory>
 
-namespace compose {
+namespace composi {
 namespace {
 
 struct StubNode : Node {
@@ -59,4 +59,4 @@ TEST(BuildContext, TakeEmptiesContext) {
 }
 
 } // namespace
-} // namespace compose
+} // namespace composi

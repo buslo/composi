@@ -1,6 +1,6 @@
 #include "theme.hpp"
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
 namespace chat {
 

@@ -1,11 +1,11 @@
-#include "compose/reactive/topo_sort.hpp"
+#include "composi/reactive/topo_sort.hpp"
 
 #include <cstddef>
 #include <numeric>
 #include <utility>
 #include <vector>
 
-namespace compose {
+namespace composi {
 namespace {
 
 /// Union-find over [0, n).
@@ -76,4 +76,4 @@ TopoResult topo_sort(int n, std::vector<std::pair<int, int>> const &edges) {
     return result;
 }
 
-} // namespace compose
+} // namespace composi

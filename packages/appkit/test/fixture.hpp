@@ -3,8 +3,8 @@
 #include "../src/app.hpp"
 #include "../src/window.hpp"
 
-#include "compose/ui/run.hpp"
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/run.hpp"
+#include "composi/ui/widgets.hpp"
 
 #import <AppKit/AppKit.h>
 #import <QuartzCore/QuartzCore.h>
@@ -14,7 +14,7 @@
 #include <vector>
 
 /// A real window that is not on the screen, a click, and a bitmap.
-namespace compose::ui {
+namespace composi::ui {
 inline constexpr Frame kWindow{.width = kInfinity, .height = kInfinity, .align = {Align::Start, Align::Start}};
 
 /// An app with one window of 200 x 100. The window does not show, because NSApp does not run.
@@ -71,7 +71,7 @@ inline NSView *find_named(NSView *view, char const *name, int n = 0) {
 }
 
 /// The nth button, or another element with an OnClick.
-inline NSView *button(NSView *view, int n = 0) { return find_named(view, "ComposeClickView", n); }
+inline NSView *button(NSView *view, int n = 0) { return find_named(view, "ComposiClickView", n); }
 
 /// Clicks the center of a view, through the AppKit hit test.
 inline void click(NSView *root, NSView *view) {
@@ -118,4 +118,4 @@ struct Bitmap {
     }
 };
 
-} // namespace compose::ui
+} // namespace composi::ui

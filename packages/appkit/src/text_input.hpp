@@ -3,8 +3,8 @@
 #include "text.hpp"
 #include "visual.hpp"
 
-#include "compose/layout/element.hpp"
-#include "compose/ui/widgets.hpp"
+#include "composi/layout/element.hpp"
+#include "composi/ui/widgets.hpp"
 
 #include <functional>
 #include <optional>
@@ -12,11 +12,11 @@
 #include <utility>
 #include <vector>
 
-@class ComposeFieldDelegate;
-@class ComposeSelectableView;
-@class ComposeTextView;
+@class ComposiFieldDelegate;
+@class ComposiSelectableView;
+@class ComposiTextView;
 
-namespace compose::ui {
+namespace composi::ui {
 
 /// The part that TextField and TextEditor share: the text goes from the State to the view, and back.
 class TextInputElement : public layout::Element, public Visual {
@@ -64,7 +64,7 @@ protected:
 
 private:
     NSTextField *view_;
-    ComposeFieldDelegate *delegate_;
+    ComposiFieldDelegate *delegate_;
 };
 
 /// An NSTextView in an NSScrollView, without a border, a background, and a focus ring.
@@ -92,7 +92,7 @@ private:
     void set_text_width(double width) const;
 
     NSScrollView *scroll_;
-    ComposeTextView *view_;
+    ComposiTextView *view_;
 };
 
 /// The element of SelectableText: an NSTextView that nobody can edit. It has no scroll view, so a scroll goes to the Scroll around it.
@@ -113,7 +113,7 @@ protected:
 private:
     std::optional<TextStyle> style_;
     std::vector<std::pair<double, Size>> sizes_; // by width, until the text changes. The layout asks for a few widths each time
-    ComposeSelectableView *view_;
+    ComposiSelectableView *view_;
 };
 
-} // namespace compose::ui
+} // namespace composi::ui

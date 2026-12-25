@@ -3,11 +3,11 @@
 #include <optional>
 #include <stdexcept>
 
-@interface ComposeBarView : NSView
+@interface ComposiBarView : NSView
 @property(nonatomic, weak) NSView *scroll; // the scroll view behind the bar
 @end
 
-@implementation ComposeBarView
+@implementation ComposiBarView
 
 - (BOOL)isFlipped {
     return YES;
@@ -26,7 +26,7 @@
 
 @end
 
-namespace compose::ui {
+namespace composi::ui {
 
 SafeArea &SafeAreaInsetElement::inner() const {
     auto *area = dynamic_cast<SafeArea *>(children()[0]);
@@ -58,7 +58,7 @@ void SafeAreaInsetElement::place_children(Proposal proposal, Size size) {
     }
 }
 
-BarElement::BarElement() : view_([[ComposeBarView alloc] initWithFrame:NSZeroRect]) { view_.wantsLayer = YES; }
+BarElement::BarElement() : view_([[ComposiBarView alloc] initWithFrame:NSZeroRect]) { view_.wantsLayer = YES; }
 BarElement::~BarElement() { detach(view_); }
 
 NSView *BarElement::view() const { return view_; }
@@ -68,8 +68,8 @@ void BarElement::set_scroll(NSView *scroll) { view_.scroll = scroll; }
 bool BarElement::covers(NSView *view, NSPoint pointer) {
     NSView *root = view.window.contentView;
     for (NSView *hit = [root hitTest:[root.superview convertPoint:pointer fromView:nil]]; hit != nil; hit = hit.superview) {
-        if ([hit isKindOfClass:ComposeBarView.class]) {
-            NSView *scroll = static_cast<ComposeBarView *>(hit).scroll;
+        if ([hit isKindOfClass:ComposiBarView.class]) {
+            NSView *scroll = static_cast<ComposiBarView *>(hit).scroll;
             if (scroll != nil && [view isDescendantOf:scroll]) {
                 return true;
             }
@@ -78,4 +78,4 @@ bool BarElement::covers(NSView *view, NSPoint pointer) {
     return false;
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

@@ -9,10 +9,10 @@
 #include <vector>
 
 /// A click on a part without a view goes to the view behind, as if this view did not exist.
-@interface ComposeHoverView : NSView
+@interface ComposiHoverView : NSView
 @end
 
-@implementation ComposeHoverView
+@implementation ComposiHoverView
 
 - (BOOL)isFlipped {
     return YES;
@@ -25,7 +25,7 @@
 
 @end
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 /// All live elements, on the one UI thread.
@@ -36,7 +36,7 @@ std::vector<HoverElement *> &elements() {
 
 } // namespace
 
-HoverElement::HoverElement() : view_([[ComposeHoverView alloc] initWithFrame:NSZeroRect]) {
+HoverElement::HoverElement() : view_([[ComposiHoverView alloc] initWithFrame:NSZeroRect]) {
     view_.wantsLayer = YES;
     elements().push_back(this);
 }
@@ -73,4 +73,4 @@ void HoverElement::report_all(NSWindow *window, std::optional<NSPoint> pointer) 
     }
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

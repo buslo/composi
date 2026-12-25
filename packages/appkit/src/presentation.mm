@@ -1,11 +1,11 @@
 #include "presentation.hpp"
 
 #include "accessibility.hpp"
-#include "compose/ui/platform/component.hpp"
-#include "compose/ui/platform/locals.hpp"
+#include "composi/ui/platform/component.hpp"
+#include "composi/ui/platform/locals.hpp"
 #include "focus.hpp"
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -18,11 +18,11 @@
 #include <vector>
 
 /// Takes each click, scroll, and key that the panel does not use.
-@interface ComposeOverlayView : NSView
-@property(nonatomic) compose::ui::OverlayElement *element; // null after the element is gone
+@interface ComposiOverlayView : NSView
+@property(nonatomic) composi::ui::OverlayElement *element; // null after the element is gone
 @end
 
-@implementation ComposeOverlayView
+@implementation ComposiOverlayView
 
 - (BOOL)isFlipped {
     return YES;
@@ -33,7 +33,7 @@
 }
 
 - (NSView *)hitTest:(NSPoint)point {
-    return compose::ui::is_leaving(self) ? nil : [super hitTest:point];
+    return composi::ui::is_leaving(self) ? nil : [super hitTest:point];
 }
 
 - (BOOL)acceptsFirstResponder {
@@ -74,22 +74,22 @@
     if (_element == nullptr || self.window == nil) {
         return NSZeroRect;
     }
-    compose::layout::Rect const &panel = _element->children()[0]->frame();
+    composi::layout::Rect const &panel = _element->children()[0]->frame();
     NSRect const frame = NSMakeRect(panel.origin.x, panel.origin.y, panel.size.width, panel.size.height);
     return [self.window convertRectToScreen:[self convertRect:frame toView:nil]];
 }
 
 - (NSArray *)accessibilityChildren {
-    return _element != nullptr ? compose::ui::accessibility_children(*_element, self) : @[];
+    return _element != nullptr ? composi::ui::accessibility_children(*_element, self) : @[];
 }
 
 - (id)accessibilityHitTest:(NSPoint)point {
-    return compose::ui::accessibility_hit(self, point);
+    return composi::ui::accessibility_hit(self, point);
 }
 
 @end
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 /// All live elements, on the one UI thread, in the order in which they opened.
@@ -118,7 +118,7 @@ void collect(layout::Element const &element, std::vector<std::pair<OverlayElemen
 
 } // namespace
 
-OverlayElement::OverlayElement(OverlayKind kind) : kind_(kind), view_([[ComposeOverlayView alloc] initWithFrame:NSZeroRect]) {
+OverlayElement::OverlayElement(OverlayKind kind) : kind_(kind), view_([[ComposiOverlayView alloc] initWithFrame:NSZeroRect]) {
     static std::size_t count = 0;
     number_ = ++count;
     view_.wantsLayer = YES;
@@ -308,4 +308,4 @@ Chain present(Chain chain, OverlayKind kind, StateFlag open, NodeBuilder content
     });
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

@@ -1,15 +1,15 @@
 // SplitView.
 #include "fixture.hpp"
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
-#include "compose/composition/component.hpp"
-#include "compose/reactive/effect.hpp"
-#include "compose/reactive/state.hpp"
+#include "composi/composition/component.hpp"
+#include "composi/reactive/effect.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <gtest/gtest.h>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 /// Drags from one point to another, through the AppKit hit test.
@@ -78,7 +78,7 @@ TEST(SplitView, AHiddenPaneLeavesTheOtherOneAlone) {
     f.app.update();
     EXPECT_EQ(button(f.root()), rest); // the same view, and thus the same State
     EXPECT_TRUE(NSEqualRects(frame(f, 0), NSMakeRect(0, 0, 200, 100)));
-    EXPECT_EQ(find_named(f.root(), "ComposeRoleView"), nil);
+    EXPECT_EQ(find_named(f.root(), "ComposiRoleView"), nil);
     hidden = false;
     f.app.update();
     EXPECT_EQ(button(f.root(), 1), rest);
@@ -89,11 +89,11 @@ TEST(SplitView, AHiddenPaneLeavesTheOtherOneAlone) {
 TEST(SplitView, VoiceOverMovesTheLine) {
     State width{60.0};
     Fixture f([=] { SplitView(width, {.min = 40, .min_rest = 80}, pane, pane); });
-    NSView *line = find_named(f.root(), "ComposeRoleView");
+    NSView *line = find_named(f.root(), "ComposiRoleView");
     EXPECT_TRUE([line.accessibilityRole isEqualToString:NSAccessibilitySplitterRole]);
     [line accessibilityPerformIncrement];
     f.app.update();
     EXPECT_EQ(*width, 70);
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

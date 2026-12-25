@@ -1,3 +1,3 @@
-add_executable(compose_example_appkit main.cpp)
-target_link_libraries(compose_example_appkit PRIVATE compose::appkit)
-compose_enable_warnings(compose_example_appkit)
+add_executable(composi_example_appkit main.cpp)
+target_link_libraries(composi_example_appkit PRIVATE composi::appkit)
+composi_enable_warnings(composi_example_appkit)

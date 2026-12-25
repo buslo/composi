@@ -1,13 +1,13 @@
-add_executable(compose_example_controls
+add_executable(composi_example_controls
   main.cpp
   styles.cpp
   components/color_strip.cpp
   screens/password_sheet.cpp
   screens/settings.cpp
 )
-target_include_directories(compose_example_controls PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(compose_example_controls PRIVATE compose::appkit)
-compose_enable_warnings(compose_example_controls)
+target_include_directories(composi_example_controls PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(composi_example_controls PRIVATE composi::appkit)
+composi_enable_warnings(composi_example_controls)
 
 # The icons are from Lucide, https://lucide.dev. Their license is in assets/icons.
-compose_add_assets(compose_example_controls assets)
+composi_add_assets(composi_example_controls assets)

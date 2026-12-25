@@ -2,12 +2,12 @@
 
 #include "visual.hpp"
 
-#include "compose/layout/node.hpp"
-#include "compose/ui/widgets.hpp"
+#include "composi/layout/node.hpp"
+#include "composi/ui/widgets.hpp"
 
-@class ComposeBarView;
+@class ComposiBarView;
 
-namespace compose::ui {
+namespace composi::ui {
 
 /// The space at the top and at the bottom of a Scroll that its content can scroll behind.
 struct Insets {
@@ -58,7 +58,7 @@ public:
     static bool covers(NSView *view, NSPoint pointer);
 
 private:
-    ComposeBarView *view_;
+    ComposiBarView *view_;
 };
 
-} // namespace compose::ui
+} // namespace composi::ui

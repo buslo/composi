@@ -1,8 +1,8 @@
-#include "compose/layout/tree.hpp"
+#include "composi/layout/tree.hpp"
 
 #include "box_element.hpp"
 
-#include "compose/layout/node.hpp"
+#include "composi/layout/node.hpp"
 
 #include <memory>
 #include <span>
@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-namespace compose::layout {
+namespace composi::layout {
 
 Tree::Tree() : root_(std::make_unique<BoxElement>()) {}
 Tree::~Tree() = default;
@@ -23,7 +23,7 @@ PlatformHandle Tree::create(Node const &node, PlatformHandle) {
             return element;
         }
     }
-    throw std::logic_error("compose: this node is not a LayoutNode, so a layout::Tree cannot show it");
+    throw std::logic_error("composi: this node is not a LayoutNode, so a layout::Tree cannot show it");
 }
 
 void Tree::update(PlatformHandle handle, Node const &node) { node.apply(handle); }
@@ -48,4 +48,4 @@ void Tree::layout(Size size) {
     }
 }
 
-} // namespace compose::layout
+} // namespace composi::layout

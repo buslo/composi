@@ -1,16 +1,16 @@
-#include "compose/ui/effects.hpp"
+#include "composi/ui/effects.hpp"
 
-#include "compose/ui/platform/secondary_click.hpp"
+#include "composi/ui/platform/secondary_click.hpp"
 #include "pass_view.hpp"
 #include "text.hpp"
 #include "visual.hpp"
 
-#include "compose/layout/node.hpp"
+#include "composi/layout/node.hpp"
 
 #include <memory>
 #include <utility>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 class EffectElement : public layout::WrapperElement, public Visual {
@@ -18,13 +18,13 @@ public:
     ~EffectElement() override { detach(view_); }
     NSView *view() const override { return view_; }
     CALayer *layer() const override { return view_.layer; }
-    ComposePassView *pass_view() const { return view_; }
+    ComposiPassView *pass_view() const { return view_; }
     void placed() override { view_.alphaValue = opacity; }
 
     double opacity = 1; // the view gets it in placed(), so that an animation knows the old one
 
 private:
-    ComposePassView *view_ = [[ComposePassView alloc] initWithFrame:NSZeroRect];
+    ComposiPassView *view_ = [[ComposiPassView alloc] initWithFrame:NSZeroRect];
 };
 
 NSCursor *native(CursorShape shape) {
@@ -51,7 +51,7 @@ NSCursor *native(CursorShape shape) {
     return NSCursor.arrowCursor;
 }
 
-void configure(ComposePassView *view, Shadow const &style) {
+void configure(ComposiPassView *view, Shadow const &style) {
     NSShadow *shadow = [[NSShadow alloc] init];
     shadow.shadowColor = native_color({.color = style.color.current()});
     shadow.shadowBlurRadius = style.radius;
@@ -59,17 +59,17 @@ void configure(ComposePassView *view, Shadow const &style) {
     view.shadow = shadow;
 }
 
-void configure(ComposePassView *view, Tooltip const &tooltip) {
+void configure(ComposiPassView *view, Tooltip const &tooltip) {
     view.catches = YES;
     view.toolTip = tooltip.text.empty() ? nil : native_string(tooltip.text);
 }
 
-void configure(ComposePassView *view, Cursor const &cursor) {
+void configure(ComposiPassView *view, Cursor const &cursor) {
     view.catches = YES;
     view.pointer = native(cursor.shape);
 }
 
-void configure(ComposePassView *view, SecondaryClick const &click) {
+void configure(ComposiPassView *view, SecondaryClick const &click) {
     view.catches = YES;
     view.secondaryClick = click.action;
 }
@@ -99,4 +99,4 @@ Chain operator|(Chain chain, Tooltip tooltip) { return effect(std::move(chain), 
 Chain operator|(Chain chain, Cursor cursor) { return effect(std::move(chain), cursor); }
 Chain operator|(Chain chain, SecondaryClick click) { return effect(std::move(chain), std::move(click)); }
 
-} // namespace compose::ui
+} // namespace composi::ui

@@ -1,19 +1,19 @@
-#include "compose/composition/chain.hpp"
-#include "compose/composition/effect.hpp"
-#include "compose/composition/node_builder.hpp"
+#include "composi/composition/chain.hpp"
+#include "composi/composition/effect.hpp"
+#include "composi/composition/node_builder.hpp"
 
 #include "support/widgets.hpp"
 
 #include <gtest/gtest.h>
 
-using compose::effect;
-using compose::EffectModifier;
-using compose::NodeBuilder;
-using compose::test_support::Box;
-using compose::test_support::Width;
-using compose::test_support::WidthModifier;
-using compose::test_support::Window;
-using compose::test_support::WindowNode;
+using composi::effect;
+using composi::EffectModifier;
+using composi::NodeBuilder;
+using composi::test_support::Box;
+using composi::test_support::Width;
+using composi::test_support::WidthModifier;
+using composi::test_support::Window;
+using composi::test_support::WindowNode;
 
 TEST(Chain, RegistersOnceAndNestsOuterToInner) {
     NodeBuilder builder([] { Window("main") | Width{800} | effect([] {}); });

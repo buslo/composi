@@ -8,12 +8,12 @@
 #include <string>
 #include <utility>
 
-@interface ComposeClickView : NSView
-@property(nonatomic) compose::ui::ClickElement *element; // null after the element is gone
+@interface ComposiClickView : NSView
+@property(nonatomic) composi::ui::ClickElement *element; // null after the element is gone
 @property(nonatomic) BOOL enabled;
 @end
 
-@implementation ComposeClickView {
+@implementation ComposiClickView {
     BOOL _pressed;
 }
 
@@ -60,7 +60,7 @@
 
 - (void)mouseDragged:(NSEvent *)event {
     [super mouseDragged:event]; // for a Draggable around this view
-    [self showPressed:_enabled && !compose::ui::DragSession::is_active() && [self contains:event]];
+    [self showPressed:_enabled && !composi::ui::DragSession::is_active() && [self contains:event]];
 }
 
 - (void)mouseUp:(NSEvent *)event {
@@ -104,7 +104,7 @@
 
 /// With an Accessibility around it, that one is the element.
 - (BOOL)isAccessibilityElement {
-    return !compose::ui::is_in_role(self);
+    return !composi::ui::is_in_role(self);
 }
 
 - (BOOL)isAccessibilityEnabled {
@@ -119,21 +119,21 @@
     if (_element == nullptr) {
         return @"";
     }
-    std::string const text = _element->label.empty() ? compose::ui::accessibility_text(*_element) : _element->label;
-    return compose::ui::native_string(text.empty() ? _element->title : text);
+    std::string const text = _element->label.empty() ? composi::ui::accessibility_text(*_element) : _element->label;
+    return composi::ui::native_string(text.empty() ? _element->title : text);
 }
 
 - (NSString *)accessibilityHelp {
-    return _element != nullptr && !_element->hint.empty() ? compose::ui::native_string(_element->hint) : nil;
+    return _element != nullptr && !_element->hint.empty() ? composi::ui::native_string(_element->hint) : nil;
 }
 
 /// The label has the texts already.
 - (NSArray *)accessibilityChildren {
-    return _element != nullptr ? compose::ui::accessibility_children(*_element, self, true) : @[];
+    return _element != nullptr ? composi::ui::accessibility_children(*_element, self, true) : @[];
 }
 
 - (id)accessibilityHitTest:(NSPoint)point {
-    return compose::ui::accessibility_hit(self, point);
+    return composi::ui::accessibility_hit(self, point);
 }
 
 - (BOOL)accessibilityPerformPress {
@@ -143,9 +143,9 @@
 
 @end
 
-namespace compose::ui {
+namespace composi::ui {
 
-ClickElement::ClickElement() : view_([[ComposeClickView alloc] initWithFrame:NSZeroRect]) {
+ClickElement::ClickElement() : view_([[ComposiClickView alloc] initWithFrame:NSZeroRect]) {
     view_.wantsLayer = YES;
     view_.element = this;
     view_.enabled = YES;
@@ -185,4 +185,4 @@ bool ClickElement::activate() {
 NSView *ClickElement::view() const { return view_; }
 CALayer *ClickElement::layer() const { return view_.layer; }
 
-} // namespace compose::ui
+} // namespace composi::ui

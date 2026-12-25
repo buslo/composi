@@ -1,11 +1,11 @@
-#include "compose/layout/containers.hpp"
+#include "composi/layout/containers.hpp"
 
 #include "box_element.hpp"
 
-#include "compose/layout/element.hpp"
-#include "compose/layout/node.hpp"
+#include "composi/layout/element.hpp"
+#include "composi/layout/node.hpp"
 
-#include "compose/composition/component.hpp"
+#include "composi/composition/component.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-namespace compose::layout {
+namespace composi::layout {
 
 Size BoxElement::pick_size(Proposal proposal) {
     Size size;
@@ -185,4 +185,4 @@ Chain Box(Alignment align, NodeBuilder content) { return Chain{std::make_shared<
 
 Chain Spacer() { return Chain{std::make_shared<SpacerNode>()}; }
 
-} // namespace compose::layout
+} // namespace composi::layout

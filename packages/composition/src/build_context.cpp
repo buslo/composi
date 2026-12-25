@@ -1,9 +1,9 @@
-#include "compose/composition/build_context.hpp"
+#include "composi/composition/build_context.hpp"
 
 #include <functional>
 #include <utility>
 
-namespace compose {
+namespace composi {
 namespace {
 
 thread_local BuildContext *t_context = nullptr;
@@ -40,4 +40,4 @@ PlatformHandle current_build_handle() { return t_handle; }
 BuildHandleScope::BuildHandleScope(PlatformHandle handle) : previous_(std::exchange(t_handle, handle)) {}
 BuildHandleScope::~BuildHandleScope() { t_handle = previous_; }
 
-} // namespace compose
+} // namespace composi

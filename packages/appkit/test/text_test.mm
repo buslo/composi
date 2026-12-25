@@ -2,13 +2,13 @@
 #include "../src/text.hpp"
 #include "fixture.hpp"
 
-#include "compose/ui/widgets.hpp"
+#include "composi/ui/widgets.hpp"
 
 #include <gtest/gtest.h>
 
 #include <string>
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 std::string const kLong = "one two three four five six seven eight nine ten";
@@ -68,4 +68,4 @@ TEST(MaxLines, ARowKeepsTheTextAfterACutOne) {
     EXPECT_LE(NSMaxX(layers[1].frame), 200);
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

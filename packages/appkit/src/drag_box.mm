@@ -4,10 +4,10 @@
 #include <optional>
 #include <vector>
 
-@interface ComposeDragView : NSView
+@interface ComposiDragView : NSView
 @end
 
-@implementation ComposeDragView
+@implementation ComposiDragView
 
 - (BOOL)isFlipped {
     return YES;
@@ -39,7 +39,7 @@
 
 @end
 
-namespace compose::ui {
+namespace composi::ui {
 namespace {
 
 /// All live elements, on the one UI thread.
@@ -50,7 +50,7 @@ std::vector<DragBoxElement *> &elements() {
 
 } // namespace
 
-DragBoxElement::DragBoxElement() : view_([[ComposeDragView alloc] initWithFrame:NSZeroRect]) {
+DragBoxElement::DragBoxElement() : view_([[ComposiDragView alloc] initWithFrame:NSZeroRect]) {
     view_.wantsLayer = YES;
     elements().push_back(this);
 }
@@ -78,4 +78,4 @@ Size DragBoxElement::pick_size(Proposal proposal) {
     return {proposal.width.value_or(content.width), proposal.height.value_or(content.height)};
 }
 
-} // namespace compose::ui
+} // namespace composi::ui

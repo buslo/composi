@@ -1,8 +1,8 @@
-#include "compose/layout/modifiers.hpp"
+#include "composi/layout/modifiers.hpp"
 
-#include "compose/layout/containers.hpp"
-#include "compose/layout/element.hpp"
-#include "compose/layout/node.hpp"
+#include "composi/layout/containers.hpp"
+#include "composi/layout/element.hpp"
+#include "composi/layout/node.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -10,7 +10,7 @@
 #include <optional>
 #include <utility>
 
-namespace compose::layout {
+namespace composi::layout {
 namespace {
 
 class PaddingElement : public Element {
@@ -141,4 +141,4 @@ Chain operator|(Chain chain, Overlay overlay) {
     return Chain{std::make_shared<DecorationNode<true>>(std::move(chain).release(), overlay.align, std::move(overlay.content))};
 }
 
-} // namespace compose::layout
+} // namespace composi::layout

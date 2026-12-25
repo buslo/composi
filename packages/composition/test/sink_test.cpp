@@ -1,12 +1,12 @@
-#include "compose/composition/component.hpp"
-#include "compose/composition/composition.hpp"
-#include "compose/composition/effect.hpp"
-#include "compose/composition/instance.hpp"
-#include "compose/composition/node.hpp"
-#include "compose/composition/node_builder.hpp"
-#include "compose/composition/reconcile.hpp"
-#include "compose/reactive/drain.hpp"
-#include "compose/reactive/state.hpp"
+#include "composi/composition/component.hpp"
+#include "composi/composition/composition.hpp"
+#include "composi/composition/effect.hpp"
+#include "composi/composition/instance.hpp"
+#include "composi/composition/node.hpp"
+#include "composi/composition/node_builder.hpp"
+#include "composi/composition/reconcile.hpp"
+#include "composi/reactive/drain.hpp"
+#include "composi/reactive/state.hpp"
 
 #include "support/recording_applier.hpp"
 #include "support/widgets.hpp"
@@ -16,19 +16,19 @@
 #include <memory>
 #include <vector>
 
-using compose::Component;
-using compose::Composition;
-using compose::drain;
-using compose::effect;
-using compose::EffectModifier;
-using compose::Instance;
-using compose::Node;
-using compose::NodeBuilder;
-using compose::PlatformHandle;
-using compose::reconcile;
-using compose::State;
-using compose::test_support::RecordingApplier;
-using compose::test_support::Window;
+using composi::Component;
+using composi::Composition;
+using composi::drain;
+using composi::effect;
+using composi::EffectModifier;
+using composi::Instance;
+using composi::Node;
+using composi::NodeBuilder;
+using composi::PlatformHandle;
+using composi::reconcile;
+using composi::State;
+using composi::test_support::RecordingApplier;
+using composi::test_support::Window;
 
 namespace {
 
