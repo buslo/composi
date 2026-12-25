@@ -3,6 +3,7 @@
 #include "backdrop.hpp"
 #include "moving_shape.hpp"
 #include "outline.hpp"
+#include "presentation.hpp"
 
 #include <algorithm>
 #include <memory>
@@ -11,6 +12,19 @@
 #include <variant>
 
 namespace composi::ui {
+namespace {
+
+bool is_in_menu(Visual const &visual) {
+    Visual const *outer = &visual;
+    while (outer->parent() != nullptr) {
+        outer = outer->parent();
+    }
+    auto const *overlay = dynamic_cast<OverlayElement const *>(outer);
+    return overlay != nullptr && overlay->is_menu();
+}
+
+} // namespace
+
 struct FillElement::Plain {
     wuc::SpriteVisual sprite = Graphics::get().compositor().CreateSpriteVisual();
     ColorBrush brush;
@@ -90,10 +104,10 @@ struct FillElement::Blurred {
         container.Children().InsertAtTop(cut);
     }
 
-    void draw(Shape const &shape, Size size, double scale, Material const &material, std::optional<Line> const &border) {
+    void draw(Shape const &shape, Size size, double scale, Material const &material, std::optional<Line> const &border, bool in_popup) {
         if (blend != material.blend) {
             blend = material.blend;
-            backdrop.Brush(make_backdrop(material.blend));
+            backdrop.Brush(make_backdrop(material.blend, in_popup));
         }
         tint.Brush(Graphics::get().compositor().CreateColorBrush(native(backdrop_tint(material, backdrop.Brush() != nullptr))));
         bool const is_plain = std::holds_alternative<Rectangle>(shape);
@@ -159,7 +173,7 @@ void FillElement::placed(Motion motion) {
     size_ = size;
     drawn_scale_ = scale();
     if (blurred_) {
-        blurred_->draw(shape_, size, scale(), std::get<Material>(paint_), line_);
+        blurred_->draw(shape_, size, scale(), std::get<Material>(paint_), line_, is_in_menu(*this));
         return;
     }
     auto const &color = std::get<Color>(paint_);

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "composi/ui/platform/overlay.hpp"
+#include "popup.hpp"
 #include "transition.hpp"
 #include "visual.hpp"
 
@@ -20,6 +21,7 @@ namespace composi::ui {
 class AnchorElement : public layout::WrapperElement, public ContainerPart {};
 
 /// Content in front of everything else in a window. It covers the whole window, so that no click goes behind it.
+/// A menu covers the whole screen around the window, and shows its panel in a native window of its own.
 /// It is the root of its own layout, and its one child is the panel.
 class OverlayElement : public layout::Element, public Visual, public TransitioningElement {
 public:
@@ -56,8 +58,16 @@ public:
     /// Closes the front overlay if it is a popover or a menu. Returns false if there is none.
     static bool escape(WindowElement const &window);
 
+    /// Closes the menus of a window, for example because the user goes to another app.
+    static void close_menus(WindowElement const &window);
+
     /// Gives a frame to the panel. The anchor must have its place in the window.
-    void update_layout(Size window);
+    void update_layout(WindowElement &window);
+
+    /// Moves the native window of a menu to the panel. Call it after the Placer.
+    void place_popup();
+
+    PopupWindow const *popup() const { return popup_.get(); }
 
     void animate_in_once() override;
     double start_exit() override;
@@ -75,10 +85,11 @@ private:
     OverlayKind kind_;
     std::size_t number_;                // a later one is in front
     AnchorElement *anchor_ = nullptr;   // find_all() sets it
-    Rect anchor_frame_;                 // in the window
+    Rect anchor_frame_;                 // in this element
     bool has_focus_ = false;            // it got the focus once
     std::weak_ptr<Visual *> old_focus_; // the one with the focus before it opened
     wuc::SpriteVisual visual_ = Graphics::get().compositor().CreateSpriteVisual();
+    std::unique_ptr<PopupWindow> popup_; // of a menu
 };
 
 } // namespace composi::ui

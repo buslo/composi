@@ -11,6 +11,7 @@
 #include "menu.hpp"
 #include "moving_shape.hpp"
 #include "placer.hpp"
+#include "popup.hpp"
 #include "presentation.hpp"
 #include "scroll.hpp"
 #include "text_input.hpp"
@@ -356,15 +357,17 @@ void WindowElement::update_layout() {
     auto const overlays = OverlayElement::find_all(*this);
     std::vector<wuc::Visual> front;
     for (OverlayElement const *overlay : overlays) {
-        front.push_back(overlay->visual());
+        if (!overlay->is_menu()) { // a menu has its own native window
+            front.push_back(overlay->visual());
+        }
     }
     Placer placer(*this);
     placer.place_all(*this, {}, nullptr, std::move(front));
     // One after the other, because the anchor of a popover can be in the overlay before it.
     for (OverlayElement *overlay : overlays) {
-        overlay->Visual::place(*this, nullptr, {{}, all}, scale_, nullptr);
-        overlay->update_layout(all);
+        overlay->update_layout(*this);
         placer.place_all(*overlay, {}, overlay);
+        overlay->place_popup();
         overlay->animate_in_once();
     }
     placer.animate_in();
@@ -461,7 +464,7 @@ Point WindowElement::point(LPARAM lparam) const { return {GET_X_LPARAM(lparam) /
 
 Visual *WindowElement::hit(Point at) {
     if (OverlayElement *overlay = OverlayElement::front(*this)) {
-        Visual *found = find_hit(*overlay, at);
+        Visual *found = find_hit(*overlay, at - overlay->rect().origin);
         return found != nullptr ? found : overlay;
     }
     return find_hit(*this, at);
@@ -828,6 +831,49 @@ bool WindowElement::open_menu() {
     return true;
 }
 
+std::optional<LRESULT> WindowElement::popup_message(HWND popup, UINT message, WPARAM wparam, LPARAM lparam) {
+    switch (message) {
+    case WM_MOUSEMOVE: {
+        TRACKMOUSEEVENT track{sizeof track, TME_LEAVE, popup, 0};
+        TrackMouseEvent(&track);
+        break;
+    }
+    case WM_MOUSELEAVE: {
+        // This message can come after the first one of the next window.
+        POINT at{};
+        GetCursorPos(&at);
+        if (WindowFromPoint(at) != handle_ && !PopupWindow::is_at_pointer(handle_)) {
+            pointer_moved(std::nullopt);
+        }
+        return 0;
+    }
+    case WM_LBUTTONDOWN:
+    case WM_LBUTTONUP:
+    case WM_RBUTTONUP:
+        break;
+    case WM_SETCURSOR:
+    case WM_MOUSEWHEEL: // its place is on the screen
+    case WM_MOUSEHWHEEL:
+        return this->message(message, wparam, lparam);
+    case WM_GETOBJECT:
+        if (static_cast<long>(lparam) == static_cast<long>(UiaRootObjectId)) {
+            return UiaReturnRawElementProvider(popup, wparam, lparam, popup_provider(popup).get());
+        }
+        return std::nullopt;
+    default:
+        return std::nullopt;
+    }
+    POINT at{GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)};
+    MapWindowPoints(popup, handle_, &at, 1);
+    if (message == WM_MOUSEMOVE) {
+        if (active_) {
+            pointer_moved(Point{at.x / scale_, at.y / scale_}, wparam);
+        }
+        return 0;
+    }
+    return this->message(message, wparam, MAKELPARAM(at.x, at.y));
+}
+
 LRESULT WindowElement::message(UINT message, WPARAM wparam, LPARAM lparam) {
     switch (message) {
     case WM_NCCALCSIZE:
@@ -845,11 +891,18 @@ LRESULT WindowElement::message(UINT message, WPARAM wparam, LPARAM lparam) {
         break;
     case WM_NCHITTEST:
         return hit_frame(lparam);
+    case WM_NCRBUTTONDOWN:
+    case WM_MOVE: // a menu does not follow its window
+        OverlayElement::close_menus(*this);
+        break;
     case WM_NCMOUSEMOVE:
     case WM_NCMOUSELEAVE:
     case WM_NCLBUTTONDOWN:
     case WM_NCLBUTTONDBLCLK:
     case WM_NCLBUTTONUP:
+        if (message == WM_NCLBUTTONDOWN) {
+            OverlayElement::close_menus(*this);
+        }
         if (caption_message(message, wparam, lparam)) {
             return 0;
         }
@@ -899,6 +952,7 @@ LRESULT WindowElement::message(UINT message, WPARAM wparam, LPARAM lparam) {
         if (!active_) {
             cancel_press();
             pointer_moved(std::nullopt);
+            OverlayElement::close_menus(*this);
         }
         update_focus_ring();
         break; // it sets the focus of the window
@@ -926,7 +980,9 @@ LRESULT WindowElement::message(UINT message, WPARAM wparam, LPARAM lparam) {
         return 0;
     case WM_MOUSELEAVE:
         tracks_leave_ = false;
-        pointer_moved(std::nullopt);
+        if (!PopupWindow::is_at_pointer(handle_)) { // the pointer can go from a button to its menu
+            pointer_moved(std::nullopt);
+        }
         return 0;
     case WM_LBUTTONDOWN: {
         // Windows reports only two clicks, and a text needs three.

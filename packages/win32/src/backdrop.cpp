@@ -67,7 +67,7 @@ struct Blur : winrt::implements<Blur, effects::IGraphicsEffect, effects::IGraphi
 
 } // namespace
 
-wuc::CompositionBrush make_backdrop(Blend blend) {
+wuc::CompositionBrush make_backdrop(Blend blend, bool in_popup) {
     if (!transparency_is_on()) {
         return nullptr;
     }
@@ -75,6 +75,9 @@ wuc::CompositionBrush make_backdrop(Blend blend) {
     if (blend == Blend::BehindWindow) {
         auto const wallpaper = compositor.try_as<wuc::ICompositorWithBlurredWallpaperBackdropBrush>(); // Windows 11
         return wallpaper != nullptr ? wallpaper.TryCreateBlurredWallpaperBackdropBrush() : nullptr;
+    }
+    if (in_popup) {
+        return compositor.CreateHostBackdropBrush();
     }
     static auto const &factory = forever(compositor.CreateEffectFactory(winrt::make<Blur>()));
     wuc::CompositionEffectBrush const brush = factory.CreateBrush();

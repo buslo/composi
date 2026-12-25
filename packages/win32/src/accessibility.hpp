@@ -43,6 +43,9 @@ std::string accessibility_text(layout::Element const &element);
 com_ptr<IRawElementProviderSimple> window_provider(WindowElement &window);
 void disconnect_provider(IRawElementProviderSimple &provider);
 
+/// The provider of the native window of a menu.
+com_ptr<IRawElementProviderSimple> popup_provider(HWND popup);
+
 /// The provider of a part of a window.
 com_ptr<IRawElementProviderSimple> element_provider(Visual &visual);
 

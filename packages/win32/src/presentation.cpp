@@ -6,6 +6,7 @@
 #include "composi/ui/widgets.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <functional>
 #include <iterator>
@@ -16,6 +17,8 @@
 
 namespace composi::ui {
 namespace {
+
+constexpr double kShadowSpace = 32; // around the panel of a menu, in its native window
 
 /// All live elements, on the one UI thread, in the order in which they opened.
 std::vector<OverlayElement *> &elements() {
@@ -86,6 +89,9 @@ void OverlayElement::animate_in_once() {
 }
 
 double OverlayElement::start_exit() {
+    if (is_menu()) {
+        return 0; // its native window closes at once
+    }
     Transition const fade{.animation = {.duration = 0.12, .curve = Curve::EaseOut}};
     animate_out(visual_, fade, {}, scale());
     return fade.animation.duration;
@@ -149,6 +155,15 @@ bool OverlayElement::escape(WindowElement const &window) {
     return true;
 }
 
+void OverlayElement::close_menus(WindowElement const &window) {
+    auto const all = elements(); // a copy, because an action of the app can run
+    for (OverlayElement const *element : all) {
+        if (std::ranges::contains(elements(), element) && element->window() == &window && element->is_menu()) {
+            element->dismiss();
+        }
+    }
+}
+
 /// A click outside of a menu also closes the menus behind it, up to the one that has the click.
 bool OverlayElement::press(Pointer const &pointer) {
     if (kind_ == OverlayKind::Dialog || has_in_panel(pointer.at)) {
@@ -161,10 +176,11 @@ bool OverlayElement::press(Pointer const &pointer) {
     auto const self = std::ranges::find(elements(), this);
     for (auto it = std::make_reverse_iterator(self); it != elements().rend(); ++it) {
         OverlayElement const &behind = **it;
+        Point const at = pointer.at + rect().origin - behind.rect().origin; // each menu can be on another monitor
         if (behind.window() != window()) {
             continue;
         }
-        if (!behind.is_menu() || behind.has_in_panel(pointer.at)) {
+        if (!behind.is_menu() || behind.has_in_panel(at)) {
             return true;
         }
         behind.dismiss();
@@ -175,12 +191,37 @@ bool OverlayElement::press(Pointer const &pointer) {
     return true;
 }
 
-void OverlayElement::update_layout(Size window) {
-    anchor_frame_ = anchor_->rect_in_window();
+void OverlayElement::update_layout(WindowElement &window) {
+    Rect anchor = anchor_->rect_in_window();
     if (anchor_point) {
-        anchor_frame_ = {anchor_frame_.origin + *anchor_point, {}};
+        anchor = {anchor.origin + *anchor_point, {}};
     }
-    layout::Element::place({}, window);
+    Rect space{{}, window.size()};
+    if (is_menu()) {
+        Point const at = window.to_screen(anchor.origin);
+        MONITORINFO monitor{};
+        monitor.cbSize = sizeof monitor;
+        GetMonitorInfoW(MonitorFromPoint({static_cast<LONG>(at.x), static_cast<LONG>(at.y)}, MONITOR_DEFAULTTONEAREST), &monitor);
+        RECT const &free = monitor.rcWork; // without the taskbar
+        space = {window.from_screen({free.left, free.top}), {(free.right - free.left) / window.scale(), (free.bottom - free.top) / window.scale()}};
+    }
+    Visual::place(window, nullptr, space, window.scale(), nullptr);
+    anchor_frame_ = {anchor.origin - space.origin, anchor.size};
+    layout::Element::place({}, space.size);
+}
+
+void OverlayElement::place_popup() {
+    if (!is_menu()) {
+        return;
+    }
+    if (popup_ == nullptr) {
+        popup_ = std::make_unique<PopupWindow>(*window(), visual_);
+    }
+    Rect const panel = children()[0]->frame();
+    Point const from = rect().origin + panel.origin - Point{kShadowSpace, kShadowSpace};
+    Point const to = rect().origin + panel.origin + Point{panel.size.width + kShadowSpace, panel.size.height + kShadowSpace};
+    popup_->place({static_cast<LONG>(std::floor(from.x * scale())), static_cast<LONG>(std::floor(from.y * scale())), static_cast<LONG>(std::ceil(to.x * scale())),
+                   static_cast<LONG>(std::ceil(to.y * scale()))});
 }
 
 void OverlayElement::place_children(layout::Proposal, Size size) { place_panel(kind_, *children()[0], anchor_frame_, size); }

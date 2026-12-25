@@ -29,6 +29,17 @@ The focus, the hover, and the order of Tab also belong to the window.
 The work for later runs from the messages of a hidden window, and not from our own loop.
 Windows has its own loop during a resize, a drag, and a file dialog, and the app thus also updates then.
 
+## Menus
+
+A menu can be larger than its window, so it has a native window of its own. That window only shows the menu, and it never gets the focus.
+Its elements stay in the window of the app: their places count from there, and the popup gives each event of the pointer to its owner.
+The keys, the focus, and a screen reader thus work as for the other elements.
+
+The free space of a menu is the screen without the taskbar. It takes the monitor of its anchor, and keeps the scale of its window.
+A menu closes when the user goes to another app, or moves the window.
+
+A `Popover`, a `Sheet`, and an `Alert` stay inside the window.
+
 ## Scale
 
 A frame is in points, and a visual is in pixels. The `Placer` puts each frame on whole pixels.
@@ -50,6 +61,7 @@ A provider can live longer than its element, and then each call fails.
 ## Differences from macOS
 
 - The Command key is Ctrl.
+- A menu can go over the edge of its window. On macOS, only the `MenuBar` can.
 - The `MenuBar` is in the window. A window without a title bar has no place for it, so Alt or F10 opens it as a menu.
 - A window without a title bar has small buttons of our own, in the place that the `WindowDragBox` gives them. The snap layouts of Windows 11 work with them.
 - An `Image` cannot show a PDF.

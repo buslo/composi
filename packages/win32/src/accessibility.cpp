@@ -3,6 +3,7 @@
 #include "click.hpp"
 #include "focus.hpp"
 #include "image.hpp"
+#include "popup.hpp"
 #include "presentation.hpp"
 #include "safe_area.hpp"
 #include "text.hpp"
@@ -577,6 +578,64 @@ HRESULT WindowProvider::GetFocus(IRawElementProviderFragment **result) noexcept 
     return S_OK;
 }
 
+/// The provider of the native window of a menu. A screen reader finds the menu in the window of the app, and this one only
+/// leads to it from a place on the screen.
+class PopupProvider : public winrt::implements<PopupProvider, IRawElementProviderSimple, IRawElementProviderFragment, IRawElementProviderFragmentRoot> {
+public:
+    explicit PopupProvider(HWND popup) : popup_(popup) {}
+
+    HRESULT STDMETHODCALLTYPE get_ProviderOptions(ProviderOptions *options) noexcept override {
+        *options = static_cast<ProviderOptions>(ProviderOptions_ServerSideProvider | ProviderOptions_UseComThreading);
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE GetPatternProvider(PATTERNID, IUnknown **provider) noexcept override {
+        *provider = nullptr;
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE GetPropertyValue(PROPERTYID, VARIANT *value) noexcept override {
+        *value = {};
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE get_HostRawElementProvider(IRawElementProviderSimple **provider) noexcept override {
+        *provider = nullptr;
+        return PopupWindow::owner_of(popup_) != nullptr ? UiaHostProviderFromHwnd(popup_, provider) : UIA_E_ELEMENTNOTAVAILABLE;
+    }
+    HRESULT STDMETHODCALLTYPE Navigate(NavigateDirection, IRawElementProviderFragment **result) noexcept override {
+        *result = nullptr;
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE GetRuntimeId(SAFEARRAY **id) noexcept override {
+        *id = nullptr;
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE get_BoundingRectangle(UiaRect *rect) noexcept override {
+        *rect = {};
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE GetEmbeddedFragmentRoots(SAFEARRAY **roots) noexcept override {
+        *roots = nullptr;
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE SetFocus() noexcept override { return S_OK; }
+    HRESULT STDMETHODCALLTYPE get_FragmentRoot(IRawElementProviderFragmentRoot **root) noexcept override {
+        *root = this;
+        AddRef();
+        return S_OK;
+    }
+    HRESULT STDMETHODCALLTYPE ElementProviderFromPoint(double x, double y, IRawElementProviderFragment **result) noexcept override {
+        *result = nullptr;
+        WindowElement *owner = PopupWindow::owner_of(popup_);
+        return owner != nullptr ? window_provider(*owner).as<IRawElementProviderFragmentRoot>()->ElementProviderFromPoint(x, y, result) : UIA_E_ELEMENTNOTAVAILABLE;
+    }
+    HRESULT STDMETHODCALLTYPE GetFocus(IRawElementProviderFragment **result) noexcept override {
+        *result = nullptr;
+        return S_OK;
+    }
+
+private:
+    HWND popup_;
+};
+
 void raise_changed(Visual &visual, PROPERTYID property, VARIANT old, VARIANT now) {
     UiaRaiseAutomationPropertyChangedEvent(element_provider(visual).get(), property, old, now);
     VariantClear(&old);
@@ -631,6 +690,8 @@ std::string accessibility_text(layout::Element const &element) {
     append_text(element, text);
     return text;
 }
+
+com_ptr<IRawElementProviderSimple> popup_provider(HWND popup) { return winrt::make<PopupProvider>(popup); }
 
 com_ptr<IRawElementProviderSimple> window_provider(WindowElement &window) {
     if (window.accessibility() == nullptr) {

@@ -22,6 +22,7 @@ NodeList overlay_panel(OverlayKind kind, NodeBuilder const &content);
 
 /// Places the panel in a window. `anchor` is the frame of the element in the window.
 /// The panel has the ideal size of its content, but it stays in the window.
+/// A platform that shows a menu outside of the window gives the size of the screen, and the anchor in it.
 void place_panel(OverlayKind kind, layout::Element &panel, layout::Rect const &anchor, layout::Size window);
 
 /// Shows `content` in front of the window of `chain` while `open` is true.

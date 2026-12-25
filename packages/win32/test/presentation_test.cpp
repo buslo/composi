@@ -1,6 +1,7 @@
 // The overlays: Popover, Sheet, Alert, Menu, ContextMenu, Picker, DatePicker, and the MenuBar.
 #include "fixture.hpp"
 
+#include "accessibility.hpp"
 #include "click.hpp"
 #include "menu.hpp"
 #include "fill.hpp"
@@ -103,6 +104,58 @@ TEST(Menu, AClickOutsideClosesAllLevels) {
     EXPECT_EQ(open_overlays(f), 2U);
     f.click({390, 290});
     EXPECT_EQ(open_overlays(f), 0U);
+}
+
+TEST(Menu, CanBeLargerThanItsWindow) {
+    int clicks = 0;
+    Fixture f([&] {
+        Menu("More", [&] {
+            for (int i = 0; i < 12; ++i) {
+                MenuItem("Item " + std::to_string(i), [&] { ++clicks; });
+            }
+        });
+    },
+              {.width = 120, .height = 80});
+    f.click(place_of(f, "More"));
+    ASSERT_EQ(open_overlays(f), 1U);
+    HWND const popup = f.all<OverlayElement>()[0]->popup()->handle();
+    EXPECT_EQ(GetWindow(popup, GW_OWNER), f.window().handle());
+    EXPECT_TRUE(GetWindowLongPtrW(popup, GWL_EXSTYLE) & WS_EX_NOACTIVATE);
+    RECT frame{};
+    GetWindowRect(popup, &frame);
+    EXPECT_GT((frame.bottom - frame.top) / f.window().scale(), 200);
+
+    // A click in the native window of the menu, outside of the window of the app.
+    Point item = place_of(f, "Item 11");
+    if (item.y < 80) {
+        item = place_of(f, "Item 0"); // the menu is above its button, because the window is at the bottom of the screen
+    }
+    EXPECT_TRUE(item.y < 0 || item.y > 80);
+    Point const screen = f.window().to_screen(item);
+    POINT at{static_cast<LONG>(screen.x), static_cast<LONG>(screen.y)};
+    EXPECT_TRUE(PtInRect(&frame, at));
+    com_ptr<IRawElementProviderFragment> found; // for a screen reader
+    popup_provider(popup).as<IRawElementProviderFragmentRoot>()->ElementProviderFromPoint(screen.x, screen.y, found.put());
+    EXPECT_NE(found, nullptr);
+    ScreenToClient(popup, &at);
+    SendMessageW(popup, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(at.x, at.y));
+    SendMessageW(popup, WM_LBUTTONUP, 0, MAKELPARAM(at.x, at.y));
+    f.app.update();
+    EXPECT_EQ(clicks, 1);
+    EXPECT_EQ(open_overlays(f), 0U);
+    EXPECT_FALSE(IsWindow(popup));
+}
+
+TEST(Menu, ClosesWithAllLevelsWhenTheUserLeavesTheWindow) {
+    Fixture f([] { Menu("More", [] { SubMenu("Sub", [] { MenuItem("Item", [] {}); }); }); }, {.width = 400, .height = 300});
+    for (UINT const message : {WM_ACTIVATE, WM_MOVE}) {
+        f.click(place_of(f, "More"));
+        f.click(place_of(f, "Sub"));
+        EXPECT_EQ(open_overlays(f), 2U);
+        SendMessageW(f.window().handle(), message, 0, 0);
+        f.app.update();
+        EXPECT_EQ(open_overlays(f), 0U);
+    }
 }
 
 TEST(ContextMenu, OpensAtThePointer) {

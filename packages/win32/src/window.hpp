@@ -80,6 +80,9 @@ public:
     /// Draws everything again, after a change of the colors of the system or of the graphics card.
     void redraw();
 
+    /// Handles a message of a popup of this window as if it is its own. Empty if the popup must handle it.
+    std::optional<LRESULT> popup_message(HWND popup, UINT message, WPARAM wparam, LPARAM lparam);
+
     com_ptr<::IRawElementProviderSimple> &accessibility() { return accessibility_; }
     Point to_screen(Point at) const; // in pixels
     Point from_screen(POINT at) const;
