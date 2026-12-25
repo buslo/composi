@@ -78,11 +78,10 @@ void Mailbox::put(MailId const &mail, Folder target) const {
     }
     // An undo changes only the folder, so the message keeps its star. The steps must not hold the history, so they do not capture the box.
     auto const move_to = [change = change, path = path, on_error = alert(*this), id = mail.value](Folder folder) {
-        change({.id = id, .folder = folder}, {.on_success = [=] {
-            if (path.current() == Route{OpenMail{id}}) {
-                path.pop();
-            }
-        }, .on_error = on_error});
+        change({.id = id, .folder = folder}, {.on_error = on_error});
+        if (path.current() == Route{OpenMail{id}}) {
+            path.pop();
+        }
     };
     auto const info = std::ranges::find(kFolders, target, &FolderInfo::folder);
     history.run(std::string("Move to ") + info->name, [=] { move_to(target); }, [=, from = mail.folder] { move_to(from); });

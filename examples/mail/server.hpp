@@ -3,6 +3,7 @@
 #include "model.hpp"
 
 #include "composi/query/key.hpp"
+#include "composi/query/query_patch.hpp"
 
 #include <array>
 #include <atomic>
@@ -74,6 +75,7 @@ struct ChangeMail {
         bool operator==(Input const &) const = default;
     };
     static std::vector<QueryKey> invalidates(Input const &input) { return {QueryKey{"mails", "list"}, QueryKey{"mails", "counts"}, GetMail::key(input.id)}; }
+    static void optimistic(QueryPatch &patch, Input const &input);
     static void run(Server &server, Input const &input, std::stop_token stop);
 };
 
@@ -90,6 +92,7 @@ struct SaveMail {
 
 struct DeleteMail {
     static std::vector<QueryKey> invalidates() { return SaveMail::invalidates(); }
+    static void optimistic(QueryPatch &patch, int const &id);
     static void run(Server &server, int const &id, std::stop_token stop);
 };
 

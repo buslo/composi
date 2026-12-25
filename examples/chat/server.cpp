@@ -19,6 +19,26 @@ std::array<std::string, 3> const kSamples{
     "🚀",
 };
 
+// The server and the optimistic update make the same change.
+void apply(std::vector<Message> &all, SendMessage::Input const &input) {
+    all.push_back({.id = static_cast<int>(all.size()), .author = 0, .time = "Today at 11:02", .text = input.text});
+}
+
+void apply(std::vector<Message> &all, React::Input const &input) {
+    std::vector<Reaction> &reactions = all[static_cast<std::size_t>(input.message)].reactions;
+    auto found = std::ranges::find(reactions, input.emoji, &Reaction::emoji);
+    if (found == reactions.end()) {
+        if (!input.on) {
+            return;
+        }
+        found = reactions.insert(found, {input.emoji, 0, false});
+    }
+    if (found->mine != input.on) {
+        found->mine = input.on;
+        found->count += input.on ? 1 : -1;
+    }
+}
+
 } // namespace
 
 void Backend::wait() { std::this_thread::sleep_for(std::chrono::milliseconds(80)); }
@@ -28,22 +48,19 @@ std::vector<Message> GetMessages::run(Backend &backend, int const &channel, std:
 }
 
 void SendMessage::run(Backend &backend, Input const &input, std::stop_token) {
-    backend.request(input.channel, [&](std::vector<Message> &all) {
-        all.push_back({.id = static_cast<int>(all.size()), .author = 0, .time = "Today at 11:02", .text = input.text});
-    });
+    backend.request(input.channel, [&](std::vector<Message> &all) { apply(all, input); });
+}
+
+void SendMessage::optimistic(QueryPatch &patch, Input const &input) {
+    patch.update<GetMessages>(input.channel, [=](std::vector<Message> &all) { apply(all, input); });
 }
 
 void React::run(Backend &backend, Input const &input, std::stop_token) {
-    backend.request(input.channel, [&](std::vector<Message> &all) {
-        std::vector<Reaction> &reactions = all[static_cast<std::size_t>(input.message)].reactions;
-        auto const found = std::ranges::find(reactions, input.emoji, &Reaction::emoji);
-        if (found == reactions.end()) {
-            reactions.push_back({input.emoji, 1, true});
-            return;
-        }
-        found->mine = !found->mine;
-        found->count += found->mine ? 1 : -1;
-    });
+    backend.request(input.channel, [&](std::vector<Message> &all) { apply(all, input); });
+}
+
+void React::optimistic(QueryPatch &patch, Input const &input) {
+    patch.update<GetMessages>(input.channel, [=](std::vector<Message> &all) { apply(all, input); });
 }
 
 void AddMany::run(Backend &backend, int const &channel, std::stop_token) {

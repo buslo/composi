@@ -28,6 +28,15 @@ Mail &find(std::vector<Mail> &mails, int id) {
     return *found;
 }
 
+/// Starred shows the messages with a star from all folders.
+bool belongs_to(Mail const &mail, Folder folder) { return folder == Folder::Starred ? mail.starred && mail.folder != Folder::Trash : mail.folder == folder; }
+
+void apply(Mail &mail, ChangeMail::Input const &change) {
+    mail.folder = change.folder.value_or(mail.folder);
+    mail.unread = change.unread.value_or(mail.unread);
+    mail.starred = change.starred.value_or(mail.starred);
+}
+
 } // namespace
 
 void Server::wait(std::stop_token const &stop) const {
@@ -44,9 +53,8 @@ std::vector<Mail> ListMails::run(Server &server, Input const &input, std::stop_t
     return server.request(stop, [&](std::vector<Mail> const &mails) {
         std::vector<Mail> page;
         for (Mail const &mail : mails) {
-            bool const here = input.folder == Folder::Starred ? mail.starred && mail.folder != Folder::Trash : mail.folder == input.folder;
             bool const found = contains(mail.from == "Me" ? mail.to : mail.from, input.search) || contains(mail.subject, input.search) || contains(mail.body, input.search);
-            if (here && found && (!input.after || mail.id < *input.after) && page.size() < page_size) {
+            if (belongs_to(mail, input.folder) && found && (!input.after || mail.id < *input.after) && page.size() < page_size) {
                 page.push_back(mail);
             }
         }
@@ -77,11 +85,19 @@ std::array<int, kFolders.size()> CountMails::run(Server &server, std::stop_token
 }
 
 void ChangeMail::run(Server &server, Input const &input, std::stop_token stop) {
-    server.request(stop, [&](std::vector<Mail> &mails) {
-        Mail &mail = find(mails, input.id);
-        mail.folder = input.folder.value_or(mail.folder);
-        mail.unread = input.unread.value_or(mail.unread);
-        mail.starred = input.starred.value_or(mail.starred);
+    server.request(stop, [&](std::vector<Mail> &mails) { apply(find(mails, input.id), input); });
+}
+
+void ChangeMail::optimistic(QueryPatch &patch, Input const &input) {
+    patch.update<GetMail>(input.id, [=](Mail &mail) { apply(mail, input); });
+    patch.update<ListMails>([=](ListMails::Input const &list, std::vector<Mail> &mails) {
+        auto const mail = std::ranges::find(mails, input.id, &Mail::id);
+        if (mail != mails.end()) {
+            apply(*mail, input);
+            if (!belongs_to(*mail, list.folder)) {
+                mails.erase(mail);
+            }
+        }
     });
 }
 
@@ -96,6 +112,10 @@ void SaveMail::run(Server &server, Input const &input, std::stop_token stop) {
 
 void DeleteMail::run(Server &server, int const &id, std::stop_token stop) {
     server.request(stop, [&](std::vector<Mail> &mails) { std::erase_if(mails, [&](Mail const &one) { return one.id == id; }); });
+}
+
+void DeleteMail::optimistic(QueryPatch &patch, int const &id) {
+    patch.update<ListMails>([=](std::vector<Mail> &mails) { std::erase_if(mails, [=](Mail const &one) { return one.id == id; }); });
 }
 
 } // namespace mail

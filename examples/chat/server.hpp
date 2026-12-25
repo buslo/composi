@@ -3,6 +3,7 @@
 #include "model.hpp"
 
 #include "composi/query/key.hpp"
+#include "composi/query/query_patch.hpp"
 
 #include <map>
 #include <mutex>
@@ -44,18 +45,21 @@ struct SendMessage {
         bool operator==(Input const &) const = default;
     };
     static std::vector<QueryKey> invalidates(Input const &input) { return {GetMessages::key(input.channel)}; }
+    static void optimistic(QueryPatch &patch, Input const &input);
     static void run(Backend &backend, Input const &input, std::stop_token stop);
 };
 
-/// Adds or removes the reaction of the user.
+/// Adds or removes the reaction of the user. It says which one, so two fast clicks have the right end.
 struct React {
     struct Input {
         int channel = 0;
         int message = 0;
         std::string emoji;
+        bool on = false;
         bool operator==(Input const &) const = default;
     };
     static std::vector<QueryKey> invalidates(Input const &input) { return {GetMessages::key(input.channel)}; }
+    static void optimistic(QueryPatch &patch, Input const &input);
     static void run(Backend &backend, Input const &input, std::stop_token stop);
 };
 

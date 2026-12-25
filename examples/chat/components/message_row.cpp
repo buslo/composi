@@ -10,8 +10,10 @@
 #include "composi/composition/component.hpp"
 #include "composi/reactive/state.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <string>
+#include <utility>
 
 namespace chat {
 
@@ -30,11 +32,11 @@ Component const reaction_button([](ChannelPtr channel, int message, Reaction rea
              Fill(RoundedRectangle{8}, reaction.mine ? PaintStyle(rgb(0x5865f2, 0.3)) : background::chip, Border{reaction.mine ? ColorStyle(kAccent) : background::chip});
          }}
        | OnClick{[=] {
-             react({channel->id, message, reaction.emoji});
+             react({channel->id, message, reaction.emoji, !reaction.mine});
          }};
 });
 
-Component const quick_reaction([](ChannelPtr channel, int message, std::string emoji) {
+Component const quick_reaction([](ChannelPtr channel, int message, std::string emoji, bool mine) {
     State hovered{false};
     Mutation<React> const react;
 
@@ -46,7 +48,7 @@ Component const quick_reaction([](ChannelPtr channel, int message, std::string e
              }
          }}
        | OnClick{[=] {
-             react({channel->id, message, emoji});
+             react({channel->id, message, emoji, !mine});
          }}
        | Hovered{hovered};
 });
@@ -101,7 +103,8 @@ Component const message_row([](ChannelPtr channel, Message message, bool first) 
                      if (*hovered) {
                          Row([=] {
                              for (std::string const emoji : {"👍", "🎉", "👀"}) {
-                                 Keyed(emoji, quick_reaction, channel, message.id, emoji);
+                                 bool const mine = std::ranges::contains(message.reactions, std::pair(emoji, true), [](Reaction const &one) { return std::pair(one.emoji, one.mine); });
+                                 Keyed(emoji, quick_reaction, channel, message.id, emoji, mine);
                              }
                          })
                             | Background{[] {
