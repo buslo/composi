@@ -127,6 +127,7 @@ AppKit has this effect only as a view, so a `Fill` changes between a layer and a
 The view cuts the effect with a mask image, because the shape can be a `Path`. The mask is new for each size.
 
 A material follows the light or dark appearance of the system. A theme with fixed text colors must thus set `appearance` too.
+A menu, a popover, and a dialog do this by themselves: a dark `Foreground` around them gives a light panel, and a light one gives a dark panel.
 
 ## Scroll
 

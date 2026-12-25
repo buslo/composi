@@ -30,7 +30,6 @@ namespace composi::ui {
 namespace {
 
 Local<Weight> font_weight{Weight::Regular};
-Local<std::optional<ColorStyle>> foreground{std::nullopt};
 Local<int> max_lines{kUnlimited};
 
 /// Reads a key here, at the element, so that a theme inside a Foreground sets the color too.

@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <optional>
 #include <utility>
 
 namespace composi::ui {
@@ -17,17 +18,29 @@ constexpr double kMargin = 8; // between a panel and the edge of the window
 constexpr double kGap = 6;    // between a popover and its anchor
 constexpr double kMenuGap = 2;
 
+/// The side that makes the text of the app easy to read. The theme of the app can be light while the system is dark.
+/// Without a Foreground, the text and the panel both follow the system.
+std::optional<Appearance> panel_appearance() {
+    std::optional<ColorStyle> const &style = foreground.current();
+    if (!style) {
+        return std::nullopt;
+    }
+    Color const color = style->current();
+    double const brightness = 0.299 * color.red + 0.587 * color.green + 0.114 * color.blue;
+    return brightness > 0.5 ? Appearance::Dark : Appearance::Light;
+}
+
 } // namespace
 
 NodeList overlay_panel(OverlayKind kind, NodeBuilder const &content) {
     double const radius = kind == OverlayKind::Dialog ? 14 : kind == OverlayKind::Popover ? 10 : 8;
-    Material const material{kind == OverlayKind::Dialog ? MaterialKind::Sheet : kind == OverlayKind::Popover ? MaterialKind::Popover : MaterialKind::Menu, Blend::WithinWindow};
+    MaterialKind const look = kind == OverlayKind::Dialog ? MaterialKind::Sheet : kind == OverlayKind::Popover ? MaterialKind::Popover : MaterialKind::Menu;
     Chain panel = Box([content] {
         // The content is not a part of the row or of the control around the anchor.
         auto inside = std::make_shared<ComponentNode>(content.body(), content.identity());
         inside->locals = {control_label.with(""), align_right.with(false), in_section.with(false), is_disabled.with(false), accessibility_label.with(""), accessibility_hint.with("")};
         BuildContext::emit(std::move(inside));
-    }) | Background{[=] { Fill(RoundedRectangle{radius}, material, Border{{0.5, 0.5, 0.5, 0.3}}); }} | Shadow{.color = {0, 0, 0, 0.35}, .radius = 16, .offset = {0, 6}};
+    }) | Background{[=] { Fill(RoundedRectangle{radius}, Material{look, Blend::WithinWindow, panel_appearance()}, Border{{0.5, 0.5, 0.5, 0.3}}); }} | Shadow{.color = {0, 0, 0, 0.35}, .radius = 16, .offset = {0, 6}};
     return {std::move(panel).release()};
 }
 
