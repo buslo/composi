@@ -48,6 +48,7 @@ You need CMake 3.25 or later, Ninja, pnpm, and a C++23 compiler. The first confi
 | `pnpm example:appkit` | Build and run the macOS example |
 | `pnpm example:chat` | Build and run a chat window, which tests the layout with many elements |
 | `pnpm example:controls` | Build and run a window with all the controls |
+| `pnpm example:mail` | Build and run a mail window with folders, a message list, and a reader |
 | `pnpm test:release` | Run all tests in release mode |
 | `pnpm test:asan` | Run all tests with AddressSanitizer and UBSan |
 | `pnpm test:tsan` | Run all tests with ThreadSanitizer |
