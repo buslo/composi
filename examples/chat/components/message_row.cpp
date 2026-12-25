@@ -1,8 +1,10 @@
 #include "components/message_row.hpp"
 
 #include "components/avatar.hpp"
+#include "server.hpp"
 #include "theme.hpp"
 
+#include "composi/query/mutation.hpp"
 #include "composi/ui/widgets.hpp"
 
 #include "composi/composition/component.hpp"
@@ -15,7 +17,9 @@ namespace chat {
 
 namespace {
 
-Component const reaction_button([](ChannelPtr channel, int message, std::size_t index, Reaction reaction) {
+Component const reaction_button([](ChannelPtr channel, int message, Reaction reaction) {
+    Mutation<React> const react;
+
     Row({.spacing = 5}, [=] {
         Text(reaction.emoji);
         Text(std::to_string(reaction.count))
@@ -26,12 +30,13 @@ Component const reaction_button([](ChannelPtr channel, int message, std::size_t 
              Fill(RoundedRectangle{8}, reaction.mine ? PaintStyle(rgb(0x5865f2, 0.3)) : background::chip, Border{reaction.mine ? ColorStyle(kAccent) : background::chip});
          }}
        | OnClick{[=] {
-             channel->toggle(message, index);
+             react({channel->id, message, reaction.emoji});
          }};
 });
 
 Component const quick_reaction([](ChannelPtr channel, int message, std::string emoji) {
     State hovered{false};
+    Mutation<React> const react;
 
     Text(emoji)
        | Padding{6, 3}
@@ -41,7 +46,7 @@ Component const quick_reaction([](ChannelPtr channel, int message, std::string e
              }
          }}
        | OnClick{[=] {
-             channel->react(message, emoji);
+             react({channel->id, message, emoji});
          }}
        | Hovered{hovered};
 });
@@ -80,8 +85,8 @@ Component const message_row([](ChannelPtr channel, Message message, bool first) 
             }
             if (!message.reactions.empty()) {
                 Row({.spacing = 4}, [=] {
-                    for (std::size_t i = 0; i < message.reactions.size(); ++i) {
-                        Keyed(i, reaction_button, channel, message.id, i, message.reactions[i]);
+                    for (Reaction const &reaction : message.reactions) {
+                        Keyed(reaction.emoji, reaction_button, channel, message.id, reaction);
                     }
                 });
             }

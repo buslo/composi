@@ -3,8 +3,10 @@
 #include "assets.hpp"
 #include "components/avatar.hpp"
 #include "components/icon.hpp"
+#include "components/problem_page.hpp"
 #include "theme.hpp"
 
+#include "composi/query/paged_query.hpp"
 #include "composi/ui/widgets.hpp"
 
 #include "composi/composition/component.hpp"
@@ -64,41 +66,54 @@ Chain card(Mailbox box, Mail const &mail, Chain row) {
                               | Frame{4, 28};
                        }
                    }}
-         | Draggable{MailId{mail.id}}
+         | Draggable{MailId{mail.id, mail.folder}}
          | ContextMenu{[=] {
-               MenuItem(mail.unread ? "Mark as read" : "Mark as unread", [=] { box.toggle_unread(mail.id); });
-               MenuItem("Star", [=] { box.toggle_star(mail.id); }, {.checked = mail.starred});
+               MenuItem(mail.unread ? "Mark as read" : "Mark as unread", [=] { box.toggle_unread(mail); });
+               MenuItem("Star", [=] { box.toggle_star(mail); }, {.checked = mail.starred});
                MenuDivider();
-               MenuItem("Archive", [=] { box.put(mail.id, Folder::Archive); }, {.disabled = mail.folder != Folder::Inbox});
-               MenuItem("Move to Trash", [=] { box.put(mail.id, Folder::Trash); }, {.disabled = mail.folder == Folder::Trash});
+               MenuItem("Archive", [=] { box.put({mail.id, mail.folder}, Folder::Archive); }, {.disabled = mail.folder != Folder::Inbox});
+               MenuItem("Move to Trash", [=] { box.put({mail.id, mail.folder}, Folder::Trash); }, {.disabled = mail.folder == Folder::Trash});
            }};
 }
 
 } // namespace
 
 Component const mail_list([](Mailbox box, Folder folder) {
-    std::vector<Mail> const mails = box.in(folder);
+    PagedQuery<ListMails> const mails(box.input_for(folder), {.keep_previous = true}); // the old result stays while the user types
+    auto const all = mails.value();
+    auto const rows = std::make_shared<std::vector<Mail> const>(all ? box.visible(*all) : std::vector<Mail>{}); // the rows share one copy
     std::vector<int> ids;
-    for (Mail const &mail : mails) {
+    for (Mail const &mail : *rows) {
         ids.push_back(mail.id);
     }
-    auto const rows = std::make_shared<std::vector<Mail> const>(mails); // the rows share one copy
     auto const find = [=](int id) -> Mail const & { return *std::ranges::find(*rows, id, &Mail::id); };
 
     Column([=] {
-        if (ids.empty()) {
-            Text("No messages here")
-               | Foreground{foreground::muted}
-               | Frame{kInfinity, kInfinity};
-        } else {
-            List(ids, {box.open(), [=](int id) { box.show(id); }}, [=](int id) { mail_row(find(id)); },
-                 {.spacing = 6, .padding = {12, 0, 12, 12}, .around_row = [=](int id, Chain row) { return card(box, find(id), std::move(row)); }})
-               | mail_rows;
-        }
+        mails.match({
+            {when::loading, [] { Spinner() | Frame{kInfinity, kInfinity}; }},
+            {when::failure, [=](Failure const &failure) { problem_page(failure.message(), mails.reload); }},
+            {when::value, [=](std::vector<Mail> const &) {
+                 if (ids.empty() && !mails.has_more()) {
+                     Text("No messages here")
+                        | Foreground{foreground::muted}
+                        | Frame{kInfinity, kInfinity};
+                     return;
+                 }
+                 List(ids, {box.open(), [=](int id) { box.show(find(id)); }}, [=](int id) { mail_row(find(id)); }, {
+                     .spacing = 6,
+                     .padding = {12, 0, 12, 12},
+                     .around_row = [=](int id, Chain row) { return card(box, find(id), std::move(row)); },
+                     .footer = [=] { LoadMoreRow(mails); },
+                 })
+                    | mail_rows;
+             }},
+        });
     }) | NavigationTitle{std::ranges::find(kFolders, folder, &FolderInfo::folder)->name}
        | NavigationActions{[=] {
-             Text(std::to_string(ids.size()))
-                | Foreground{foreground::muted};
+             if (all) {
+                 Text(std::to_string(ids.size()) + (mails.has_more() ? "+" : ""))
+                    | Foreground{foreground::muted};
+             }
          }}
        | Toolbar{{{.title = "Show only unread messages", .icon = assets::icons::list_filter, .action = [=] { box.only_unread = !*box.only_unread; }, .active = *box.only_unread}}}
        | Searchable{box.search, {.placeholder = "Search this folder"}};

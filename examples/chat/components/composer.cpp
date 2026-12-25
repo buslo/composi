@@ -2,8 +2,10 @@
 
 #include "assets.hpp"
 #include "components/icon.hpp"
+#include "server.hpp"
 #include "theme.hpp"
 
+#include "composi/query/mutation.hpp"
 #include "composi/ui/widgets.hpp"
 
 #include "composi/composition/component.hpp"
@@ -14,11 +16,16 @@
 namespace chat {
 
 Component const composer([](ChannelPtr channel, State<bool> focused) {
+    Mutation<SendMessage> const send_message;
     auto const send = [=] {
         std::string const text = *channel->draft;
         if (!text.empty()) {
-            channel->add(0, text);
             channel->draft = "";
+            send_message({channel->id, text}, {.on_error = [=] {
+                if ((*channel->draft).empty()) {
+                    channel->draft = text; // the user can try again
+                }
+            }});
         }
     };
 

@@ -5,12 +5,14 @@
 #include "components/icon_button.hpp"
 #include "theme.hpp"
 
+#include "composi/query/query.hpp"
 #include "composi/ui/widgets.hpp"
 
 #include "composi/composition/component.hpp"
 #include "composi/reactive/state.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <string>
 #include <utility>
 #include <vector>
@@ -20,9 +22,9 @@ namespace mail {
 namespace {
 
 Component const folder_row([](Mailbox box, FolderInfo info) {
-    auto const count = std::ranges::count_if(*box.mails, [=](Mail const &mail) {
-        return mail.folder == info.folder && (mail.unread || info.folder == Folder::Drafts);
-    });
+    Query<CountMails> const counts; // all rows share one request
+    auto const all = counts.value();
+    int const count = all ? (*all)[static_cast<std::size_t>(std::ranges::find(kFolders, info.folder, &FolderInfo::folder) - kFolders.begin())] : 0;
 
     Row({.spacing = 10}, [=] {
         icon(info.icon, 16)
@@ -49,7 +51,7 @@ Chain drop_row(Mailbox box, Folder folder, Chain row) {
                    Fill(RoundedRectangle{9}, background::hovered, Border{foreground::accent, 2});
                }
            }}
-         | DropTarget<MailId>{[=](MailId id) { box.put(id.value, folder); }, over};
+         | DropTarget<MailId>{[=](MailId const &mail) { box.put(mail, folder); }, over};
 }
 
 } // namespace

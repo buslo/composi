@@ -1,0 +1,67 @@
+#pragma once
+
+#include "model.hpp"
+#include "server.hpp"
+
+#include "composi/query/mutation.hpp"
+#include "composi/ui/widgets.hpp"
+
+#include "composi/reactive/state.hpp"
+
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace mail {
+
+/// The state of the app. The messages are not here, because the queries read them from the server. A copy shares the same State.
+struct Mailbox {
+    std::shared_ptr<Server> server;
+    Mutation<ChangeMail> change;
+
+    ui::NavigationPath<Route> path{FolderList{}};
+    State<std::string> search{""};
+    ui::UndoHistory history{}; // of the moves between the folders
+    State<bool> only_unread{false};
+    State<std::optional<ui::Appearance>> theme{std::nullopt}; // nothing follows the system
+    State<bool> sidebar_hidden{false};
+    State<double> sidebar_width{210.0};
+    State<double> list_width{330.0};
+    State<bool> offline{false};
+
+    State<bool> failed{false}; // the user sees `problem`
+    State<std::string> problem{""};
+
+    /// The mode that the window shows. Only for a component in a Window.
+    bool is_dark() const { return (*theme).value_or(ui::system_appearance.current()) == ui::Appearance::Dark; }
+
+    State<bool> writing{false};
+    State<std::optional<int>> draft{std::nullopt}; // the draft that the editor replaces
+    State<std::string> to{""};
+    State<std::string> subject{""};
+    State<std::string> body{""};
+    State<std::string> attachment{""}; // the name of the file
+
+    /// The folder next to the sidebar, and the message next to it, or nothing.
+    std::optional<Folder> folder() const;
+    std::optional<int> open() const;
+
+    /// The first page of a folder, with the text of the search.
+    ListMails::Input input_for(Folder folder) const { return {.folder = folder, .search = *search}; }
+    /// The messages that pass the filter.
+    std::vector<Mail> visible(std::vector<Mail> const &all) const;
+
+    void show(Mail const &mail) const;
+    void close(int id) const;
+    /// Opens the message after the open one in `list`, or before it with a `step` of -1.
+    void move(std::vector<Mail> const &list, int step) const;
+    void put(MailId const &mail, Folder target) const;
+    void toggle_star(Mail const &mail) const;
+    void toggle_unread(Mail const &mail) const;
+    void set_offline(bool on) const;
+    void write(std::string receiver = "", std::string title = "", std::string text = "", std::string file = "", std::optional<int> replaces = {}) const;
+    void reply(Mail const &mail) const;
+};
+
+} // namespace mail

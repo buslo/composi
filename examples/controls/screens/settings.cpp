@@ -5,6 +5,7 @@
 #include "screens/password_sheet.hpp"
 #include "styles.hpp"
 
+#include "composi/query/mutation.hpp"
 #include "composi/ui/widgets.hpp"
 
 #include "composi/composition/component.hpp"
@@ -14,7 +15,10 @@
 #include <chrono>
 #include <cmath>
 #include <optional>
+#include <stdexcept>
+#include <stop_token>
 #include <string>
+#include <thread>
 
 namespace controls {
 
@@ -35,6 +39,16 @@ struct Profile {
     bool operator==(Profile const &) const = default;
 };
 
+/// Saves the profile on a server that needs one second. It refuses one address, to show what the form does with an error.
+struct SaveProfile {
+    static void run(NoServer &, Profile const &profile, std::stop_token) {
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+        if (profile.mail == "taken@example.com") {
+            throw std::runtime_error("Another person has this address");
+        }
+    }
+};
+
 /// The number of a control, with a fixed width so that the control does not move.
 void number(double value) {
     Text(std::to_string(std::lround(value)))
@@ -46,13 +60,22 @@ void number(double value) {
 Component const settings([](State<bool> locked) {
     State profile{Profile{}};
     UndoHistory const history;
+    Mutation<SaveProfile> const save;
     Draft const draft = remember([=] {
         return Draft{profile, {
             .rules = {
                 {&Profile::name, not_empty("Enter a name")},
                 {&Profile::mail, contains("@", "This is not a mail address")},
             },
-            .on_save = [=](Profile const &next) { history.run("Edit Profile", {profile}, [=] { profile = next; }); },
+            .on_save = [=](Profile const &next, DraftDone const &done) {
+                save(next, {
+                    .on_success = [=] {
+                        history.run("Edit Profile", {profile}, [=] { profile = next; });
+                        done(nullptr);
+                    },
+                    .on_error = [=](Failure const &failure) { done(failure.error()); },
+                });
+            },
         }};
     });
     State microphone{true};
@@ -87,14 +110,15 @@ Component const settings([](State<bool> locked) {
                    | Sheet{password, [=] { password_sheet(password); }};
             });
             Row({.spacing = 8}, [=] {
-                Text(draft.is_changed() ? "Not saved" : "Saved")
+                std::string const error = draft.error();
+                Text(draft.is_saving() ? "Saves…" : !error.empty() ? error : draft.is_changed() ? "Not saved" : "Saved")
                    | Foreground{Color{0.5, 0.5, 0.5}};
                 Spacer();
                 Button("Cancel", draft.reset)
-                   | Disabled{!draft.is_changed()};
+                   | Disabled{!draft.is_changed() || draft.is_saving()};
                 Button("Save", draft.save, ButtonStyle::Primary)
                    | Shortcut{"s"}
-                   | Disabled{!draft.is_changed()};
+                   | Disabled{!draft.is_changed() || draft.is_saving()};
             });
         }) | Disabled{*locked};
 

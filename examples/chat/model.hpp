@@ -5,6 +5,7 @@
 #include "composi/reactive/state.hpp"
 
 #include <cstddef>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -36,21 +37,15 @@ struct Message {
     std::string text;
     std::vector<Reaction> reactions = {};
     std::string image = {};
-    bool operator==(Message const &) const = default; // State compares its values
+    bool operator==(Message const &) const = default;
 };
 
 struct Channel {
+    int id = 0;
     std::string name;
     std::string topic;
-    State<std::vector<Message>> messages;
     State<int> unread;
     State<std::string> draft; // each channel keeps the text that the user did not send yet
-
-    void add(std::size_t author, std::string text);
-
-    /// Adds or removes the reaction of the user.
-    void react(int id, std::string const &emoji);
-    void toggle(int id, std::size_t reaction);
 };
 
 using ChannelPtr = std::shared_ptr<Channel>;
@@ -73,5 +68,8 @@ using ServerPtr = std::shared_ptr<Server>;
 extern std::vector<Person> const people; // the first one is the user
 
 std::vector<ServerPtr> make_servers();
+
+/// The messages of each channel, by the id of the channel.
+std::map<int, std::vector<Message>> sample_messages();
 
 } // namespace chat

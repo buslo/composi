@@ -1,6 +1,7 @@
 add_executable(composi_example_chat
   main.cpp
   model.cpp
+  server.cpp
   theme.cpp
   components/avatar.cpp
   components/badge.cpp
@@ -14,6 +15,7 @@ add_executable(composi_example_chat
   screens/chat_screen.cpp
 )
 target_include_directories(composi_example_chat PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(composi_example_chat PRIVATE composi::query)
 composi_link_native(composi_example_chat)
 composi_enable_warnings(composi_example_chat)
 

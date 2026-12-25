@@ -8,6 +8,7 @@ add_executable(composi_example_controls
   screens/settings.cpp
 )
 target_include_directories(composi_example_controls PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(composi_example_controls PRIVATE composi::query)
 composi_link_native(composi_example_controls)
 composi_enable_warnings(composi_example_controls)
 

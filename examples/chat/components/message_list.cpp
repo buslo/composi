@@ -2,31 +2,27 @@
 
 #include "components/composer.hpp"
 #include "components/message_row.hpp"
+#include "server.hpp"
 #include "theme.hpp"
 
+#include "composi/query/mutation.hpp"
+#include "composi/query/query.hpp"
 #include "composi/ui/widgets.hpp"
 
 #include "composi/composition/component.hpp"
 #include "composi/reactive/state.hpp"
 
 #include <cstddef>
-#include <memory>
 #include <optional>
 #include <string>
-#include <utility>
-#include <vector>
 
 namespace chat {
 
 namespace {
 
-std::vector<std::string> const kSamples{
-    "Looks good to me.",
-    "This message is long enough for a second line when the window is narrow or when the list of members is open.",
-    "🚀",
-};
-
 Component const chat_header([](ChannelPtr channel, State<bool> members, State<bool> light) {
+    Mutation<AddMany> const add_many;
+
     Column([=] {
         WindowDragBox({.window_buttons = std::nullopt}, [=] {
             Row({.spacing = 10}, [=] {
@@ -41,14 +37,8 @@ Component const chat_header([](ChannelPtr channel, State<bool> members, State<bo
                    | MaxLines{1}
                    | Foreground{foreground::muted}
                    | kLeft;
-                Button("+10,000", [=] {
-                    std::vector<Message> all = channel->messages.peek();
-                    for (int i = 0; i < 10'000; ++i) {
-                        int const id = static_cast<int>(all.size());
-                        all.push_back({.id = id, .author = static_cast<std::size_t>(id / 3) % people.size(), .time = "Today at 11:03", .text = "Message " + std::to_string(id) + ". " + kSamples[static_cast<std::size_t>(id) % kSamples.size()]});
-                    }
-                    channel->messages = std::move(all);
-                });
+                Button("+10,000", [=] { add_many(channel->id); })
+                   | Disabled{add_many.is_loading()};
                 Button(*light ? "Dark" : "Light", [=] {
                     light = !*light;
                 });
@@ -65,7 +55,8 @@ Component const chat_header([](ChannelPtr channel, State<bool> members, State<bo
 } // namespace
 
 Component const message_list([](ChannelPtr channel, State<bool> members, State<bool> light, State<bool> writing) {
-    auto const messages = std::make_shared<std::vector<Message> const>(*channel->messages); // the rows share one copy
+    Query<GetMessages> const query{channel->id};
+    auto const messages = query.value(); // the rows share one copy
 
     Scroll({.start = Align::End}, [=] {
         Column({.spacing = 6, .align = Align::Start}, [=] {
@@ -83,8 +74,12 @@ Component const message_list([](ChannelPtr channel, State<bool> members, State<b
                | Foreground{foreground::muted};
         }) | kLeft
            | Padding{16};
+        if (!messages) {
+            Spinner()
+               | Frame{.width = kInfinity};
+        }
         LazyColumn(
-            messages->size(),
+            messages ? messages->size() : 0,
             [=](std::size_t i) { return static_cast<std::size_t>((*messages)[i].id); },
             [=](std::size_t i) {
                 bool const first = i == 0 || (*messages)[i - 1].author != (*messages)[i].author;

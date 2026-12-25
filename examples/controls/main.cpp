@@ -4,10 +4,13 @@
 #include "screens/long_list.hpp"
 #include "screens/settings.hpp"
 
+#include "composi/query/client.hpp"
 #include "composi/ui/run.hpp"
 #include "composi/ui/widgets.hpp"
 
 #include "composi/reactive/state.hpp"
+
+#include <memory>
 
 using namespace composi;
 using namespace composi::ui;
@@ -27,7 +30,8 @@ static TabViewStyle const &tab_style(Tabs tabs) {
 }
 
 int main() {
-    return run([] {
+    QueryClient const client{std::make_shared<NoServer>()};
+    return run([=] {
         State locked{false};
         State page{Page::Controls};
         State tabs{Tabs::Top};
@@ -61,7 +65,7 @@ int main() {
                },
                [=] {
                    TabView(page, {
-                                     {Page::Controls, "Controls", assets::icons::sliders_horizontal, [=] { Scroll([=] { settings(locked); }); }},
+                                     {Page::Controls, "Controls", assets::icons::sliders_horizontal, [=] { ProvideQueries(client, [=] { Scroll([=] { settings(locked); }); }); }},
                                      {Page::List, "List", assets::icons::list, [] { long_list(); }},
                                      {Page::Table, "Table", assets::icons::table, [] { file_table(); }},
                                  })

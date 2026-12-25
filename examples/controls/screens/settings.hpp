@@ -10,6 +10,9 @@ namespace controls {
 using namespace composi;
 using namespace composi::ui;
 
+/// The session of the queries. The form saves to a server, but there is none.
+struct NoServer {};
+
 /// The form with all the controls.
 extern Component<void(State<bool> locked)> const settings;
 

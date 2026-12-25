@@ -1,52 +1,83 @@
 // Heron, a mail window with folders, a message list, and a reader. Run it with `pnpm example:mail`.
 // A narrow window shows the folders, the messages, and the reader as one stack.
-// It has no server, so a sent message only goes to the Sent folder.
-#include "model.hpp"
+// Its server is in memory, so a sent message only goes to the Sent folder. The menu "Server" stops the answers.
+#include "mailbox.hpp"
 #include "screens/mail_screen.hpp"
+#include "server.hpp"
 
+#include "composi/query/mutation.hpp"
+#include "composi/query/paged_query.hpp"
+#include "composi/query/query.hpp"
 #include "composi/ui/run.hpp"
 #include "composi/ui/widgets.hpp"
 
+#include "composi/composition/component.hpp"
 #include "composi/reactive/remember.hpp"
 
+#include <memory>
 #include <optional>
 
 using namespace composi;
 using namespace composi::ui;
 using namespace mail;
 
+namespace {
+
+Component const mail_app([](std::shared_ptr<Server> server) {
+    Mutation<ChangeMail> const change;
+    Mailbox const box = remember([=] {
+        Mailbox const all{.server = server, .change = change};
+        all.path.select(MailList{Folder::Inbox});
+        return all;
+    });
+
+    // The same data as in the window, for the menu. The cache has it, so there is no second request.
+    PagedQuery<ListMails> const list{box.input_for(box.folder().value_or(Folder::Inbox))};
+    std::shared_ptr<Mail const> mail;
+    if (std::optional<int> const id = box.open()) {
+        mail = Query<GetMail>{*id}.value();
+    }
+
+    MenuBar([=] {
+        SubMenu("View", [=] {
+            MenuItem(*box.sidebar_hidden ? "Show the sidebar" : "Hide the sidebar", [=] { box.sidebar_hidden = !*box.sidebar_hidden; }, {.shortcut = Shortcut{.key = "s", .control = true}});
+        });
+        SubMenu("Message", [=] {
+            auto const move = [=](int step) {
+                if (auto const mails = list.value()) {
+                    box.move(box.visible(*mails), step);
+                }
+            };
+            MenuItem("New message", [=] { box.write(); }, {.shortcut = Shortcut{"n"}});
+            MenuItem("Reply", [=] { box.reply(*mail); }, {.shortcut = Shortcut{"r"}, .disabled = !mail || mail->folder == Folder::Drafts});
+            MenuDivider();
+            MenuItem("Next message", [=] { move(1); }, {.shortcut = Shortcut{"j"}});
+            MenuItem("Previous message", [=] { move(-1); }, {.shortcut = Shortcut{"k"}});
+        });
+        SubMenu("Server", [=] {
+            MenuItem("Offline", [=] { box.set_offline(!*box.offline); }, {.checked = *box.offline}); // shows what the app does with an error
+        });
+    });
+
+    Window({
+               .title = "Heron",
+               .width = 1140,
+               .height = 720,
+               .min_width = 320,
+               .min_height = 480,
+               .title_bar = false,
+           },
+           [=] {
+               mail_screen(box);
+           });
+});
+
+} // namespace
+
 int main() {
-    return run([] {
-        Mailbox const box = remember([] {
-            Mailbox const all;
-            all.path.select(MailList{Folder::Inbox});
-            return all;
-        });
-
-        MenuBar([=] {
-            SubMenu("View", [=] {
-                MenuItem(*box.sidebar_hidden ? "Show the sidebar" : "Hide the sidebar", [=] { box.sidebar_hidden = !*box.sidebar_hidden; }, {.shortcut = Shortcut{.key = "s", .control = true}});
-            });
-            SubMenu("Message", [=] {
-                std::optional<Mail> const mail = box.current();
-                MenuItem("New message", [=] { box.write(); }, {.shortcut = Shortcut{"n"}});
-                MenuItem("Reply", [=] { box.reply(*mail); }, {.shortcut = Shortcut{"r"}, .disabled = !mail || mail->folder == Folder::Drafts});
-                MenuDivider();
-                MenuItem("Next message", [=] { box.move(1); }, {.shortcut = Shortcut{"j"}});
-                MenuItem("Previous message", [=] { box.move(-1); }, {.shortcut = Shortcut{"k"}});
-            });
-        });
-
-        Window({
-                   .title = "Heron",
-                   .width = 1140,
-                   .height = 720,
-                   .min_width = 320,
-                   .min_height = 480,
-                   .title_bar = false,
-               },
-               [=] {
-                   mail_screen(box);
-               });
+    auto const server = std::make_shared<Server>();
+    QueryClient const client{server};
+    return run([=] {
+        ProvideQueries(client, [=] { mail_app(server); });
     });
 }

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "model.hpp"
+#include "mailbox.hpp"
 
 #include "composi/ui/widgets.hpp"
 

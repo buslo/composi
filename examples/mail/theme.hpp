@@ -13,6 +13,7 @@ constexpr Color rgb(unsigned hex, double alpha = 1) {
 
 inline constexpr Color kWhite = rgb(0xffffff);
 inline constexpr Color kStar = rgb(0xe0a030);
+inline constexpr Color kProblem = rgb(0xd4553f); // the text of an error
 
 // The defaults are the light theme.
 namespace styles::foreground {

@@ -6,7 +6,7 @@
 #include "components/mail_list.hpp"
 #include "components/reader.hpp"
 #include "components/sidebar.hpp"
-#include "model.hpp"
+#include "mailbox.hpp"
 #include "screens/editor.hpp"
 #include "theme.hpp"
 
@@ -94,7 +94,8 @@ Component const mail_screen([](Mailbox box) {
            | mail_search
            | Foreground{foreground::primary}
            | Undoable{box.history}
-           | Sheet{box.writing, [=] { editor(box); }};
+           | Sheet{box.writing, [=] { editor(box); }}
+           | Alert{.open = box.failed, .title = "The change did not work", .message = *box.problem};
         // clang-format on
     });
 });
