@@ -1,6 +1,7 @@
 #include "clip.hpp"
 
 #include "outline.hpp"
+#include "transition.hpp"
 
 #include <algorithm>
 #include <optional>
@@ -47,6 +48,16 @@ bool has_view(layout::Element const &element) {
     });
 }
 
+/// The native view of a removed element is still here for its way out.
+bool has_leaving_view(NSView *view) {
+    for (NSView *child in view.subviews) {
+        if (is_leaving(child)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 } // namespace
 
 ClipElement::~ClipElement() {
@@ -55,7 +66,7 @@ ClipElement::~ClipElement() {
 }
 
 NSView *ClipElement::view() const {
-    if (!has_view(*this)) {
+    if (!has_view(*this) && !has_leaving_view(view_)) {
         return nil;
     }
     if (view_ == nil) {

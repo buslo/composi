@@ -11,6 +11,7 @@ namespace composi::ui {
 
 /// The element of Clip: a layer around the layers of its content.
 /// It is a view only if its content has a view, because AppKit cannot put a view into a plain layer.
+/// The native view of a removed element counts too, until its way out ends.
 class ClipElement : public layout::WrapperElement, public Visual {
 public:
     ~ClipElement() override;

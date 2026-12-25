@@ -562,6 +562,23 @@ TEST_F(TransitionTest, ASplitViewMovesOnlyForItsPath) {
 }
 
 TEST_F(TransitionTest, TheWindowCanCloseDuringIt) {
+TEST_F(TransitionTest, TheOnlyContentOfAClipStaysVisibleOnItsWayOut) {
+    State shown{true};
+    Fixture f([=] {
+        Box([=] {
+            if (*shown) {
+                Button("a", [] {}) | Transition{kShort};
+            }
+        }) | Clip{Rectangle{}};
+    });
+    show(f);
+    NSView *leaving = find_named(f.root(), "ComposiClipView").subviews[0];
+    shown = false;
+    f.app.update();
+    EXPECT_EQ(leaving.window, f.window());
+    EXPECT_TRUE(wait_until([&] { return leaving.window == nil; }));
+}
+
     State shown{true};
     State open{true};
     Fixture f([=] {
