@@ -2,6 +2,7 @@ add_executable(composi_example_controls
   main.cpp
   styles.cpp
   components/color_strip.cpp
+  screens/long_list.cpp
   screens/password_sheet.cpp
   screens/settings.cpp
 )

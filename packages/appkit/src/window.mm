@@ -340,6 +340,15 @@ CGRect on_pixels(Point origin, layout::Size size, double scale) {
     return CGRectMake(x, y, snap(origin.x + size.width) - x, snap(origin.y + size.height) - y);
 }
 
+void notify_appearance(Element &element) {
+    if (auto *visual = dynamic_cast<Visual *>(&element)) {
+        visual->appearance_changed();
+    }
+    for (Element *child : element.children()) {
+        notify_appearance(*child);
+    }
+}
+
 /// Puts the layers and the views of a tree into their parent layer or view.
 class Placer {
 public:
@@ -375,11 +384,21 @@ public:
         }
     }
 
+    /// Gives the current appearance to the elements that were hidden. All views must be in the window.
+    void refresh_returned() const {
+        for (layout::KeptAliveElement *element : returned_) {
+            notify_appearance(*element);
+        }
+    }
+
 private:
     void place(Element const &element, Point origin, CALayer *parent, NSMutableArray<NSView *> *views, double &depth, std::optional<AnimationOptions> const &animation) const {
         for (Element *child : element.children()) {
             if (dynamic_cast<OverlayElement const *>(child) != nullptr) {
                 continue; // the window places it in front of everything
+            }
+            if (child->is_hidden()) {
+                continue; // its view leaves the window, and thus gets no event and no focus
             }
             Rect const &frame = child->frame();
             Point const at{origin.x + frame.origin.x, origin.y + frame.origin.y};
@@ -413,6 +432,9 @@ private:
                 place_all(*child, {at.x - rect.origin.x, at.y - rect.origin.y}, content != nil ? content.layer : layer, content, {}, animation);
             }
             visual->placed();
+            if (auto *kept = dynamic_cast<layout::KeptAliveElement *>(child); kept != nullptr && kept->take_change()) {
+                returned_.push_back(kept);
+            }
             if (auto *transitioning = view != nil ? dynamic_cast<TransitioningElement *>(child) : nullptr; transitioning != nullptr && transitioning->is_inserted) {
                 inserted_.push_back(transitioning);
             }
@@ -424,16 +446,8 @@ private:
 
     double scale_;
     mutable std::vector<TransitioningElement *> inserted_;
+    mutable std::vector<layout::KeptAliveElement *> returned_;
 };
-
-void notify_appearance(Element &element) {
-    if (auto *visual = dynamic_cast<Visual *>(&element)) {
-        visual->appearance_changed();
-    }
-    for (Element *child : element.children()) {
-        notify_appearance(*child);
-    }
-}
 
 // The standard buttons at the start of a title bar, with the space around them.
 constexpr double kButtonsWidth = 78;
@@ -505,13 +519,16 @@ void WindowElement::update_layout() {
     reset();
     place({}, layout::Size{size.width, size.height});
     auto const overlays = OverlayElement::find_all(*this);
+    OverlayElement::hide_others(window_, overlays);
     Placer const placer(window_.backingScaleFactor);
     placer.place_all(*this, {}, view_.layer, view_, overlays);
+    placer.refresh_returned();
     // One after the other, because the anchor of a popover can be in the overlay before it.
     for (OverlayElement *overlay : overlays) {
         overlay->update_layout(window_);
         Placer const inside(overlay->view().window.backingScaleFactor); // a popup can be on another screen
         inside.place_all(*overlay, overlay->origin(), overlay->view().layer, overlay->view());
+        inside.refresh_returned();
         show_popups();
         overlay->animate_in_once();
         inside.animate_in();

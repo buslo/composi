@@ -87,11 +87,11 @@ void HoverElement::set(bool hovered, std::function<void(bool)> report) {
 void HoverElement::report_all(NSWindow *window, std::optional<NSPoint> pointer) {
     for (HoverElement *element : elements()) {
         NSView *view = element->view_;
-        if (view.window != window) {
+        if (view.window != window && view.window != nil) {
             continue;
         }
         bool hovered = false;
-        if (pointer) {
+        if (pointer && view.window != nil) { // a hidden element is not hovered
             NSPoint const inside = [view convertPoint:*pointer fromView:nil];
             // A scroll or a clip can hide a part of the view.
             hovered = NSPointInRect(inside, view.bounds) && NSPointInRect(inside, view.visibleRect) && !BarElement::covers(view, *pointer) && !OverlayElement::covers(view);

@@ -78,7 +78,10 @@ public:
     /// Sets the frame. The Placer calls it after each layout, with a frame on whole pixels.
     void place(WindowElement &window, Visual *parent, Rect const &rect, double scale, Motion motion);
 
-    WindowElement *window() const { return window_; } // null before the first layout
+    /// Forgets the window, because an element around this one is hidden. The next place() sets it again.
+    void leave_window();
+
+    WindowElement *window() const { return window_; } // null before the first layout, and while it is hidden
     Visual *parent() const { return parent_; }        // null for the outermost one
     Rect const &rect() const { return rect_; }        // in the content of the parent
     double scale() const { return scale_; }           // the pixels of one point
@@ -159,6 +162,9 @@ protected:
 
     /// The space around the frame that the visual needs to draw, in points.
     virtual double bleed() const { return 0; }
+
+    /// Runs in leave_window().
+    virtual void left_window() {}
 
     /// Runs after each layout, when the frame and the scale are new.
     virtual void placed(Motion /*motion*/) {}

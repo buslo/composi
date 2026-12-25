@@ -5,6 +5,7 @@
 #include "window.hpp"
 
 #include "composi/layout/lazy_stack.hpp"
+#include "composi/layout/node.hpp"
 
 #include <cmath>
 #include <optional>
@@ -13,6 +14,29 @@
 #include <vector>
 
 namespace composi::ui {
+namespace {
+
+/// Takes everything inside a hidden element out of the window.
+void leave_window(layout::Element const &element) {
+    for (layout::Element *child : element.all_children()) {
+        if (auto *visual = dynamic_cast<Visual *>(child)) {
+            visual->leave_window();
+        }
+        leave_window(*child);
+    }
+}
+
+/// Draws an element that was hidden, because it did not get the changes of the colors.
+void redraw(layout::Element const &element) {
+    for (layout::Element *child : element.children()) {
+        if (auto *visual = dynamic_cast<Visual *>(child); visual != nullptr && visual->window() != nullptr) {
+            visual->redraw();
+        }
+        redraw(*child);
+    }
+}
+
+} // namespace
 
 Placer::Placer(WindowElement &window) : window_(window), scale_(window.scale()) {}
 
@@ -34,6 +58,14 @@ void Placer::place(layout::Element const &element, Point origin, Visual *parent,
         if (dynamic_cast<OverlayElement const *>(child) != nullptr) {
             continue; // the window places it in front of everything
         }
+        auto *kept = dynamic_cast<layout::KeptAliveElement *>(child);
+        bool const changed = kept != nullptr && kept->take_change();
+        if (child->is_hidden()) {
+            if (changed) {
+                leave_window(*child);
+            }
+            continue;
+        }
         Point const at = origin + child->frame().origin;
         auto *visual = dynamic_cast<Visual *>(child);
         if (visual == nullptr) {
@@ -43,6 +75,9 @@ void Placer::place(layout::Element const &element, Point origin, Visual *parent,
             auto *animated = dynamic_cast<AnimatedElement *>(child);
             std::optional<AnimationOptions> const own = animated != nullptr ? animated->take() : std::nullopt;
             place(*child, at, parent, shown, own ? &*own : motion);
+            if (changed) {
+                redraw(*child);
+            }
             continue;
         }
         Rect const rect = on_pixels(at, child->frame().size);

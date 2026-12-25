@@ -58,6 +58,9 @@ public:
     /// The overlays below an element, in the order in which they opened.
     static std::vector<OverlayElement *> find_all(layout::Element const &element);
 
+    /// Takes the overlays that are not in `shown` out of the window. Their anchor is in a hidden part of it, and they come back with it.
+    static void hide_others(NSWindow *window, std::vector<OverlayElement *> const &shown);
+
     /// The front overlay of a window, or null.
     static OverlayElement *front(NSWindow *window);
 

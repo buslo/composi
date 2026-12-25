@@ -1,4 +1,6 @@
 // All the controls in one window. Run it with `pnpm example:controls`.
+#include "assets.hpp"
+#include "screens/long_list.hpp"
 #include "screens/settings.hpp"
 
 #include "composi/ui/run.hpp"
@@ -10,9 +12,13 @@ using namespace composi;
 using namespace composi::ui;
 using namespace controls;
 
+enum class Page { Controls,
+                  List };
+
 int main() {
     return run([] {
         State locked{false};
+        State page{Page::Controls};
 
         MenuBar([=] {
             SubMenu("Profile",
@@ -35,9 +41,10 @@ int main() {
                    .min_width = 420,
                },
                [=] {
-                   Scroll([=] {
-                       settings(locked);
-                   });
+                   TabView(page, {
+                                     {Page::Controls, "Controls", assets::icons::sliders_horizontal, [=] { Scroll([=] { settings(locked); }); }},
+                                     {Page::List, "List", assets::icons::list, [] { long_list(); }},
+                                 });
                });
     });
 }

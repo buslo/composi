@@ -728,6 +728,18 @@ void WindowElement::update_focus_ring() {
     ring_->rect.set({line / 2, line / 2}, {size.x - line, size.y - line}, static_cast<float>(7 * scale_), nullptr);
 }
 
+void WindowElement::release(Visual &visual) {
+    if (pressed_ == &visual || static_cast<Visual *>(draggable_) == &visual) {
+        cancel_press();
+        ReleaseCapture();
+    }
+    if (focused_ == &visual) {
+        set_focus(nullptr);
+        update_focus_ring();
+    }
+    forget(visual);
+}
+
 void WindowElement::forget(Visual &visual) {
     if (pressed_ == &visual) {
         pressed_ = nullptr;

@@ -53,9 +53,12 @@ ScrollElement::~ScrollElement() { std::erase(elements(), this); }
 bool ScrollElement::request_items() {
     bool requested = false;
     for (ScrollElement *element : elements()) {
+        if (element->window() == nullptr) {
+            continue; // it is hidden, so it had no layout and its lazy stacks can be gone
+        }
         double const start = element->offset_;
         double const end = start + element->along(element->viewport_);
-        Visual const *focus = element->window() != nullptr ? element->window()->focused() : nullptr;
+        Visual const *focus = element->window()->focused();
         bool const has_focus = !element->lazy_.empty() && focus != nullptr && focus->is_inside(*element);
         for (Lazy const &lazy : element->lazy_) {
             layout::Element const *focused = nullptr;

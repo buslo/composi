@@ -93,6 +93,15 @@ Visual::~Visual() {
     }
 }
 
+void Visual::leave_window() {
+    if (window_ != nullptr) {
+        window_->release(*this);
+        window_ = nullptr;
+        parent_ = nullptr;
+        left_window();
+    }
+}
+
 ShownChildren &Visual::shown_children() {
     wuc::ContainerVisual const container = content();
     if (children_ == nullptr || children_of_ != container) {

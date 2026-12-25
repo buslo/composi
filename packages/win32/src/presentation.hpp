@@ -83,6 +83,11 @@ public:
     bool has_popup() const { return kind_ != OverlayKind::Dialog; }
 
 protected:
+    /// Closes its native window. It gets a new one and the focus when it comes back.
+    void left_window() override {
+        popup_.reset();
+        has_focus_ = false;
+    }
     Size pick_size(layout::Proposal proposal) override { return {proposal.width.value_or(0), proposal.height.value_or(0)}; }
     void place_children(layout::Proposal proposal, Size size) override;
 

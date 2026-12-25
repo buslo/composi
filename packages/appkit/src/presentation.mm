@@ -274,6 +274,21 @@ std::vector<OverlayElement *> OverlayElement::find_all(layout::Element const &el
     return overlays;
 }
 
+void OverlayElement::hide_others(NSWindow *window, std::vector<OverlayElement *> const &shown) {
+    for (OverlayElement *element : elements()) {
+        if (element->owner_ != window || std::ranges::contains(shown, element)) {
+            continue;
+        }
+        if (ComposiPopup *popup = element->take_popup()) {
+            close(popup);
+        }
+        [element->cover_ removeFromSuperview];
+        [element->view_ removeFromSuperview];
+        element->owner_ = nil;
+        element->has_focus_ = false; // it gets the focus again
+    }
+}
+
 OverlayElement *OverlayElement::front(NSWindow *window) {
     NSWindow *owner = owner_of(window);
     for (auto it = elements().rbegin(); owner != nil && it != elements().rend(); ++it) {

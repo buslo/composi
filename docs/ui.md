@@ -9,7 +9,7 @@ An app includes `composi/ui/widgets.hpp`, and links a platform package such as `
 
 | Half | Where | Content |
 | --- | --- | --- |
-| Our own elements | `packages/ui/src` | The controls, the menus, the dialogs, the forms, the styles, and `SplitView` |
+| Our own elements | `packages/ui/src` | The controls, the menus, the dialogs, the forms, the styles, `SplitView`, and `TabView` |
 | The platform | A platform package | The other functions of the headers, such as `Text`, `Fill`, `OnClick`, `Scroll`, and `Window` |
 
 The headers in `composi/ui/platform` are for a platform package, and not for an app. Some declare what the platform must supply:
@@ -72,7 +72,7 @@ A `Form` does not scroll, so it also fits into a `Scroll` with other content. `G
 
 ### Styles of controls
 
-`ButtonStyle`, `ToggleStyle`, `SliderStyle`, `PickerStyle`, and `ProgressViewStyle` replace the whole look of a control. Each one is a function that gets the state of the control:
+`ButtonStyle`, `ToggleStyle`, `SliderStyle`, `PickerStyle`, `ProgressViewStyle`, and `TabViewStyle` replace the whole look of a control. Each one is a function that gets the state of the control:
 
 ```cpp
 ToggleStyle const square_toggle_style{[](ToggleStyleConfiguration const &configuration) {
@@ -95,9 +95,22 @@ In some controls, the place of a part depends on the value. The configuration th
 | --- | --- | --- |
 | `SliderStyle` | `place_parts({.track, .filled, .knob})` | The places from the value, and the drag. It measures the knob, so the knob can have any size |
 | `ProgressViewStyle` | `place_parts({.track, .filled, .shape})` | The length from the value, and the motion without a value. A style that is not a bar does not call it |
+| `TabViewStyle` | `tab(index, content)` and `pages()` | The click, the keys, the role for VoiceOver, and the pages. The style decides where the tabs are |
 | `PickerStyle` | `choice(index, content)` | The click, and the role for VoiceOver. The style puts the choices into a `Row`, a `Column`, or something else |
 
 `PickerStyle::Menu` is the exception. Its choices are in an overlay, so the control makes a `Menu` for it and no style draws it.
+
+## Kept elements
+
+The content of an `if` goes away with its `State`. `KeptAlive` hides an element without that loss.
+
+The element keeps its children, but `Element::children()` returns none while it is hidden. The layout, the clicks, the shortcuts, and the screen reader all walk the tree with that function.
+Each of them thus skips a hidden element without its own check. The platform also takes the native parts out of the window, and a native part without a window gets no event and no focus.
+
+Some lists of a platform hold elements without a walk, such as the one of the scrolls. They skip an element that has no window.
+
+`TabView` puts each page into a `KeptAlive`. A page starts when it is visible for the first time, so an app does not pay for a tab that nobody opens.
+Each tab handles the arrow keys itself, because a handler around the whole view would take them from the page.
 
 ## Split views
 

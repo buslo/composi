@@ -119,6 +119,9 @@ NSView *ScrollElement::content_view() const { return document_; }
 bool ScrollElement::request_items() {
     bool requested = false;
     for (ScrollElement *element : elements()) {
+        if (element->view_.window == nil) {
+            continue; // it is hidden, so it had no layout and its lazy stacks can be gone
+        }
         NSRect const visible = element->view_.contentView.bounds;
         double const start = element->along(visible.origin);
         double const end = start + element->along(Size{visible.size.width, visible.size.height});

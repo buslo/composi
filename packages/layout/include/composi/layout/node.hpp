@@ -36,4 +36,28 @@ protected:
     void place_children(Proposal proposal, Size) override { children()[0]->place({}, proposal); }
 };
 
+/// The element of KeptAlive: while it is hidden, its child stays alive and takes no space.
+/// The platform removes the child from the window, and shows it again.
+class KeptAliveElement : public WrapperElement {
+public:
+    void set(bool hidden) {
+        changed_ = changed_ || hidden != is_hidden();
+        set_hidden(hidden);
+    }
+
+    /// Returns true if the element was hidden or came back since the last call.
+    bool take_change() { return std::exchange(changed_, false); }
+
+protected:
+    Size pick_size(Proposal proposal) override { return is_hidden() ? Size{} : WrapperElement::pick_size(proposal); }
+    void place_children(Proposal proposal, Size size) override {
+        if (!is_hidden()) {
+            WrapperElement::place_children(proposal, size);
+        }
+    }
+
+private:
+    bool changed_ = false;
+};
+
 } // namespace composi::layout

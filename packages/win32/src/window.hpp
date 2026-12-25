@@ -77,6 +77,9 @@ public:
     /// Removes a Visual that goes away from the values above.
     void forget(Visual &visual);
 
+    /// The same for a Visual that stays alive but is hidden now. It first loses its press and its focus.
+    void release(Visual &visual);
+
     /// Draws everything again, after a change of the colors of the system or of the graphics card.
     void redraw();
 

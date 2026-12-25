@@ -30,11 +30,11 @@ void HoverElement::set(bool hovered, std::function<void(bool)> report) {
 
 void HoverElement::report_all(WindowElement &window, std::optional<Point> pointer) {
     for (HoverElement *element : elements()) {
-        if (element->window() != &window) {
+        if (element->window() != &window && element->window() != nullptr) {
             continue;
         }
         // A scroll or a clip can hide a part of the element.
-        bool const hovered = pointer && contains(element->visible_rect(), *pointer) && !BarElement::covers(*element, *pointer) && !OverlayElement::covers(*element);
+        bool const hovered = pointer && element->window() != nullptr && contains(element->visible_rect(), *pointer) && !BarElement::covers(*element, *pointer) && !OverlayElement::covers(*element);
         if (hovered != element->state_) {
             element->state_ = hovered;
             element->report_(hovered);

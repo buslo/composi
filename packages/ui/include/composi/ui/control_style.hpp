@@ -147,10 +147,42 @@ public:
     static ProgressViewStyle const Bar; // the default
 };
 
+struct TabLabel {
+    std::string text;
+    std::string icon; // the same as for an Image, or empty
+};
+
+/// The state of a TabView.
+struct TabViewStyleConfiguration {
+    std::vector<TabLabel> tabs;
+    std::optional<std::size_t> selected_index = {}; // nothing if no tab has the value of the State
+    bool is_enabled = true;
+
+    /// Declares one tab with your content. A click on it selects it. Call it once for each tab.
+    std::function<Chain(std::size_t index, NodeBuilder content)> tab;
+
+    /// Declares the pages, which take all the space that is left. Call it once:
+    ///   Row([=] {
+    ///       Column([=] { ... configuration.tab(i, ...); ... });
+    ///       configuration.pages();
+    ///   });
+    std::function<Chain()> pages;
+};
+
+/// Sets the look of each TabView inside the element. The nearest one wins.
+/// Another style starts the pages again, because it puts them into another place.
+class TabViewStyle : public ControlStyle<TabViewStyleConfiguration> {
+public:
+    using ControlStyle::ControlStyle;
+
+    static TabViewStyle const Top; // the default: icons with their labels above the pages
+};
+
 Chain operator|(Chain chain, ButtonStyle style);
 Chain operator|(Chain chain, ToggleStyle style);
 Chain operator|(Chain chain, SliderStyle style);
 Chain operator|(Chain chain, PickerStyle style);
 Chain operator|(Chain chain, ProgressViewStyle style);
+Chain operator|(Chain chain, TabViewStyle style);
 
 } // namespace composi::ui

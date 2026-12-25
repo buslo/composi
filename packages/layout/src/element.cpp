@@ -21,7 +21,7 @@ void Element::place(Point origin, Proposal proposal) {
 
 void Element::reset() {
     cache_.clear();
-    for (Element *child : children_) {
+    for (Element *child : children()) { // a hidden one gets its reset in the first layout after it is visible again
         child->reset();
     }
 }
