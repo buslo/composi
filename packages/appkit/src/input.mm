@@ -2,6 +2,8 @@
 
 #include "accessibility.hpp"
 #include "composi/ui/platform/locals.hpp"
+#include "drag_drop.hpp"
+#include "pass_view.hpp"
 #include "text.hpp"
 
 #include <array>
@@ -71,6 +73,38 @@
     BOOL _dragging;
     NSPoint _origin; // the top left corner in the window, at the press
     NSPoint _start;
+    NSWindow *_held; // its cursor rects are off
+}
+
+/// The Cursor around this view stays during the drag, also when the pointer leaves the view.
+/// AppKit looks only at the enter and the exit of its cursor rects, and it misses them for a view that moves with the drag.
+- (void)holdCursor {
+    [self releaseCursor];
+    if (NSCursor *cursor = [ComposiPassView pointerAround:self]) {
+        _held = self.window;
+        [_held disableCursorRects];
+        [cursor set];
+    }
+}
+
+- (void)releaseCursor {
+    NSWindow *window = std::exchange(_held, nil);
+    if (window == nil) {
+        return;
+    }
+    [window enableCursorRects];
+    [window resetCursorRects];
+    NSView *content = window.contentView;
+    NSView *hit = [content hitTest:[content.superview convertPoint:window.mouseLocationOutsideOfEventStream fromView:nil]];
+    NSCursor *cursor = [ComposiPassView pointerAround:hit];
+    [cursor != nil ? cursor : [hit isKindOfClass:NSText.class] ? NSCursor.IBeamCursor : NSCursor.arrowCursor set];
+}
+
+- (void)viewWillMoveToWindow:(NSWindow *)window {
+    [super viewWillMoveToWindow:window];
+    if (window != _held) {
+        [self releaseCursor]; // the view goes away during the drag
+    }
 }
 
 - (BOOL)isFlipped {
@@ -110,12 +144,16 @@
             break;
         }
     }
+    [self holdCursor];
     _dragging = YES;
     _origin = [self convertPoint:NSZeroPoint toView:nil];
     [self report:composi::ui::DragPhase::Begin event:event];
 }
 
 - (void)mouseDragged:(NSEvent *)event {
+    if (composi::ui::DragSession::is_active()) {
+        [self releaseCursor]; // a Draggable takes the rest of the press
+    }
     if (_dragging) {
         [self report:composi::ui::DragPhase::Move event:event];
     }
@@ -126,6 +164,7 @@
         [self report:composi::ui::DragPhase::End event:event];
         _dragging = NO;
     }
+    [self releaseCursor];
 }
 
 @end

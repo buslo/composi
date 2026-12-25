@@ -40,7 +40,19 @@
     }
 }
 
++ (NSCursor *)pointerAround:(NSView *)view {
+    for (; view != nil; view = view.superview) {
+        if ([view isKindOfClass:ComposiPassView.class] && static_cast<ComposiPassView *>(view).pointer != nil) {
+            return static_cast<ComposiPassView *>(view).pointer;
+        }
+    }
+    return nil;
+}
+
 - (void)setPointer:(NSCursor *)pointer {
+    if (_pointer == pointer) {
+        return; // each update comes here, and new cursor rects during a drag confuse AppKit
+    }
     _pointer = pointer;
     [self.window invalidateCursorRectsForView:self];
 }

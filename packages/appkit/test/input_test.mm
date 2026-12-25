@@ -102,4 +102,27 @@ TEST(OnKey, ConvertsAnEvent) {
     EXPECT_STREQ(native_key("s").UTF8String, "s");
 }
 
+TEST(OnDrag, KeepsTheCursorUntilTheRelease) {
+    State shown{true};
+    Fixture f([=] {
+        if (*shown) {
+            Fill(Rectangle{}, {}) | Frame{9, 40} | OnDrag{[](Drag const &) {}} | Cursor{CursorShape::ResizeHorizontal} | kWindow;
+        }
+    });
+    NSView *source = find_named(f.root(), "ComposiDragSourceView");
+    [NSCursor.arrowCursor set];
+    [source mouseDown:mouse(NSEventTypeLeftMouseDown, NSMakePoint(4, 90))];
+    [source mouseDragged:mouse(NSEventTypeLeftMouseDragged, NSMakePoint(150, 90))];
+    EXPECT_FALSE(f.window().areCursorRectsEnabled);
+    EXPECT_EQ(NSCursor.currentCursor, NSCursor.resizeLeftRightCursor);
+    [source mouseUp:mouse(NSEventTypeLeftMouseUp, NSMakePoint(150, 90))];
+    EXPECT_TRUE(f.window().areCursorRectsEnabled);
+    EXPECT_EQ(NSCursor.currentCursor, NSCursor.arrowCursor); // the real pointer is not on the view
+
+    [source mouseDown:mouse(NSEventTypeLeftMouseDown, NSMakePoint(4, 90))];
+    shown = false;
+    f.app.update();
+    EXPECT_TRUE(f.window().areCursorRectsEnabled);
+}
+
 } // namespace composi::ui
