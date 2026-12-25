@@ -20,6 +20,10 @@ struct SplitViewOptions {
     double max = layout::kInfinity;
     double min_rest = 80; // the smallest length of the other pane. It wins over `min`
 
+    /// Hides the pane that has the length, and the line. The other pane gets all the space, and keeps its State.
+    /// The content of the hidden pane does not exist. For a motion, use `SplitView(...) | Animated{hidden}` and a Transition in the pane.
+    bool hidden = false;
+
     ColorStyle line = {0.5, 0.5, 0.5, 0.3};
 };
 

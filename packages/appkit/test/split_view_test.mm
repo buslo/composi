@@ -3,6 +3,8 @@
 
 #include "compose/ui/widgets.hpp"
 
+#include "compose/composition/component.hpp"
+#include "compose/reactive/effect.hpp"
 #include "compose/reactive/state.hpp"
 
 #include <gtest/gtest.h>
@@ -60,6 +62,28 @@ TEST(SplitView, KeepsTheLengthWhileTheWindowIsSmall) {
     [f.window() setContentSize:NSMakeSize(200, 100)];
     f.app.update();
     EXPECT_EQ(frame(f, 0).size.width, 150);
+}
+
+TEST(SplitView, AHiddenPaneLeavesTheOtherOneAlone) {
+    State width{60.0};
+    State hidden{false};
+    int starts = 0;
+    Component const counted([&starts] {
+        Effect([&starts] { ++starts; });
+        pane();
+    });
+    Fixture f([=] { SplitView(width, {.min = 40, .hidden = *hidden}, pane, [=] { counted(); }); });
+    NSView *rest = button(f.root(), 1);
+    hidden = true;
+    f.app.update();
+    EXPECT_EQ(button(f.root()), rest); // the same view, and thus the same State
+    EXPECT_TRUE(NSEqualRects(frame(f, 0), NSMakeRect(0, 0, 200, 100)));
+    EXPECT_EQ(find_named(f.root(), "ComposeRoleView"), nil);
+    hidden = false;
+    f.app.update();
+    EXPECT_EQ(button(f.root(), 1), rest);
+    EXPECT_EQ(frame(f, 0).size.width, 60);
+    EXPECT_EQ(starts, 1);
 }
 
 TEST(SplitView, VoiceOverMovesTheLine) {

@@ -22,7 +22,9 @@ Component const mail_screen([](Mailbox box) {
                 [=] { reader(box); });
         };
         // The smallest right side is the list, the reader, and their line.
-        SplitView(box.sidebar_width, {.min = 180, .max = 280, .min_rest = 260 + 360 + 1, .line = background::line}, [=] { sidebar(box); }, messages) | Foreground{foreground::primary}
+        SplitView(box.sidebar_width, {.min = 180, .max = 280, .min_rest = 260 + 360 + 1, .hidden = *box.sidebar_hidden, .line = background::line}, [=] { Box([=] { sidebar(box); }) | Transition{.offset = {-40, 0}}; }, messages)
+           | Animated{*box.sidebar_hidden}
+           | Foreground{foreground::primary}
            | Sheet{box.writing, [=] { editor(box); }};
     });
 });

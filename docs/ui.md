@@ -103,3 +103,6 @@ The `State` holds the length that the user wants. The layout limits it to the sp
 A pane that is short in a small window thus gets its length back. A drag starts from the visible length, and stops at the limits.
 
 The line is one point wide, but the part that takes the drag has nine points. It is in front of both panes.
+
+`.hidden` removes the content of the pane with the length, as an `if` does. An `if` around the whole `SplitView` would also remove the other pane, with its `State`.
+The two panes have the same type of node, so the reconciler matches them by their order.

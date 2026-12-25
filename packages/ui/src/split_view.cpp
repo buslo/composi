@@ -28,7 +28,7 @@ struct Placed {
     double pressed = 0; // the length at the press
 };
 
-/// Its children are the first pane, the second pane, and the handle.
+/// Its children are the first pane, the second pane, and the handle. A hidden pane is empty, and then there is no handle.
 class SplitElement : public Element {
 public:
     double length = 0;
@@ -42,10 +42,10 @@ protected:
         }
         // Without an offer, each pane has its ideal size.
         std::optional<double> const across = horizontal() ? proposal.height : proposal.width;
-        double const own = std::clamp(length, options.min, std::max(options.min, options.max));
+        double const own = options.hidden ? 0 : std::clamp(length, options.min, std::max(options.min, options.max));
         Size const sized = pane(true).measure(offer(own, across));
         Size const rest = pane(false).measure(offer(std::nullopt, across));
-        double const along = own + kLine + std::max(options.min_rest, horizontal() ? rest.width : rest.height);
+        double const along = own + line() + std::max(options.min_rest, horizontal() ? rest.width : rest.height);
         Size const ideal = horizontal() ? Size{along, std::max(sized.height, rest.height)} : Size{std::max(sized.width, rest.width), along};
         return {proposal.width.value_or(ideal.width), proposal.height.value_or(ideal.height)};
     }
@@ -55,16 +55,19 @@ protected:
         double const across = horizontal() ? size.height : size.width;
         placed->max = std::max(0.0, std::min(options.max, along - kLine - options.min_rest));
         placed->min = std::min(options.min, placed->max);
-        placed->length = std::clamp(length, placed->min, placed->max);
-        double const rest = std::max(0.0, along - kLine - placed->length);
+        placed->length = options.hidden ? 0 : std::clamp(length, placed->min, placed->max);
+        double const rest = std::max(0.0, along - line() - placed->length);
         double const first = options.sized == Pane::First ? placed->length : rest;
         double const second = options.sized == Pane::First ? rest : placed->length;
         children()[0]->place({}, offer(first, across));
-        children()[1]->place(at(first + kLine), offer(second, across));
-        children()[2]->place(at(first + (kLine - kHandle) / 2), offer(kHandle, across));
+        children()[1]->place(at(first + line()), offer(second, across));
+        if (!options.hidden) {
+            children()[2]->place(at(first + (kLine - kHandle) / 2), offer(kHandle, across));
+        }
     }
 
 private:
+    double line() const { return options.hidden ? 0 : kLine; }
     bool horizontal() const { return options.axis == Axis::Horizontal; }
     Element &pane(bool sized) { return *children()[(options.sized == Pane::First) == sized ? 0 : 1]; }
     Point at(double along) const { return horizontal() ? Point{along, 0} : Point{0, along}; }
@@ -87,6 +90,16 @@ struct SplitNode : LayoutNode {
     }
 };
 
+/// Both panes have the same type here, so each one keeps its place. The component is the outermost node of the content,
+/// so a Transition in the content works.
+void pane(NodeBuilder const &content, bool hidden) {
+    Box([=] {
+        if (!hidden) {
+            BuildContext::emit(std::make_shared<ComponentNode>(content.body(), content.identity()));
+        }
+    }) | Frame{kInfinity, kInfinity};
+}
+
 } // namespace
 
 Chain SplitView(State<double> length, NodeBuilder first, NodeBuilder second) { return SplitView(std::move(length), {}, std::move(first), std::move(second)); }
@@ -105,8 +118,11 @@ Chain SplitView(State<double> length, SplitViewOptions options, NodeBuilder firs
             move_to(placed->pressed + (options.sized == Pane::First ? moved : -moved));
         };
         NodeBuilder const parts = [=] {
-            Box(first) | Frame{kInfinity, kInfinity};
-            Box(second) | Frame{kInfinity, kInfinity};
+            pane(first, options.hidden && options.sized == Pane::First);
+            pane(second, options.hidden && options.sized == Pane::Second);
+            if (options.hidden) {
+                return;
+            }
             Fill(Rectangle{}, options.line.current()) | (horizontal ? Frame{.width = kLine} : Frame{.height = kLine}) | Frame{kInfinity, kInfinity}
                 | OnDrag{drag_line}
                 | Cursor{horizontal ? CursorShape::ResizeHorizontal : CursorShape::ResizeVertical}

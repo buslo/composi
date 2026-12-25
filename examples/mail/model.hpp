@@ -63,6 +63,7 @@ struct Mailbox {
     State<std::string> search{""};
     State<bool> only_unread{false};
     State<bool> dark{false};
+    State<bool> sidebar_hidden{false};
     State<double> sidebar_width{210.0};
     State<double> list_width{330.0};
 

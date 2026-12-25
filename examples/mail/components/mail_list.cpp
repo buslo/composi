@@ -87,15 +87,17 @@ Component const mail_list([](Mailbox box) {
     auto const *const info = std::ranges::find(kFolders, *box.folder, &FolderInfo::folder);
 
     Column([=] {
-        WindowDragBox({.window_buttons = std::nullopt}, [=] {
+        bool const hidden = *box.sidebar_hidden; // the window buttons are here then
+        WindowDragBox({.window_buttons = hidden ? std::optional(Alignment{Align::Start, Align::Center}) : std::nullopt}, [=] {
             Row({.spacing = 8}, [=] {
+                icon_button(assets::icons::panel_left, hidden ? "Show the sidebar" : "Hide the sidebar", false, [=] { box.sidebar_hidden = !hidden; });
                 Text(info->name)
                    | Font{.size = 17, .weight = Weight::Bold};
                 Text(std::to_string(mails->size()))
                    | Foreground{foreground::muted};
                 Spacer();
                 icon_button(assets::icons::list_filter, "Show only unread messages", *box.only_unread, [=] { box.only_unread = !*box.only_unread; });
-            }) | Padding{16, 0, 12, 0};
+            }) | Padding{hidden ? kWindowButtonsWidth : 12, 0, 12, 0};
         }) | Frame{.height = 52};
         Row({.spacing = 8}, [=] {
             icon(assets::icons::search, 14)

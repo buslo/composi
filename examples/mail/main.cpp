@@ -19,6 +19,9 @@ int main() {
         Mailbox const box = remember([] { return Mailbox{}; });
 
         MenuBar([=] {
+            SubMenu("View", [=] {
+                MenuItem(*box.sidebar_hidden ? "Show the sidebar" : "Hide the sidebar", [=] { box.sidebar_hidden = !*box.sidebar_hidden; }, {.shortcut = Shortcut{.key = "s", .control = true}});
+            });
             SubMenu("Message", [=] {
                 std::optional<Mail> const mail = box.current();
                 MenuItem("New message", [=] { box.write(); }, {.shortcut = Shortcut{"n"}});
