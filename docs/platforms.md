@@ -29,8 +29,6 @@ Text input is the largest risk on each platform. An input method and a screen re
 
 [The ui package](ui.md) has the headers for the app, and the controls that need no platform code. A platform package links it and supplies the rest.
 
-The `Section`, and the look of a dialog and of a popover, are still in `packages/appkit`. The second platform needs them too, and they must then move.
-
 ## Windows
 
 Win32 supplies the window and the events. `Windows.UI.Composition` shows everything inside the window.

@@ -3,9 +3,7 @@
 #include "accessibility.hpp"
 #include "compose/ui/platform/component.hpp"
 #include "compose/ui/platform/locals.hpp"
-#include "compose/ui/platform/look.hpp"
 #include "native_control.hpp"
-#include "rows.hpp"
 #include "text.hpp"
 
 #include "compose/composition/component.hpp"
@@ -56,21 +54,6 @@ Chain Link(std::string label, std::string url) {
 
 Chain DatePicker(State<std::chrono::sys_seconds> date, DatePickerOptions options) {
     return component([=] { BuildContext::emit(std::make_shared<DatePickerNode>(date, options)); });
-}
-
-Chain Section(NodeBuilder content) { return Section(SectionOptions{}, std::move(content)); }
-Chain Section(std::string header, NodeBuilder content) { return Section(SectionOptions{.header = std::move(header)}, std::move(content)); }
-Chain Section(SectionOptions options, NodeBuilder content) {
-    return Column({.spacing = 6, .align = Align::Start}, [=] {
-        if (options.header.content()) {
-            Row({.spacing = 8}, options.header.content()) | Font{.weight = Weight::Semibold} | Padding{RowsElement::kPaddingX, 0};
-        }
-        Chain rows = Column({.spacing = 2 * RowsElement::kPaddingY, .align = Align::Start}, [=] { ProvideLocal(in_section, true, content); });
-        Chain{std::make_shared<RowsNode>(std::move(rows).release())} | Background{[] { Fill(RoundedRectangle{8}, kBoxGray); }};
-        if (options.footer.content()) {
-            Column({.spacing = 6, .align = Align::Start}, options.footer.content()) | Font{.size = 11} | Foreground{kTextGray} | Padding{RowsElement::kPaddingX, 0};
-        }
-    });
 }
 
 } // namespace compose::ui

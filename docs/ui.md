@@ -18,7 +18,8 @@ The headers in `compose/ui/platform` are for a platform package, and not for an 
 | --- | --- |
 | `platform.hpp` | The accent color, and the symbols of the keys |
 | `motion.hpp` | Motion that repeats, for a `Spinner` |
-| `overlay.hpp` | A panel in front of the window |
+| `overlay.hpp` | A panel in front of the window. Its look and its place are in this package |
+| `row_lines.hpp` | The lines between the rows of a `Section` |
 | `secondary_click.hpp` | A right click |
 | `look.hpp` | `drawn_click()` and `control_keys()`. Its other parts are in this package |
 
@@ -35,7 +36,7 @@ The `tui` package does not use it, because a terminal has no pixels.
 ## Controls and forms
 
 `Toggle`, `Slider`, `Stepper`, `Picker`, `Menu`, `ProgressView`, and `Spinner` use only our own elements, so each platform shows the same ones.
-The platform supplies the `DatePicker` and the `Section`.
+The platform supplies the `DatePicker`.
 
 A `Toggle` and the segments of a `Picker` animate a change of their value, with `Animated` in their style.
 
@@ -54,6 +55,9 @@ Form([=] {
 
 `Local` values connect them. A `Section` tells a `Toggle` and a `Picker` to go to the right edge.
 A `LabeledContent` gives its title to the control inside it for VoiceOver, and aligns a `TextField` to the right.
+
+A `Section` draws a line between two rows. Only the layout knows the rows, because a component can declare none or many.
+`RowsElement` thus places the rows first, and then gives the places of the lines to the platform.
 
 The header and the footer of a `Section` take a text or any content: `.header = [=] { Text("Sound"); Spacer(); Button("Reset", reset); }`.
 

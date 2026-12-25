@@ -1,4 +1,4 @@
-// The elements of a form that need only the layout, Text, and Fill. A Section also needs its lines from the platform.
+// The elements of a form that need only the layout, Text, and Fill.
 #include "compose/ui/platform/component.hpp"
 #include "compose/ui/platform/locals.hpp"
 #include "compose/ui/platform/look.hpp"

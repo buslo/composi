@@ -92,10 +92,6 @@
 namespace compose::ui {
 namespace {
 
-constexpr double kMargin = 8; // between a panel and the edge of the window
-constexpr double kGap = 6;    // between a popover and its anchor
-constexpr double kMenuGap = 2;
-
 /// All live elements, on the one UI thread, in the order in which they opened.
 std::vector<OverlayElement *> &elements() {
     static std::vector<OverlayElement *> all;
@@ -274,41 +270,7 @@ void OverlayElement::update_layout(layout::Size window) {
     place({}, window);
 }
 
-/// The panel has the ideal size of its content, but it stays in the window.
-void OverlayElement::place_children(layout::Proposal, layout::Size size) {
-    layout::Element &panel = *children()[0];
-    layout::Size const space{std::max(0.0, size.width - 2 * kMargin), std::max(0.0, size.height - 2 * kMargin)};
-    layout::Proposal offer;
-    double const ideal = panel.measure(offer).width;
-    if (is_menu()) {
-        offer.width = std::min(std::max(ideal, anchor_frame_.size.width), space.width); // so that all rows have the same width
-    } else if (ideal > space.width) {
-        offer.width = space.width;
-    }
-    if (panel.measure(offer).height > space.height) {
-        offer.height = space.height; // the width is first, because the height of a text depends on it
-    }
-    layout::Size const picked = panel.measure(offer);
-    layout::Point at{(size.width - picked.width) / 2, (size.height - picked.height) / 2};
-    if (kind_ != OverlayKind::Dialog) {
-        double const gap = is_menu() ? kMenuGap : kGap;
-        layout::Rect const &anchor = anchor_frame_;
-        double const bottom = anchor.origin.y + anchor.size.height;
-        double const below = size.height - kMargin - bottom - gap;
-        double const above = anchor.origin.y - gap - kMargin;
-        bool const flip = picked.height > below && above > below;
-        at.y = flip ? anchor.origin.y - gap - picked.height : bottom + gap;
-        at.x = kind_ == OverlayKind::Popover ? anchor.origin.x + (anchor.size.width - picked.width) / 2 : anchor.origin.x;
-        if (kind_ == OverlayKind::SubMenu) {
-            double const right = anchor.origin.x + anchor.size.width + gap;
-            bool const fits = right + picked.width <= size.width - kMargin;
-            at = {fits ? right : anchor.origin.x - gap - picked.width, anchor.origin.y - 4}; // the padding of the panel
-        }
-        at.x = std::max(kMargin, std::min(at.x, size.width - kMargin - picked.width));
-        at.y = std::max(kMargin, std::min(at.y, size.height - kMargin - picked.height));
-    }
-    panel.place(at, offer);
-}
+void OverlayElement::place_children(layout::Proposal, layout::Size size) { place_panel(kind_, *children()[0], anchor_frame_, size); }
 
 namespace {
 
@@ -320,17 +282,7 @@ struct OverlayNode : layout::LayoutNode {
 
     OverlayNode(OverlayKind k, std::function<void(bool)> w, std::optional<layout::Point> p, NodeBuilder c) : kind(k), write(std::move(w)), at(p), content(std::move(c)) {}
 
-    NodeList build_content() const override {
-        double const radius = kind == OverlayKind::Dialog ? 14 : kind == OverlayKind::Popover ? 10 : 8;
-        Material const material{kind == OverlayKind::Dialog ? MaterialKind::Sheet : kind == OverlayKind::Popover ? MaterialKind::Popover : MaterialKind::Menu, Blend::WithinWindow};
-        Chain panel = Box([content = content] {
-            // The content is not a part of the row or of the control around the anchor.
-            auto inside = std::make_shared<ComponentNode>(content.body(), content.identity());
-            inside->locals = {control_label.with(""), align_right.with(false), in_section.with(false), is_disabled.with(false), accessibility_label.with(""), accessibility_hint.with("")};
-            BuildContext::emit(std::move(inside));
-        }) | Background{[=] { Fill(RoundedRectangle{radius}, material, Border{{0.5, 0.5, 0.5, 0.3}}); }} | Shadow{.color = {0, 0, 0, 0.35}, .radius = 16, .offset = {0, 6}};
-        return {std::move(panel).release()};
-    }
+    NodeList build_content() const override { return overlay_panel(kind, content); }
     std::size_t identity_salt() const override { return content.identity() ^ static_cast<std::size_t>(kind); }
     std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<OverlayElement>(kind); }
     void update(layout::Element &element) const override {

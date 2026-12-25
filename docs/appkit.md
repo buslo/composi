@@ -178,8 +178,7 @@ If the same input gets another `State`, it starts a new Undo history. Give it a 
 [The ui package](ui.md) draws most of the controls. This package adds the parts that need AppKit:
 
 - `DatePicker` is native, because it needs a calendar.
-- A `Section` draws a line between two rows. Only the layout knows the rows, because a component can declare none or many.
-  `RowsElement` thus places the rows first, and then gives the places of the lines to one layer.
+- The lines of a `Section` are layers inside one layer, so that each line can move with its row.
 - Core Animation moves the layers of a `Spinner`, and of a `ProgressView` without a value. No update runs for them.
 
 ## File dialogs and the clipboard

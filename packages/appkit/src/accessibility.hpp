@@ -1,8 +1,8 @@
 #pragma once
 
-#include "compose/composition/local.hpp"
 #include "compose/layout/node.hpp"
 #include "compose/ui/accessibility.hpp"
+#include "compose/ui/platform/locals.hpp"
 
 #import <AppKit/AppKit.h>
 #import <QuartzCore/QuartzCore.h>
@@ -13,10 +13,6 @@
 @class ComposeRoleView;
 
 namespace compose::ui {
-
-/// The label and the hint of an Accessibility without a role. The nearest one wins.
-inline Local<std::string> const accessibility_label{""};
-inline Local<std::string> const accessibility_hint{""};
 
 /// The part of a TextElement and of an ImageElement that VoiceOver sees. A layer is nothing for AppKit, so an object stands for it.
 class LayerAccessibility {

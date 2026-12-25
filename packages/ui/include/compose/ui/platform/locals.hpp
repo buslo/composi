@@ -12,6 +12,10 @@ inline Local<double> const font_size{13};
 /// The title of the LabeledContent or the Toggle around a control, for VoiceOver. Empty outside of them.
 inline Local<std::string> const control_label{""};
 
+/// The label and the hint of an Accessibility without a role. The nearest one wins.
+inline Local<std::string> const accessibility_label{""};
+inline Local<std::string> const accessibility_hint{""};
+
 /// True for the content of a LabeledContent, which is at the right edge.
 inline Local<bool> const align_right{false};
 
