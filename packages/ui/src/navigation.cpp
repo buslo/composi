@@ -288,12 +288,11 @@ Chain detail::navigation_stack(std::function<std::vector<AnyScreen>()> screens, 
 
 Chain detail::navigation_split_view(std::function<std::vector<AnyScreen>()> screens, std::function<void()> back, State<double> width, NavigationSplitViewOptions options) {
     return component([=] {
-        State const collapsed{false}; // the first layout writes it
-        bool const is_split = !*collapsed;
+        bool const is_split = window_metrics.current().width_tier >= options.split_from;
         auto const pages = make_pages(screens(), is_split, options.hidden);
         SplitViewOptions const split{.min = options.min, .max = options.max, .min_rest = options.min_rest, .hidden = options.hidden, .line = options.line};
         split_panes(
-            width, split, collapsed,
+            width, split, !is_split,
             [=] { page_box([=] { draw_page(pages[0], back); }); },
             [=] {
                 page_box([=] {

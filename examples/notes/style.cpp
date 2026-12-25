@@ -27,12 +27,15 @@ Theme const kDark{
     {folders::trips, rgb(0x5fcdbf)},
 };
 
+Chain page_edge() { return Fill(Rectangle{}, background::line) | Frame{.height = 1}; }
+
 NavigationStyle const notebook_style{[](NavigationStyleConfiguration const &configuration) {
     State hovered{false};
     bool const has_bar = configuration.can_go_back || configuration.has_actions;
 
     Column([=] {
         if (has_bar) {
+            page_edge();
             Box([=] {
                 if (configuration.can_go_back) {
                     Text(configuration.title)

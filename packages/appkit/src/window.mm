@@ -468,7 +468,7 @@ struct WindowNode : layout::LayoutNode {
     NodeBuilder content;
     WindowNode(WindowOptions o, NodeBuilder c) : options(std::move(o)), content(std::move(c)) {}
     NodeList build_content() const override {
-        return window_content(content, {.buttons = {.visible = !options.title_bar, .edge = layout::Align::Start, .width = kButtonsWidth, .height = kButtonsHeight}});
+        return window_content(content, options, {.visible = !options.title_bar, .edge = layout::Align::Start, .width = kButtonsWidth, .height = kButtonsHeight});
     }
     std::size_t identity_salt() const override { return content.identity(); }
     std::unique_ptr<Element> make_element() const override { return std::make_unique<WindowElement>(); }

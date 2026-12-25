@@ -8,6 +8,7 @@
 #include "composi/reactive/state.hpp"
 #include "composi/ui/platform/component.hpp"
 
+#include <optional>
 #include <stdexcept>
 #include <string>
 
@@ -98,6 +99,19 @@ TEST(Window, GivesItsMetricsToItsContent) {
     EXPECT_EQ(found.width_at(Align::End), 3 * 46);
     EXPECT_EQ(found.width_at(Align::Start), 0);
     EXPECT_EQ(found.height, 32);
+}
+
+TEST(Window, GivesTheSizeTiersToItsContent) {
+    State<double> width{400.0};
+    std::optional<SizeTier> found;
+    App app([&] {
+        Window({.width = *width, .height = 300}, [&] { component([&] { found = window_metrics.current().width_tier; }); });
+    });
+    app.update();
+    EXPECT_EQ(found, SizeTier::Compact);
+    width = 700;
+    app.update();
+    EXPECT_EQ(found, SizeTier::Medium);
 }
 
 TEST(WindowDragBox, OnlyTheBoxMovesTheWindow) {

@@ -42,8 +42,11 @@ extern Theme const kDark;
 inline constexpr Frame kLeft{.width = kInfinity, .align = {Align::Start, Align::Center}};
 
 /// A page with its bar. The first page has a large title, and the others have a back button with the name of the page before.
-/// The sidebar has no bar. The library adds the click, the keys, and the label for VoiceOver.
+/// Each page has a line at its top. The sidebar has no line and no bar. The library adds the click, the keys, and the label for VoiceOver.
 extern NavigationStyle const notebook_style;
+
+/// The line at the top of a page, below the title bar. The style draws it, and a page without the style can use it.
+Chain page_edge();
 
 /// A button in the ink color.
 extern ButtonStyle const ink_button;

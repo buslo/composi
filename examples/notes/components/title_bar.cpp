@@ -14,10 +14,15 @@ namespace notes {
 
 Component const title_bar([](Notebook book) {
     bool const dark = *book.dark;
-    double const buttons = window_metrics.current().buttons.width_at(Align::Start);
+    bool const hidden = *book.sidebar_hidden;
+    WindowMetrics const &metrics = window_metrics.current();
+    double const buttons = metrics.buttons.width_at(Align::Start);
 
     WindowDragBox([=] {
-        Row([=] {
+        Row({.spacing = 6}, [=] {
+            if (metrics.width_tier != SizeTier::Compact) { // a narrow window has no sidebar
+                icon_button(assets::icons::panel_left, hidden ? "Show the sidebar" : "Hide the sidebar", false, [=] { book.sidebar_hidden = !hidden; });
+            }
             Text("Notebook")
                | Font{.weight = Weight::Semibold};
             Spacer();

@@ -2,6 +2,7 @@
 
 #include "composi/ui/control_style.hpp"
 #include "composi/ui/style.hpp"
+#include "composi/ui/window_metrics.hpp"
 
 #include "composi/composition/chain.hpp"
 #include "composi/composition/node_builder.hpp"
@@ -31,11 +32,15 @@
 namespace composi::ui {
 
 struct NavigationSplitViewOptions {
+    /// The smallest tier of the window with both sides. In a narrower window, the view is a NavigationStack.
+    /// It is the tier of the whole window, so use Expanded if the view has something next to it.
+    SizeTier split_from = SizeTier::Medium;
+
     double min = 180; // the limits of the width of the sidebar
     double max = 320;
-    double min_rest = 320; // the smallest width of the other side. With less space, the view becomes a NavigationStack
+    double min_rest = 320; // the smallest width of the other side. It wins over `min`
 
-    /// Hides the sidebar while both sides fit. It keeps its State.
+    /// Hides the sidebar while the view has both sides. It keeps its State.
     bool hidden = false;
 
     NodeBuilder placeholder = {}; // what the other side shows while only the first screen is open
@@ -188,7 +193,7 @@ Chain NavigationStack(NavigationPath<Route> path, std::type_identity_t<Navigatio
 ///       [=](Inbox) { inbox(path); },                          // a click there runs path.select(Thread{42})
 ///       [=](Thread const &route) { thread(route.id, path); },
 ///   });
-/// If the two do not fit side by side, it looks and works like one NavigationStack. Each screen keeps its State when that changes.
+/// In a window of SizeTier::Compact, it looks and works like one NavigationStack. Each screen keeps its State when that changes.
 /// The user can drag the line, which writes `width`. A NavigationStyle and the modifiers of a screen work as in a NavigationStack.
 template <class Route>
 Chain NavigationSplitView(NavigationPath<Route> path, State<double> width, NavigationSplitViewOptions options, std::type_identity_t<NavigationScreens<Route>> screens) {

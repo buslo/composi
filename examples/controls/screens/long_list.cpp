@@ -85,7 +85,8 @@ Component const about([] {
 Component const long_list([] {
     NavigationPath<Route> path{Rows{}};
     State width{200.0};
-    NavigationSplitView(path, width, {.min_rest = 340, .placeholder = [] { Text("Select a row") | Foreground{Color{0.5, 0.5, 0.5}}; }}, {
+    // The tabs can be at the left of this view, so it needs a wide window.
+    NavigationSplitView(path, width, {.split_from = SizeTier::Expanded, .min_rest = 340, .placeholder = [] { Text("Select a row") | Foreground{Color{0.5, 0.5, 0.5}}; }}, {
                                                                                                                                            [=](Rows) { all_rows(path); },
                                                                                                                                            [=](Details const &route) { details(path, route.row); },
                                                                                                                                            [](About) { about(); },

@@ -30,7 +30,6 @@ int main() {
             all.path.select(NoteList{Folder::All});
             return all;
         });
-        State sidebar_hidden{false};
         State width{210.0};
         State transition{NavigationTransition::Slide};
 
@@ -44,7 +43,7 @@ int main() {
                 MenuItem("Folders", [=] { book.path.clear(); }, {.shortcut = Shortcut{"0"}});
             });
             SubMenu("View", [=] {
-                MenuItem("Sidebar", [=] { sidebar_hidden = !*sidebar_hidden; }, {.checked = !*sidebar_hidden});
+                MenuItem("Sidebar", [=] { book.sidebar_hidden = !*book.sidebar_hidden; }, {.checked = !*book.sidebar_hidden});
                 MenuItem("Dark", [=] { book.dark = !*book.dark; }, {.checked = *book.dark});
                 MenuDivider();
                 auto const item = [=](std::string const &name, NavigationTransition const &value) {
@@ -68,9 +67,13 @@ int main() {
                [=] {
                    NavigationSplitViewOptions const options{
                        .max = 280,
-                       .min_rest = 340,
-                       .hidden = *sidebar_hidden,
-                       .placeholder = [] { empty_page(assets::icons::notebook_text, "Select a folder"); },
+                       .hidden = *book.sidebar_hidden,
+                       .placeholder = [] {
+                           Column([] {
+                               page_edge();
+                               empty_page(assets::icons::notebook_text, "Select a folder");
+                           });
+                       },
                        .line = background::line,
                    };
                    ProvideTheme(*book.dark ? kDark : kLight, [=] {

@@ -77,6 +77,7 @@ struct Notebook {
     State<std::vector<Note>> notes{sample_notes()};
     State<int> next_id{100};
     State<std::optional<int>> last_open{std::nullopt};
+    State<bool> sidebar_hidden{false};
     State<bool> dark{false};
 
     std::vector<Note> in(Folder folder) const;

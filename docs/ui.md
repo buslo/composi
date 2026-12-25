@@ -170,15 +170,31 @@ A screen that replaces another one, as after `select()` or `set()`, comes from t
 ### The split view
 
 `NavigationSplitView` has the same path and the same screens as a `NavigationStack`. The first screen is a sidebar, and the other ones are a stack next to it.
-If the two do not fit side by side, it is one stack. The app does not need two forms of its content, and a link into the app is the same path in both.
+In a narrow window, it is one stack. The app does not need two forms of its content, and a link into the app is the same path in both.
 
 Both forms have the same tree: two panes, with the sidebar in the first one and the other screens in the second one. In the small form, both panes have the whole space, and only the front screen is visible.
 No screen moves to another parent, so each one keeps its `State` when the window changes its size.
 
-The limit is `.min` and `.min_rest` together with the line. Only the layout knows the width, and the components need the result. The layout thus gives a write to `after_layout()`, and the app runs the components and the layout again in the same update. The user does not see the first result.
+The [size tier](#size-tiers) of the window selects the form. `.split_from` is the smallest tier with both sides, and its default is `Medium`.
+The other parts of an app can read the same tier, so they change together with the view. The view does not measure its own space: with something next to it, use `Expanded`.
 
 A click in the sidebar runs `path.select(route)`, which replaces the other side at once. In the small form, the same call moves the new screen in.
 There are only two columns. A third one needs another path.
+
+## Size tiers
+
+`window_metrics.current()` also has `width_tier` and `height_tier`: `Compact`, `Medium`, or `Expanded`. A component uses them to select its form, as with the size classes of UIKit.
+
+| Tier | Width | Height |
+| --- | --- | --- |
+| `Compact` | Less than 600 | Less than 480 |
+| `Medium` | 600 to 839 | 480 to 899 |
+| `Expanded` | 840 or more | 900 or more |
+
+The `Window` provides them. A tier is not a size, so a reader runs again only when the window goes over a limit.
+The layout writes a new tier with `after_layout()`, and the components and the layout run again in the same update.
+
+A tier describes the whole window, and not the place of the component.
 
 ## Split views
 

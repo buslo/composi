@@ -245,4 +245,27 @@ TEST(Pixels, ATextIsUprightAndAtTheTop) {
     EXPECT_GT(bitmap.dark(last - 5, last), 2 * bitmap.dark(first, first + 5));
 }
 
+TEST(WindowMetrics, HasTheSizeTiersOfTheWindow) {
+    std::vector<WindowMetrics> runs;
+    Fixture f([&runs] { runs.push_back(window_metrics.current()); }); // 200 x 100
+    ASSERT_EQ(runs.size(), 1u);
+    EXPECT_EQ(runs[0].width_tier, SizeTier::Compact);
+    EXPECT_EQ(runs[0].height_tier, SizeTier::Compact);
+
+    auto const resize = [&](double width, double height) {
+        [f.window() setContentSize:NSMakeSize(width, height)];
+        f.app.update();
+    };
+    resize(599, 479);
+    EXPECT_EQ(runs.size(), 1u); // the same tiers
+    resize(600, 480);
+    ASSERT_EQ(runs.size(), 2u);
+    EXPECT_EQ(runs[1].width_tier, SizeTier::Medium);
+    EXPECT_EQ(runs[1].height_tier, SizeTier::Medium);
+    resize(840, 480);
+    ASSERT_EQ(runs.size(), 3u);
+    EXPECT_EQ(runs[2].width_tier, SizeTier::Expanded);
+    EXPECT_EQ(runs[2].height_tier, SizeTier::Medium);
+}
+
 } // namespace composi::ui

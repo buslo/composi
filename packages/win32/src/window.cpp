@@ -58,7 +58,7 @@ struct WindowNode : layout::LayoutNode {
     NodeBuilder content;
     WindowNode(WindowOptions o, NodeBuilder c) : options(std::move(o)), content(std::move(c)) {}
     NodeList build_content() const override {
-        NodeList nodes = window_content(content, {.buttons = {.visible = !options.title_bar, .edge = Align::End, .width = kNativeButtons.width, .height = kNativeButtons.height}});
+        NodeList nodes = window_content(content, options, {.visible = !options.title_bar, .edge = Align::End, .width = kNativeButtons.width, .height = kNativeButtons.height});
         if (options.title_bar) {
             nodes.push_back(component([] {
                                 if (NodePtr menu = window_menu()) {

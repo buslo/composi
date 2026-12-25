@@ -540,6 +540,7 @@ TEST_F(TransitionTest, ASplitViewMovesOnlyForItsPath) {
                                 Button(std::to_string(number), [] {});
                             }});
     });
+    [f.window() setContentSize:NSMakeSize(600, 100)];
     show(f);
     NSView *sidebar = find_named(f.root(), "ComposiClipView").subviews[0].subviews[0]; // of the KeptAlive
     path.select(1);
@@ -550,18 +551,17 @@ TEST_F(TransitionTest, ASplitViewMovesOnlyForItsPath) {
     path.push(2);
     f.app.update();
     ASSERT_EQ(side.subviews.count, 2u);
-    EXPECT_EQ(slide(animations(side.subviews[1].layer, @"transform").at(0).fromValue), 129);
+    EXPECT_EQ(slide(animations(side.subviews[1].layer, @"transform").at(0).fromValue), 529);
 
-    [f.window() setContentSize:NSMakeSize(120, 100)];
+    [f.window() setContentSize:NSMakeSize(300, 100)];
     f.app.update();
     EXPECT_EQ(sidebar.superview, nil); // a resize has no motion
-    [f.window() setContentSize:NSMakeSize(200, 100)];
+    [f.window() setContentSize:NSMakeSize(600, 100)];
     f.app.update();
     EXPECT_NE(sidebar.superview, nil);
     EXPECT_EQ(sidebar.layer.animationKeys.count, 0u);
 }
 
-TEST_F(TransitionTest, TheWindowCanCloseDuringIt) {
 TEST_F(TransitionTest, TheOnlyContentOfAClipStaysVisibleOnItsWayOut) {
     State shown{true};
     Fixture f([=] {
@@ -579,6 +579,7 @@ TEST_F(TransitionTest, TheOnlyContentOfAClipStaysVisibleOnItsWayOut) {
     EXPECT_TRUE(wait_until([&] { return leaving.window == nil; }));
 }
 
+TEST_F(TransitionTest, TheWindowCanCloseDuringIt) {
     State shown{true};
     State open{true};
     Fixture f([=] {
