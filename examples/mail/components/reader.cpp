@@ -62,7 +62,11 @@ Component const mail_text([](Mail mail) {
             Fill(Rectangle{}, background::line)
                | Frame{.height = 1};
             Text(mail.body)
-               | Font{.size = 14};
+               | Font{.size = 14}
+               | ContextMenu{[=] {
+                     MenuItem("Copy the text", [=] { clipboard::set_text(mail.body); });
+                     MenuItem("Copy the address", [=] { clipboard::set_text(mail.from == "Me" ? mail.to : mail.from); });
+                 }};
             if (!mail.attachment.empty()) {
                 Row({.spacing = 8}, [=] {
                     icon(assets::icons::paperclip, 14)

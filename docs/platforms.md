@@ -21,7 +21,7 @@ A platform thus supplies these parts:
 - Text input, with input methods, selection, and Undo
 - Accessibility
 - Animation of the position, the size, and the opacity
-- File dialogs
+- File dialogs and the clipboard
 
 Text input is the largest risk on each platform. An input method and a screen reader need much work without a native text view.
 
@@ -46,7 +46,7 @@ It is the closest match for the AppKit package, because a composition visual doe
 | Clicks, focus, and hover | Our own hit test, from the window messages |
 | Text input | A windowless RichEdit control, which draws into our surface |
 | Accessibility | UI Automation providers |
-| File dialogs | `IFileDialog` |
+| File dialogs and clipboard | `IFileDialog`, and the clipboard functions of Win32 |
 | `DatePicker` | Our own calendar |
 
 The alternatives:
@@ -73,7 +73,7 @@ Linux has no equivalent of Core Animation for the content of a window. A toolkit
 | Clicks, keys, focus, and hover | The event controllers of GTK |
 | Text input | `GtkText`, `GtkPasswordEntry`, and `GtkTextView` |
 | Accessibility | `GtkAccessible` |
-| File dialogs | `GtkFileDialog` |
+| File dialogs and clipboard | `GtkFileDialog` and `GdkClipboard` |
 | `DatePicker` | `GtkCalendar` |
 
 GTK must not do the layout. Our widget gives each child the frame from `Tree::layout()`.

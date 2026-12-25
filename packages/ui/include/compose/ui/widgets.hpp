@@ -5,6 +5,7 @@
 #include "compose/layout/modifiers.hpp"  // IWYU pragma: export
 #include "compose/ui/accessibility.hpp"  // IWYU pragma: export
 #include "compose/ui/animation.hpp"      // IWYU pragma: export
+#include "compose/ui/clipboard.hpp"      // IWYU pragma: export
 #include "compose/ui/controls.hpp"       // IWYU pragma: export
 #include "compose/ui/effects.hpp"        // IWYU pragma: export
 #include "compose/ui/file_dialog.hpp"    // IWYU pragma: export
