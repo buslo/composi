@@ -118,7 +118,22 @@ void Mailbox::move(int step) const {
 }
 
 void Mailbox::put(int id, Folder target) const {
-    change(id, [=](Mail &mail) { mail.folder = target; });
+    std::optional<Mail> const mail = find(id);
+    if (!mail || mail->folder == target) {
+        return;
+    }
+    // An undo changes only the folder, so the other messages keep their stars and what the user read.
+    auto const move_to = [mails = mails, id](Folder folder) {
+        std::vector<Mail> all = *mails;
+        for (Mail &one : all) {
+            if (one.id == id) {
+                one.folder = folder;
+            }
+        }
+        mails = std::move(all);
+    };
+    auto const info = std::ranges::find(kFolders, target, &FolderInfo::folder);
+    history.run(std::string("Move to ") + info->name, [=] { move_to(target); }, [=, from = mail->folder] { move_to(from); });
     close(id);
 }
 

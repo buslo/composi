@@ -172,6 +172,9 @@ public:
 
     std::vector<Entry> entries() const { return *entries_; }
 
+    /// The whole path, for an UndoHistory.
+    State<std::vector<Entry>> const &state() const { return entries_; }
+
 private:
     State<std::vector<Entry>> entries_;
 };

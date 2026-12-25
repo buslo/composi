@@ -84,28 +84,33 @@ void Notebook::start_note() const {
 void Notebook::add(Folder folder, std::string const &title, std::string const &body) const {
     Note const note{*next_id, folder, State<std::string>{title}, State<std::string>{body}, State<bool>{false}};
     next_id = note.id + 1;
-    std::vector<Note> all{note};
-    for (Note const &old : *notes) {
-        all.push_back(old);
-    }
-    notes = all;
-    jump_to(note);
+    path.set({FolderList{}, NoteList{folder}}); // an undo goes back to the list, and not to the empty form
+    history.run("New Note", {notes, path}, [&] {
+        std::vector<Note> all{note};
+        for (Note const &old : *notes) {
+            all.push_back(old);
+        }
+        notes = all;
+        jump_to(note);
+    });
 }
 
 void Notebook::remove(int id) const {
-    if (path.current() == Route{OpenNote{id}}) {
-        path.pop();
-    }
-    if (*last_open == id) {
-        last_open = std::nullopt;
-    }
-    std::vector<Note> rest; // a new list, because a State has no assignment of the handle
-    for (Note const &note : *notes) {
-        if (note.id != id) {
-            rest.push_back(note);
+    history.run("Delete Note", {notes, path, last_open}, [&] {
+        if (path.current() == Route{OpenNote{id}}) {
+            path.pop();
         }
-    }
-    notes = rest;
+        if (*last_open == id) {
+            last_open = std::nullopt;
+        }
+        std::vector<Note> rest; // a new list, because a State has no assignment of the handle
+        for (Note const &note : *notes) {
+            if (note.id != id) {
+                rest.push_back(note);
+            }
+        }
+        notes = rest;
+    });
 }
 
 void Notebook::jump_to(Note const &note) const { path.set({FolderList{}, NoteList{note.folder}, OpenNote{note.id}}); }

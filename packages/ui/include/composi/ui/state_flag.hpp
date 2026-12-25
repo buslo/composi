@@ -5,6 +5,7 @@
 #include <functional>
 #include <optional>
 #include <type_traits>
+#include <utility>
 
 namespace composi::ui {
 
@@ -13,6 +14,7 @@ struct StateFlag {
     std::function<bool()> read;
     std::function<void(bool)> write;
 
+    StateFlag(std::function<bool()> r, std::function<void(bool)> w) : read(std::move(r)), write(std::move(w)) {}
     StateFlag(State<bool> state) : read([=] { return *state; }), write([=](bool on) { state = on; }) {}
 
     template <class T>

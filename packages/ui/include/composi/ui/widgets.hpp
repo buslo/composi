@@ -7,6 +7,7 @@
 #include "composi/ui/animation.hpp"      // IWYU pragma: export
 #include "composi/ui/clipboard.hpp"      // IWYU pragma: export
 #include "composi/ui/controls.hpp"       // IWYU pragma: export
+#include "composi/ui/draft.hpp"          // IWYU pragma: export
 #include "composi/ui/drag_drop.hpp"      // IWYU pragma: export
 #include "composi/ui/effects.hpp"        // IWYU pragma: export
 #include "composi/ui/file_dialog.hpp"    // IWYU pragma: export
@@ -25,6 +26,7 @@
 #include "composi/ui/tab_view.hpp"       // IWYU pragma: export
 #include "composi/ui/table.hpp"          // IWYU pragma: export
 #include "composi/ui/toolbar.hpp"        // IWYU pragma: export
+#include "composi/ui/undo.hpp"           // IWYU pragma: export
 #include "composi/ui/window_metrics.hpp" // IWYU pragma: export
 
 #include "composi/composition/chain.hpp"

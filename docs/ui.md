@@ -17,6 +17,7 @@ The headers in `composi/ui/platform` are for a platform package, and not for an 
 | Header | Content |
 | --- | --- |
 | `platform.hpp` | The accent color, the light or dark mode, the symbols of the keys, and the keys that go back |
+| `undo_element.hpp` | It finds the history of a window. The platform connects it to the keys, and to the Edit menu |
 | `calendar.hpp` | The time zone, and the names and the formats of the dates, for a `DatePicker` |
 | `motion.hpp` | Motion that repeats, for a `Spinner` |
 | `overlay.hpp` | A panel in front of the window. Its look and its place are in this package |
@@ -73,7 +74,7 @@ A `Form` does not scroll, so it also fits into a `Scroll` with other content. `G
 
 ### Styles of controls
 
-`ButtonStyle`, `ToggleStyle`, `SliderStyle`, `PickerStyle`, `ProgressViewStyle`, `TabViewStyle`, `NavigationStyle`, `ListStyle`, `TableStyle`, `ToolbarStyle`, and `SearchFieldStyle` replace the whole look of a control. Each one is a function that gets the state of the control:
+`ButtonStyle`, `ToggleStyle`, `SliderStyle`, `PickerStyle`, `ProgressViewStyle`, `TabViewStyle`, `NavigationStyle`, `ListStyle`, `TableStyle`, `ToolbarStyle`, `SearchFieldStyle`, and `DraftFieldStyle` replace the whole look of a control. Each one is a function that gets the state of the control:
 
 ```cpp
 ToggleStyle const square_toggle_style{[](ToggleStyleConfiguration const &configuration) {
@@ -101,6 +102,7 @@ In some controls, the place of a part depends on the value. The configuration th
 | `ListStyle` | `row()` | The press, the keys, the role for VoiceOver, and the scroll. The style draws one row, and it knows if the list has the focus |
 | `TableStyle` | `cells()` | The same as for a `ListStyle`, and the columns, the click that sorts, and the lines that change the widths. It draws the header too |
 | `SearchFieldStyle` | `input()` and `clear_button(content)` | The text input, the focus, cmd-F, and Escape |
+| `DraftFieldStyle` | `input()` | The focus after a save that fails, and the hint for VoiceOver. The style draws the error |
 | `PickerStyle` | `choice(index, content)` | The click, and the role for VoiceOver. The style puts the choices into a `Row`, a `Column`, or something else |
 
 `TabView` and `NavigationStack` come with more than one style:
@@ -251,6 +253,58 @@ A click on a title sorts a copy of the ids with the `less` of the column. The ap
 
 The header and each row find the widths of the columns with the same function, so they need no contact. A `TableStyle` draws both. It must thus give them the same space at the sides.
 The columns without a width share the rest. A drag of a line moves space between the two columns next to it, so the table always fills its width. There is no sideways scroll.
+
+## Undo
+
+An `UndoHistory` is an object in the model, as a `NavigationPath` is. `run()` does an action, and adds a step to go back:
+
+```cpp
+history.run("Delete Note", {notes, path}, [=] { remove(id); });
+Column(...) | Undoable{history};   // the keys, and the Edit menu of macOS
+```
+
+The history does not watch the app. It keeps the values of the named States before and after the action, so the app writes no second function.
+An undo writes the whole old value back. It thus also removes a change that something else made to the same State after the step.
+For such a State, a second form takes a function for the undo. The mail example uses it, because a message can become read between the move and the undo:
+
+```cpp
+history.run("Move to Trash", [=] { move_to(trash); }, [=] { move_to(inbox); });
+```
+
+A step without a change is not added, so cmd-Z always does something that the user sees.
+
+A text input with the focus has its own undo, and cmd-Z goes to it. The dialog in front uses only an `Undoable` inside it.
+
+## Drafts
+
+A `Draft` is a copy of a value, for a form with a "Save" button:
+
+```cpp
+Draft const draft = remember([=] {
+    return Draft{contact, {
+        .rules = {{&Contact::name, not_empty("Enter a name")}},
+        .on_save = [=](Contact const &next) { history.run("Edit Contact", {contact}, [=] { contact = next; }); },
+    }};
+});
+TextField(draft.field(&Contact::name)) | DraftField{draft, &Contact::name};
+Button("Save", draft.save);
+Button("Cancel", draft.reset) | Disabled{!draft.is_changed()};
+```
+
+Each member has its own `State`, so a key in one input runs only its readers. The pointer to the member is the name of the field, so the compiler finds a wrong one.
+
+| Question | Answer |
+| --- | --- |
+| Is a member changed? | Its value is not equal to the original. A change back to the original is thus no change |
+| Does it have an error? | The one from `set_error()`, or else the first rule that fails |
+| When does the error of a rule appear? | After the user leaves the input, or after a save that fails |
+
+`draft.save` checks the rules, shows the errors, and gives the focus to the first one. If all rules pass, `on_save` gets the value, and the draft has no changes.
+The app thus never gets a value with an error, and "Save" can stay enabled while a field has one.
+
+If something else writes the `State`, such as an undo, the fields that the user did not change take the new value. The others keep the text of the user.
+
+A save does not wait for a server. The app can call `set_error()` after the answer, but the draft then has no changes already.
 
 ## Size tiers
 

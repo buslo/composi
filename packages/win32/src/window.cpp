@@ -20,6 +20,7 @@
 #include "composi/composition/build_context.hpp"
 #include "composi/ui/platform/component.hpp"
 #include "composi/ui/platform/platform.hpp"
+#include "composi/ui/platform/undo_element.hpp"
 #include "composi/ui/platform/window_content.hpp"
 
 #include <commctrl.h>
@@ -648,7 +649,23 @@ bool WindowElement::key_pressed(KeyPress const &press, MSG const &message) {
         move_focus(!press.shift);
         return true;
     }
-    return OverlayElement::front(*this) == nullptr && MenuBarElement::perform(press);
+    return change_history(press) || (OverlayElement::front(*this) == nullptr && MenuBarElement::perform(press));
+}
+
+bool WindowElement::change_history(KeyPress const &press) const {
+    bool const undo = press == KeyPress{.key = "z", .command = true};
+    bool const redo = press == KeyPress{.key = "y", .command = true} || press == KeyPress{.key = "z", .command = true, .shift = true};
+    if (!undo && !redo) {
+        return false;
+    }
+    OverlayElement const *overlay = OverlayElement::front(*this);
+    UndoHistory const *history = overlay != nullptr ? UndoElement::find(*overlay) : UndoElement::find(*this);
+    if (history == nullptr) {
+        return false;
+    }
+    UndoHistory const copy = *history; // an update can remove its element
+    undo ? copy.undo() : copy.redo();
+    return true;
 }
 
 void WindowElement::set_focus(Visual *visual, bool from_keyboard) {

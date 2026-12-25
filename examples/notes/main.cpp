@@ -104,7 +104,8 @@ int main() {
                              | notebook_search;
                            // clang-format on
                        }) | Foreground{foreground::ink}
-                          | Background{background::page};
+                          | Background{background::page}
+                          | Undoable{book.history};
                    });
                });
     });

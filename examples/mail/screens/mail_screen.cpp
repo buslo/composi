@@ -93,6 +93,7 @@ Component const mail_screen([](Mailbox box) {
            | mail_toolbar
            | mail_search
            | Foreground{foreground::primary}
+           | Undoable{box.history}
            | Sheet{box.writing, [=] { editor(box); }};
         // clang-format on
     });

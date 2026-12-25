@@ -8,6 +8,7 @@
 #include "composi/ui/widgets.hpp"
 
 #include "composi/composition/component.hpp"
+#include "composi/reactive/remember.hpp"
 #include "composi/reactive/state.hpp"
 
 #include <chrono>
@@ -26,6 +27,14 @@ enum class Plan { Free,
 enum class Quality { Low,
                      High };
 
+struct Profile {
+    std::string name = "Ada";
+    std::string mail = "ada@example.com";
+    std::chrono::sys_seconds birthday{std::chrono::sys_days{std::chrono::year{2000} / 1 / 15}};
+    Plan plan = Plan::Free;
+    bool operator==(Profile const &) const = default;
+};
+
 /// The number of a control, with a fixed width so that the control does not move.
 void number(double value) {
     Text(std::to_string(std::lround(value)))
@@ -35,9 +44,17 @@ void number(double value) {
 } // namespace
 
 Component const settings([](State<bool> locked) {
-    State name{""};
-    State plan{Plan::Free};
-    State birthday{std::chrono::sys_seconds{std::chrono::sys_days{std::chrono::year{2000} / 1 / 15}}};
+    State profile{Profile{}};
+    UndoHistory const history;
+    Draft const draft = remember([=] {
+        return Draft{profile, {
+            .rules = {
+                {&Profile::name, not_empty("Enter a name")},
+                {&Profile::mail, contains("@", "This is not a mail address")},
+            },
+            .on_save = [=](Profile const &next) { history.run("Edit Profile", {profile}, [=] { profile = next; }); },
+        }};
+    });
     State microphone{true};
     State volume{40.0};
     State quality{Quality::High};
@@ -51,18 +68,33 @@ Component const settings([](State<bool> locked) {
     Form([=] {
         Section("Profile", [=] {
             LabeledContent("Name", [=] {
-                TextField(name, {.placeholder = "Your name"});
+                TextField(draft.field(&Profile::name), {.placeholder = "Your name"})
+                   | DraftField{draft, &Profile::name};
+            });
+            LabeledContent("Mail", [=] {
+                TextField(draft.field(&Profile::mail), {.placeholder = "you@example.com"})
+                   | DraftField{draft, &Profile::mail};
             });
             LabeledContent("Birthday", [=] {
-                DatePicker(birthday);
+                DatePicker(draft.field(&Profile::birthday));
             });
-            Picker("Plan", plan, {{Plan::Free, "Free"}, {Plan::Pro, "Pro"}, {Plan::Team, "Team"}});
+            Picker("Plan", draft.field(&Profile::plan), {{Plan::Free, "Free"}, {Plan::Pro, "Pro"}, {Plan::Team, "Team"}});
             LabeledContent("Color", [=] {
                 color_strip(hue);
             });
             LabeledContent("Password", [=] {
                 Button("Change…", [=] { password = true; })
                    | Sheet{password, [=] { password_sheet(password); }};
+            });
+            Row({.spacing = 8}, [=] {
+                Text(draft.is_changed() ? "Not saved" : "Saved")
+                   | Foreground{Color{0.5, 0.5, 0.5}};
+                Spacer();
+                Button("Cancel", draft.reset)
+                   | Disabled{!draft.is_changed()};
+                Button("Save", draft.save, ButtonStyle::Primary)
+                   | Shortcut{"s"}
+                   | Disabled{!draft.is_changed()};
             });
         }) | Disabled{*locked};
 
@@ -135,7 +167,8 @@ Component const settings([](State<bool> locked) {
         }) | ContextMenu{[=] {
             MenuItem(*loading ? "Stop" : "Start", [=] { loading = !*loading; });
         }};
-    }) | Animated{*microphone}; // the rows and the sections below the volume move too
+    }) | Animated{*microphone} // the rows and the sections below the volume move too
+       | Undoable{history};
 });
 
 } // namespace controls

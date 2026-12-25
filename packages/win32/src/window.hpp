@@ -99,6 +99,9 @@ protected:
 private:
     class Tooltip;
 
+    /// Runs Ctrl+Z, Ctrl+Y, and Ctrl+Shift+Z in the history of an Undoable. Returns false for another key, or without a history.
+    bool change_history(KeyPress const &press) const;
+
     static LRESULT CALLBACK handle_message(HWND window, UINT message, WPARAM wparam, LPARAM lparam) noexcept;
     LRESULT message(UINT message, WPARAM wparam, LPARAM lparam);
     LRESULT hit_frame(LPARAM lparam);

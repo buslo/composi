@@ -82,6 +82,7 @@ struct Mailbox {
     State<int> next_id{100};
     ui::NavigationPath<Route> path{FolderList{}};
     State<std::string> search{""};
+    ui::UndoHistory history; // of the moves between the folders
     State<bool> only_unread{false};
     State<std::optional<ui::Appearance>> theme{std::nullopt}; // nothing follows the system
     State<bool> sidebar_hidden{false};

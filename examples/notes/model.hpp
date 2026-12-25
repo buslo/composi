@@ -79,6 +79,7 @@ struct Notebook {
     State<std::optional<int>> last_open{std::nullopt};
     State<bool> sidebar_hidden{false};
     State<std::string> search{""};
+    UndoHistory history;
     State<double> list_width{300.0};
     State<std::optional<Appearance>> theme{std::nullopt}; // nothing follows the system
 

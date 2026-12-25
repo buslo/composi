@@ -11,6 +11,7 @@
 #include "popup.hpp"
 #include "presentation.hpp"
 #include "scroll.hpp"
+#include "text.hpp"
 #include "transition.hpp"
 #include "visual.hpp"
 
@@ -18,6 +19,7 @@
 #include "composi/layout/element.hpp"
 #include "composi/layout/lazy_stack.hpp"
 #include "composi/layout/node.hpp"
+#include "composi/ui/platform/undo_element.hpp"
 #include "composi/ui/platform/window_content.hpp"
 
 #include <algorithm>
@@ -27,10 +29,22 @@
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <string>
 #include <utility>
 #include <vector>
 
-/// Reports each change of the focus, and puts the window buttons into the WindowDragBox.
+/// NSWindow has these for the undo of a text, but no header declares them.
+@interface NSWindow (ComposiUndo)
+- (void)undo:(id)sender;
+- (void)redo:(id)sender;
+@end
+
+/// The content view and the delegate of one window.
+@interface ComposiWindowView : ComposiPointerView <NSWindowDelegate>
+@property(nonatomic) composi::ui::WindowElement *element; // null after the element is gone
+@end
+
+/// Reports each change of the focus, handles Undo and Redo, and puts the window buttons into the WindowDragBox.
 @interface ComposiWindow : NSWindow
 - (void)placeButtons;
 @end
@@ -186,6 +200,55 @@
     return (front == self || !front.visible) && [super canBecomeKeyWindow];
 }
 
+/// The history that Undo and Redo change, or null if a text input has the focus, because it has its own undo.
+- (composi::ui::UndoHistory const *)undoHistory {
+    NSResponder *focused = self.firstResponder;
+    if ([focused isKindOfClass:NSTextView.class] && static_cast<NSTextView *>(focused).editable) {
+        return nullptr;
+    }
+    if (composi::ui::OverlayElement const *overlay = composi::ui::OverlayElement::front(self)) {
+        return composi::ui::UndoElement::find(*overlay);
+    }
+    composi::ui::WindowElement const *element = static_cast<ComposiWindowView *>(self.contentView).element;
+    return element != nullptr ? composi::ui::UndoElement::find(*element) : nullptr;
+}
+
+- (void)undo:(id)sender {
+    if (composi::ui::UndoHistory const *history = [self undoHistory]) {
+        composi::ui::UndoHistory const copy = *history; // an update can remove its element
+        copy.undo();
+    } else {
+        [super undo:sender];
+    }
+}
+
+- (void)redo:(id)sender {
+    if (composi::ui::UndoHistory const *history = [self undoHistory]) {
+        composi::ui::UndoHistory const copy = *history;
+        copy.redo();
+    } else {
+        [super redo:sender];
+    }
+}
+
+- (BOOL)validateMenuItem:(NSMenuItem *)item {
+    bool const is_undo = item.action == @selector(undo:);
+    if (!is_undo && item.action != @selector(redo:)) {
+        return [super validateMenuItem:item];
+    }
+    std::string const title = is_undo ? "Undo" : "Redo";
+    item.title = composi::ui::native_string(title);
+    composi::ui::UndoHistory const *history = [self undoHistory];
+    if (history == nullptr) {
+        return [super validateMenuItem:item]; // AppKit writes "Undo Typing"
+    }
+    std::string const name = is_undo ? history->undo_name() : history->redo_name();
+    if (!name.empty()) {
+        item.title = composi::ui::native_string(title + " " + name);
+    }
+    return is_undo ? history->can_undo() : history->can_redo();
+}
+
 /// An overlay covers only the content. A click on the title bar or on a window button must also close a menu.
 - (void)sendEvent:(NSEvent *)event {
     if (event.type == NSEventTypeLeftMouseDown || event.type == NSEventTypeRightMouseDown) {
@@ -197,11 +260,6 @@
     [super sendEvent:event];
 }
 
-@end
-
-/// The content view and the delegate of one window.
-@interface ComposiWindowView : ComposiPointerView <NSWindowDelegate>
-@property(nonatomic) composi::ui::WindowElement *element; // null after the element is gone
 @end
 
 @implementation ComposiWindowView {
