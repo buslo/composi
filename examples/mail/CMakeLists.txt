@@ -12,7 +12,7 @@ add_executable(composi_example_mail
   screens/mail_screen.cpp
 )
 target_include_directories(composi_example_mail PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(composi_example_mail PRIVATE composi::appkit)
+composi_link_native(composi_example_mail)
 composi_enable_warnings(composi_example_mail)
 
 # The icons are from Lucide, https://lucide.dev. Their license is in assets/icons.

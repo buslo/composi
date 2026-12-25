@@ -14,12 +14,12 @@
     "test:release": "pnpm run build:release && ctest --preset release",
     "test:asan": "cmake --preset asan && cmake --build --preset asan && ctest --preset asan",
     "test:tsan": "cmake --preset tsan && cmake --build --preset tsan && ctest --preset tsan",
-    "benchmark": "pnpm run build:release && ./build/release/benchmarks/appkit/composi_benchmark_appkit",
+    "benchmark": "pnpm run build:release && cmake -E env ./build/release/benchmarks/appkit/composi_benchmark_appkit",
     "clean": "cmake -E rm -rf build",
-    "example": "pnpm run build && ./build/debug/examples/terminal/composi_example_terminal",
-    "example:appkit": "pnpm run build && ./build/debug/examples/appkit/composi_example_appkit",
-    "example:chat": "pnpm run build && ./build/debug/examples/chat/composi_example_chat",
-    "example:controls": "pnpm run build && ./build/debug/examples/controls/composi_example_controls",
-    "example:mail": "pnpm run build && ./build/debug/examples/mail/composi_example_mail"
+    "example": "pnpm run build && cmake -E env ./build/debug/examples/terminal/composi_example_terminal",
+    "example:appkit": "pnpm run build && cmake -E env ./build/debug/examples/appkit/composi_example_appkit",
+    "example:chat": "pnpm run build && cmake -E env ./build/debug/examples/chat/composi_example_chat",
+    "example:controls": "pnpm run build && cmake -E env ./build/debug/examples/controls/composi_example_controls",
+    "example:mail": "pnpm run build && cmake -E env ./build/debug/examples/mail/composi_example_mail"
   }
 }

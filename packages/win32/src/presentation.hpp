@@ -1,0 +1,84 @@
+#pragma once
+
+#include "composi/ui/platform/overlay.hpp"
+#include "transition.hpp"
+#include "visual.hpp"
+
+#include "composi/layout/node.hpp"
+#include "composi/ui/presentation.hpp"
+
+#include <cstddef>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <vector>
+
+namespace composi::ui {
+
+/// The element of Popover, of Sheet, and of Alert: a part around the content of the window, which has the place for a popover.
+/// While it is open, its OverlayElement is the second child. The layout and the Placer ignore that one here.
+class AnchorElement : public layout::WrapperElement, public ContainerPart {};
+
+/// Content in front of everything else in a window. It covers the whole window, so that no click goes behind it.
+/// It is the root of its own layout, and its one child is the panel.
+class OverlayElement : public layout::Element, public Visual, public TransitioningElement {
+public:
+    explicit OverlayElement(OverlayKind kind);
+    ~OverlayElement() override;
+
+    std::function<void()> dismiss;     // writes false to the State
+    std::optional<Point> anchor_point; // in the anchor. It replaces the whole anchor
+
+    wuc::ContainerVisual visual() const override { return visual_; }
+    Hits hits() const override { return Hits::All; }
+    bool takes_press() const override { return true; }
+    bool press(Pointer const &pointer) override;
+    bool secondary_press(Pointer const &pointer) override { return press(pointer); }
+    bool wheel(Point, bool) override { return true; }
+
+    // It has the focus if the panel has no other place for it. Tab goes only to the content.
+    bool accepts_focus() const override { return true; }
+    bool takes_focus_from_click() const override { return false; }
+    bool is_tab_stop() const override { return false; }
+
+    /// The overlays below an element, in the order in which they opened.
+    static std::vector<OverlayElement *> find_all(layout::Element const &element);
+
+    /// The front overlay of a window, or null.
+    static OverlayElement *front(WindowElement const &window);
+
+    /// True if a Visual is behind the front overlay of its window. It then gets no click, no key, and no hover.
+    static bool covers(Visual const &visual);
+
+    /// Moves the focus into each new overlay, and back to its old place after an overlay is gone.
+    static void move_focus();
+
+    /// Closes the front overlay if it is a popover or a menu. Returns false if there is none.
+    static bool escape(WindowElement const &window);
+
+    /// Gives a frame to the panel. The anchor must have its place in the window.
+    void update_layout(Size window);
+
+    void animate_in_once() override;
+    double start_exit() override;
+
+    OverlayKind kind() const { return kind_; }
+    bool is_menu() const { return kind_ == OverlayKind::Menu || kind_ == OverlayKind::SubMenu; }
+
+protected:
+    Size pick_size(layout::Proposal proposal) override { return {proposal.width.value_or(0), proposal.height.value_or(0)}; }
+    void place_children(layout::Proposal proposal, Size size) override;
+
+private:
+    bool has_in_panel(Point point) const { return contains(children()[0]->frame(), point); }
+
+    OverlayKind kind_;
+    std::size_t number_;                // a later one is in front
+    AnchorElement *anchor_ = nullptr;   // find_all() sets it
+    Rect anchor_frame_;                 // in the window
+    bool has_focus_ = false;            // it got the focus once
+    std::weak_ptr<Visual *> old_focus_; // the one with the focus before it opened
+    wuc::SpriteVisual visual_ = Graphics::get().compositor().CreateSpriteVisual();
+};
+
+} // namespace composi::ui

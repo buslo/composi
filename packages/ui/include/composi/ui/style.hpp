@@ -24,7 +24,7 @@ struct Color {
     operator NodeBuilder() const;
 };
 
-/// The place in macOS that has this material. It decides how much of the color behind the material is visible.
+/// The place in the system that has this material. It decides how much of the color behind the material is visible.
 enum class MaterialKind { Window,
                           Sidebar,
                           TitleBar,
@@ -41,8 +41,8 @@ enum class Blend { BehindWindow,   // the desktop and the other windows
 enum class Appearance { Light,
                         Dark };
 
-/// The blur effect of macOS: `Background{Material{MaterialKind::Sidebar}}`.
-/// It becomes a plain color if the user turns on "Reduce transparency" in the system settings.
+/// The blur effect of the system: `Background{Material{MaterialKind::Sidebar}}`.
+/// It becomes a plain color if the user turns off the transparency in the system settings.
 struct Material {
     MaterialKind kind = MaterialKind::Window;
     Blend blend = Blend::BehindWindow;

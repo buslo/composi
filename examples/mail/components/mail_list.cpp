@@ -85,7 +85,7 @@ Component const mail_row([](Mailbox box, Mail mail) {
 
 Component const mail_list([](Mailbox box) {
     auto const mails = std::make_shared<std::vector<Mail> const>(box.visible()); // the rows share one copy
-    auto const *const info = std::ranges::find(kFolders, *box.folder, &FolderInfo::folder);
+    auto const info = std::ranges::find(kFolders, *box.folder, &FolderInfo::folder);
 
     Column([=] {
         bool const hidden = *box.sidebar_hidden; // the window buttons are here then

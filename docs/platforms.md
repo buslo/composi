@@ -6,7 +6,7 @@ This document gives the native layer for each platform, and the reasons for the 
 | --- | --- | --- | --- |
 | macOS | `appkit` | AppKit and Core Animation | Exists. See [the design](appkit.md) |
 | Terminal on macOS and Linux | `tui` | The terminal | Exists |
-| Windows | None | Win32 and `Windows.UI.Composition` | Proposal. No code tests it |
+| Windows | `win32` | Win32 and `Windows.UI.Composition` | Exists. See [the design](win32.md) |
 | Linux | None | GTK 4 | Proposal. No code tests it |
 
 ## What a platform supplies
@@ -39,8 +39,8 @@ It is the closest match for the AppKit package, because a composition visual doe
 | Window | An `HWND`, with a `DesktopWindowTarget` for the visuals |
 | Layers and animation | `Visual`, and the composition animations |
 | Text and shapes | DirectWrite and Direct2D |
-| Material | The Mica or Acrylic backdrop from DWM. The system backdrop attribute needs Windows 11 |
-| Scroll | `InteractionTracker`, and our own scroll bar |
+| Material | A backdrop brush of the compositor |
+| Scroll | Animations of the compositor, and our own scroll bar |
 | Clicks, focus, and hover | Our own hit test, from the window messages |
 | Text input | A windowless RichEdit control, which draws into our surface |
 | Accessibility | UI Automation providers |
@@ -94,4 +94,5 @@ GTK 4 also runs on Windows. It is not the choice there, because its text input, 
 1. For each platform, build a prototype with one `Window`, a `Text`, a `Scroll`, and a `TextField`.
 2. Test the `TextField` with a Japanese input method and with a screen reader.
 3. If the test fails, use the second choice: WinUI 3 on Windows, or Qt on Linux.
+   On Windows, a Chinese input method works. The test with a screen reader did not run yet.
 4. Add the other elements.

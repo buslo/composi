@@ -216,3 +216,9 @@ importers:
       '@composi/layout':
         specifier: workspace:*
         version: link:../layout
+
+  packages/win32:
+    dependencies:
+      '@composi/ui':
+        specifier: workspace:*
+        version: link:../ui

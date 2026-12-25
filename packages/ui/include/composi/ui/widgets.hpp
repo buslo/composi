@@ -26,7 +26,7 @@
 #include <optional>
 #include <string>
 
-/// The widgets. This package declares them, and a platform package such as appkit draws them.
+/// The widgets. This package declares them, and a platform package such as appkit or win32 draws them.
 namespace composi::ui {
 
 using namespace composi::layout;

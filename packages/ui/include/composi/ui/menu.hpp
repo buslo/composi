@@ -56,7 +56,7 @@ struct ContextMenu {
 };
 Chain operator|(Chain chain, ContextMenu menu);
 
-/// Adds native menus to the bar at the top of the screen. Declare it next to the windows, in the content of run():
+/// Adds native menus to the menu bar: at the top of the screen on macOS, and in the window on Windows. Declare it next to the windows, in the content of run():
 ///   MenuBar([=] { SubMenu("File", [=] { MenuItem("New", add, {.shortcut = Shortcut{"n"}}); }); });
 /// Each SubMenu is one menu, after the standard ones. The standard ones have Quit and the commands for a text.
 Chain MenuBar(NodeBuilder content);

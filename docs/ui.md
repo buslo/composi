@@ -3,7 +3,7 @@
 This document gives the reasons behind the code in `packages/ui`. The headers say what each function does.
 
 The package declares everything that an app uses: the widgets, the modifiers, `Window`, and `run()`. It has no platform code.
-An app includes `composi/ui/widgets.hpp`, and links a platform package such as `composi::appkit`. The same source can thus run on another platform.
+An app includes `composi/ui/widgets.hpp`, and links a platform package such as `composi::appkit` or `composi::win32`. The same source can thus run on another platform.
 
 ## The two halves
 
@@ -29,7 +29,7 @@ There is no interface class between the halves. The linker connects them, becaus
 A function without its platform half is thus an error of the linker, and not of the app at run time.
 
 The two halves call each other, and a linker can read a static library only once. The package is thus an `OBJECT` library in CMake,
-and its code goes into the library of the platform. It cannot link alone, so its tests are in `packages/appkit/test`.
+and its code goes into the library of the platform. It cannot link alone, so its tests are in `packages/appkit/test` and `packages/win32/test`.
 
 The `tui` package does not use it, because a terminal has no pixels.
 

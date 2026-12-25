@@ -1,0 +1,66 @@
+# The win32 package
+
+This document gives the reasons behind the code in `packages/win32`. The headers say what each function does.
+
+The package is the Windows platform for [the ui package](ui.md). Win32 supplies the window and the messages. `Windows.UI.Composition` shows everything inside the window.
+Direct2D and DirectWrite draw the text and the shapes. The build needs clang, with the libraries of Visual Studio and the Windows SDK.
+
+## Elements
+
+| Element | Native part |
+| --- | --- |
+| `Window` | An `HWND` with a `DesktopWindowTarget` |
+| `Text`, `Image`, and a `Fill` with a path | A `SpriteVisual` with a surface that Direct2D draws |
+| A `Fill` with a rectangle or round corners | A brush of the compositor, so it needs no surface |
+| `Material` | A backdrop brush of the compositor, with a tint in front |
+| `Scroll` | A visual with a clip, and our own scroll bar |
+| `TextField`, `SecureField`, `TextEditor`, `SelectableText` | A RichEdit control without a window, which draws into our surface |
+| `DatePicker` | Our own calendar in a `Popover` |
+| `MenuBar` | Our own menus below the title bar |
+| File dialogs | `IFileDialog` |
+
+A layout element, such as a `Row`, has no visual.
+
+## Events
+
+Windows knows only the one `HWND`. The window thus finds the `Visual` below the pointer itself, and gives the event to the ones around it until one uses it.
+The focus, the hover, and the order of Tab also belong to the window.
+
+The work for later runs from the messages of a hidden window, and not from our own loop.
+Windows has its own loop during a resize, a drag, and a file dialog, and the app thus also updates then.
+
+## Scale
+
+A frame is in points, and a visual is in pixels. The `Placer` puts each frame on whole pixels.
+A window gets the scale of its monitor, and draws again when it moves to a monitor with another one.
+
+RichEdit does not follow the monitor. It measures with the scale of the whole system, so its fonts and its picture need a correction.
+Its natural size does not match the lines that it draws. DirectWrite thus measures a text input, and a test compares the result with the lines of the control.
+
+## Animation
+
+The compositor runs each motion, so the app has no work during it. A new motion starts from what the user sees.
+The same is true for a scroll: the app knows the final offset at once, and a lazy stack creates its items before they are visible.
+
+## Accessibility
+
+A screen reader also sees only the one `HWND`. Each part that a user can read or use thus has a UI Automation provider.
+A provider can live longer than its element, and then each call fails.
+
+## Differences from macOS
+
+- The Command key is Ctrl.
+- The `MenuBar` is in the window. A window without a title bar has no place for it, so Alt or F10 opens it as a menu.
+- A window without a title bar has small buttons of our own, in the place that the `WindowDragBox` gives them. The snap layouts of Windows 11 work with them.
+- An `Image` cannot show a PDF.
+- A `TextEditor` has no scroll bar.
+- A screen reader gets the whole text of an input, but not the place of the cursor in it. A `TextPattern` provider is missing.
+
+## Not tested
+
+These parts still need a test:
+
+- The Japanese input method. The Chinese one works
+- A real screen reader, such as Narrator
+- A touch screen
+- A window that moves between monitors with different scales

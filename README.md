@@ -14,7 +14,7 @@ Component const counter([] {
 });
 ```
 
-The core has no widgets. A platform package supplies them through an `Applier`. `appkit` is the platform for macOS ([example](examples/appkit/main.cpp)), and `tui` is the platform for a terminal ([example](examples/terminal/main.cpp)).
+The core has no widgets. A platform package supplies them through an `Applier`. `appkit` is the platform for macOS and `win32` is the one for Windows ([example](examples/appkit/main.cpp)), and `tui` is the platform for a terminal ([example](examples/terminal/main.cpp)).
 
 This is a monorepo. pnpm runs the scripts. CMake and Ninja build the code.
 
@@ -33,22 +33,24 @@ This is a monorepo. pnpm runs the scripts. CMake and Ninja build the code.
 | [`@composi/layout`](packages/layout) | `composi::layout` | `Row`, `Column`, `LazyRow`, `LazyColumn`, `Box`, `Spacer`, `Padding`, `Frame`, `Background`, and `Overlay`. It has no platform code. See [the design](docs/layout.md) |
 | [`@composi/ui`](packages/ui) | `composi::ui` | Everything that an app uses in a window: `Window`, `WindowDragBox`, `Text`, `SelectableText`, `TextField`, `TextEditor`, `Button`, `Label`, `Toggle`, `Slider`, `ProgressView`, `Spinner`, `Stepper`, `Picker`, `DatePicker`, `SecureField`, `Link`, `Divider`, `LabeledContent`, `GroupBox`, `Section`, `Form`, `SplitView`, `Disabled`, `Menu`, `ContextMenu`, `MenuBar`, `Shortcut`, `OnDrag`, `Draggable`, `DropTarget`, `OnKey`, `Popover`, `Sheet`, `Alert`, `Opacity`, `Shadow`, `Tooltip`, `Cursor`, `Fill`, `Image`, `Scroll`, `SafeAreaInset`, `Font`, `Foreground`, `ProvideTheme`, `Material`, `MaxLines`, `OnClick`, `Focused`, `Hovered`, `Clip`, the file dialogs, the clipboard, and `run`. It has no platform code. See [the design](docs/ui.md) |
 | [`@composi/appkit`](packages/appkit) | `composi::appkit` | The macOS platform for `ui`. An app links it, and includes only the headers of `ui`. See [the design](docs/appkit.md) |
+| [`@composi/win32`](packages/win32) | `composi::win32` | The Windows platform for `ui`. See [the design](docs/win32.md) |
 | [`@composi/tui`](packages/tui) | `composi::tui` | The terminal platform for macOS and Linux: `Column`, `Row`, `Text`, `Button`, `TextField`, `run`, and `every` |
 
-`composition` links `reactive`. `layout` and `tui` link `composition`. `ui` links `layout`, and `appkit` links `ui`.
+`composition` links `reactive`. `layout` and `tui` link `composition`. `ui` links `layout`, and `appkit` and `win32` link `ui`. An app calls `composi_link_native(<target>)` in CMake to link the one for its system.
 
-See [the platforms](docs/platforms.md) for the proposals for Windows and Linux.
+See [the platforms](docs/platforms.md) for the reasons, and for the proposal for Linux.
 
 ## Commands
 
 You need CMake 3.25 or later, Ninja, pnpm, and a C++23 compiler. The first configure downloads GoogleTest.
+On Windows, the compiler must be clang, with the C++ tools of Visual Studio and the Windows SDK. The terminal example and the benchmark do not run there.
 
 | Command | Result |
 | --- | --- |
 | `pnpm build` | Build all packages in debug mode |
 | `pnpm test` | Build, then run all tests |
 | `pnpm example` | Build and run the terminal example |
-| `pnpm example:appkit` | Build and run the macOS example |
+| `pnpm example:appkit` | Build and run the small example with a window |
 | `pnpm example:chat` | Build and run a chat window, which tests the layout with many elements |
 | `pnpm example:controls` | Build and run a window with all the controls |
 | `pnpm example:mail` | Build and run a mail window with folders, a message list, and a reader |

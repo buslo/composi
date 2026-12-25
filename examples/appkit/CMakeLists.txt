@@ -1,3 +1,3 @@
 add_executable(composi_example_appkit main.cpp)
-target_link_libraries(composi_example_appkit PRIVATE composi::appkit)
+composi_link_native(composi_example_appkit)
 composi_enable_warnings(composi_example_appkit)

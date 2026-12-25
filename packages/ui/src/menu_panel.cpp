@@ -1,18 +1,22 @@
-// The menus in a window. MenuBar is in menu.mm, because the system shows that one.
+// The menus in a window. MenuBar is in the platform package, because macOS shows it outside of the windows.
 #include "composi/ui/platform/component.hpp"
 #include "composi/ui/platform/look.hpp"
+#include "composi/ui/platform/menu_bar.hpp"
 #include "composi/ui/platform/menu_entries.hpp"
 #include "composi/ui/platform/overlay.hpp"
 #include "composi/ui/platform/platform.hpp"
 #include "composi/ui/platform/secondary_click.hpp"
 #include "drawn_controls.hpp"
 
+#include "composi/composition/build_context.hpp"
+#include "composi/layout/node.hpp"
 #include "composi/reactive/state.hpp"
 #include "composi/ui/widgets.hpp"
 
 #include <algorithm>
 #include <cstddef>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
@@ -37,6 +41,17 @@ Index next_entry(Entries const &entries, Index from, bool down) {
     }
     return std::nullopt;
 }
+
+/// Always takes the width that its content likes, so that a Row does not break a short text such as "Ctrl+S".
+class IdealWidthElement : public layout::WrapperElement {
+protected:
+    Size pick_size(Proposal proposal) override { return children()[0]->measure({std::nullopt, proposal.height}); }
+    void place_children(Proposal proposal, Size) override { children()[0]->place({}, {std::nullopt, proposal.height}); }
+};
+struct IdealWidthNode : layout::WrapperNode {
+    using WrapperNode::WrapperNode;
+    std::unique_ptr<layout::Element> make_element() const override { return std::make_unique<IdealWidthElement>(); }
+};
 
 struct MenuState {
     State<Index> highlighted; // from the pointer or from the arrow keys
@@ -74,7 +89,8 @@ void menu_row(EntryNode const &entry, std::size_t i, bool has_checks, MenuState 
         if (entry.kind == EntryNode::Kind::SubMenu) {
             Chevron(Direction::Right) | Padding{12, 0, 0, 0};
         } else if (entry.options.shortcut) {
-            Text(shortcut_label(*entry.options.shortcut)) | Foreground{lit ? kWhite : kTextGray} | Padding{16, 0, 0, 0};
+            Chain label = Text(shortcut_label(*entry.options.shortcut)) | Foreground{lit ? kWhite : kTextGray} | Padding{16, 0, 0, 0};
+            BuildContext::emit(std::make_shared<IdealWidthNode>(std::move(label).release()));
         }
     };
     auto const colored = [=] {
@@ -174,6 +190,20 @@ Chain Menu(std::string label, NodeBuilder content) {
         Chevron(Direction::Down);
     },
                        std::move(content));
+}
+
+Chain menu_title(std::string title, NodeBuilder content) {
+    return component([=] {
+        State<bool> const open{false};
+        State<bool> const hovered{false};
+        Chain label = Text(title) | Padding{8, 4} | Background{[=] {
+                          if (*open || *hovered) {
+                              Fill(RoundedRectangle{5}, kButtonGray);
+                          }
+                      }} |
+                      Hovered{hovered} | OnClick{[=] { open = true; }} | Accessibility{.role = Role::MenuButton, .expanded = *open};
+        present(std::move(label), OverlayKind::Menu, open, [=] { menu_panel(content, [=] { open = false; }, {}); });
+    });
 }
 
 Chain picker_menu(std::vector<std::string> labels, std::function<Index()> selected, std::function<void(std::size_t)> select) {
