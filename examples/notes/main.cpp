@@ -99,7 +99,9 @@ int main() {
                                [=](NoteList const &route) { note_list(book, route.folder); },
                                [=](OpenNote const &route) { note_editor(book, route.id); },
                                [=](NewNote const &route) { new_note(book, route.folder); },
-                           }) | notebook_style.with(*transition);
+                           }) | notebook_style.with(*transition)
+                             | notebook_toolbar
+                             | notebook_search;
                            // clang-format on
                        }) | Foreground{foreground::ink}
                           | Background{background::page};

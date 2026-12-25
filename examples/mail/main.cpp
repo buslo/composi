@@ -41,7 +41,7 @@ int main() {
                    .title = "Heron",
                    .width = 1140,
                    .height = 720,
-                   .min_width = 400,
+                   .min_width = 320,
                    .min_height = 480,
                    .title_bar = false,
                },

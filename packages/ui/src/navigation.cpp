@@ -5,6 +5,7 @@
 #include "composi/ui/platform/platform.hpp"
 #include "icons.hpp"
 #include "split_panes.hpp"
+#include "toolbar.hpp"
 
 #include "composi/composition/component.hpp"
 #include "composi/reactive/effect.hpp"
@@ -33,15 +34,22 @@ struct Actions {
     bool operator==(Actions const &other) const { return version == other.version; }
 };
 
+/// A part of the bar that the screen declares.
+struct Slot {
+    State<bool> has{false};
+    State<Actions> content{Actions{}};
+    std::size_t owner = 0;
+};
+
 /// What a screen tells its bar and the stack. The modifiers write it.
 struct ScreenInfo {
     State<std::string> title{""};
-    State<bool> has_actions{false};
-    State<Actions> actions{Actions{}};
+    Slot actions;
+    Slot toolbar;
+    Slot search;
     State<std::optional<NavigationTransition>> transition{std::nullopt};
     // The modifier that wrote last. An old one goes away after a new one came, and must not remove the new value.
     std::size_t title_owner = 0;
-    std::size_t actions_owner = 0;
     std::size_t transition_owner = 0;
 
     /// The transition of the last screen in front of this one. It stays after a pop, because this screen then comes back with it.
@@ -74,8 +82,9 @@ void back_label(std::string const &text) {
 } // namespace
 
 NavigationStyle const NavigationStyle::Bar{[](NavigationStyleConfiguration const &configuration) {
+    bool const has_bar = configuration.can_go_back || configuration.has_actions || !configuration.title.empty();
     Column([=] {
-        if (configuration.can_go_back || configuration.has_actions || !configuration.title.empty()) {
+        if (has_bar) {
             Row({.spacing = 8}, [=] {
                 if (configuration.can_go_back) {
                     configuration.back_button([] { component([] { back_label(""); }); });
@@ -84,6 +93,11 @@ NavigationStyle const NavigationStyle::Bar{[](NavigationStyleConfiguration const
                 Spacer();
                 configuration.actions();
             }) | Padding{12, 0} | Frame{.width = kInfinity, .height = kBarHeight};
+        }
+        if (configuration.has_search) {
+            configuration.search() | Padding{12, has_bar ? 0.0 : 10.0, 12, 10};
+        }
+        if (has_bar || configuration.has_search) {
             Fill(Rectangle{}, kLineGray) | Frame{.height = 1};
         }
         configuration.screen();
@@ -107,6 +121,9 @@ NavigationStyle const NavigationStyle::LargeTitle{[](NavigationStyleConfiguratio
             Text(configuration.title) | Font{.size = 26, .weight = Weight::Bold} | MaxLines{1} | Padding{12, 8}
                 | Frame{.width = kInfinity, .align = {Align::Start, Align::Center}};
         }
+        if (configuration.has_search) {
+            configuration.search() | Padding{12, 0, 12, 10};
+        }
         configuration.screen();
     });
 }};
@@ -121,13 +138,20 @@ void draw_screen(NodeBuilder const &content, std::shared_ptr<ScreenInfo> const &
         .title = *info->title,
         .previous_title = previous ? *previous->title : "",
         .can_go_back = previous != nullptr,
-        .has_actions = *info->has_actions,
+        .has_actions = *info->actions.has || *info->toolbar.has,
+        .has_search = *info->search.has,
     };
     configuration.back_button = [=](NodeBuilder label) {
         return Box(std::move(label)) | OnClick{back} | Accessibility{.label = "Back"} | Shortcut{back_shortcut()};
     };
     // Its own component. Each run of the content gives new actions, so a reader of them must not run the content again.
-    configuration.actions = [=] { return Row({.spacing = 8}, [=] { (*info->actions).content(); }); };
+    configuration.actions = [=] {
+        return Row({.spacing = 8}, [=] {
+            (*info->actions.content).content();
+            (*info->toolbar.content).content();
+        });
+    };
+    configuration.search = [=] { return Box([=] { (*info->search.content).content(); }); };
     configuration.screen = [=] {
         NodePtr screen = (Box([=] { ProvideLocal(screen_info, info, content); }) | Frame{kInfinity, kInfinity}).release();
         screen->key = 0; // a style can add and remove its bar, and the screen must keep its State when its order changes
@@ -159,6 +183,32 @@ Chain tell(Chain chain, T value, State<T> ScreenInfo::*state, std::size_t Screen
     });
 }
 
+/// A modifier that puts `content` into the bar of the screen around it while the element exists.
+Chain fill(Chain chain, NodeBuilder content, Slot ScreenInfo::*slot) {
+    return component_around(std::move(chain), [=](NodePtr const &wrapped) {
+        auto const info = screen_info.current();
+        auto const id = remember([] { return detail::next_screen_id(); });
+        std::size_t const version = detail::next_screen_id();
+        Effect(version, [=] {
+            if (info) {
+                Slot &own = (*info).*slot;
+                own.owner = id;
+                own.has = true;
+                own.content = Actions{content, version};
+            }
+        });
+        Effect([=] {
+            return [=] {
+                if (info && ((*info).*slot).owner == id) {
+                    ((*info).*slot).has = false;
+                    ((*info).*slot).content = Actions{};
+                }
+            };
+        });
+        BuildContext::emit(wrapped);
+    });
+}
+
 } // namespace
 
 Chain operator|(Chain chain, NavigationStyle style) { return wrap_locals(std::move(chain), {navigation_style.with(std::move(style))}); }
@@ -171,28 +221,12 @@ Chain operator|(Chain chain, NavigationTransition transition) {
     return tell(std::move(chain), std::optional(transition), &ScreenInfo::transition, &ScreenInfo::transition_owner);
 }
 
-Chain operator|(Chain chain, NavigationActions actions) {
-    return component_around(std::move(chain), [content = std::move(actions.content)](NodePtr const &wrapped) {
-        auto const info = screen_info.current();
-        auto const id = remember([] { return detail::next_screen_id(); });
-        std::size_t const version = detail::next_screen_id();
-        Effect(version, [=] {
-            if (info) {
-                info->actions_owner = id;
-                info->has_actions = true;
-                info->actions = Actions{content, version};
-            }
-        });
-        Effect([=] {
-            return [=] {
-                if (info && info->actions_owner == id) {
-                    info->has_actions = false;
-                    info->actions = Actions{};
-                }
-            };
-        });
-        BuildContext::emit(wrapped);
-    });
+Chain operator|(Chain chain, NavigationActions actions) { return fill(std::move(chain), std::move(actions.content), &ScreenInfo::actions); }
+Chain operator|(Chain chain, Toolbar toolbar) {
+    return fill(std::move(chain), [items = std::move(toolbar.items)] { toolbar_items(items); }, &ScreenInfo::toolbar);
+}
+Chain operator|(Chain chain, Searchable searchable) {
+    return fill(std::move(chain), [searchable] { SearchField(searchable.text, searchable.options); }, &ScreenInfo::search);
 }
 
 std::size_t detail::next_screen_id() {

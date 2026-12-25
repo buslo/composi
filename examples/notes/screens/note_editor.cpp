@@ -1,7 +1,6 @@
 #include "screens/note_editor.hpp"
 
 #include "assets.hpp"
-#include "components/icon_button.hpp"
 #include "style.hpp"
 
 #include "composi/ui/widgets.hpp"
@@ -59,10 +58,9 @@ Component const note_editor([](Notebook book, int id) {
     }) | Padding{24, 8, 24, 16}
        | Frame{.width = kInfinity, .height = kInfinity, .max_width = 680}
        | Frame{kInfinity, kInfinity}
-       | NavigationActions{[=] {
-             bool const starred = *note->starred;
-             icon_button(starred ? assets::icons::star_filled : assets::icons::star, "Star", starred, [=] { note->starred = !starred; });
-             icon_button(assets::icons::trash_2, "Delete", false, [=] { book.remove(id); });
+       | Toolbar{{
+             {.title = "Star", .icon = *note->starred ? assets::icons::star_filled : assets::icons::star, .action = [=] { note->starred = !*note->starred; }, .active = *note->starred},
+             {.title = "Delete", .icon = assets::icons::trash_2, .action = [=] { book.remove(id); }},
          }};
 });
 

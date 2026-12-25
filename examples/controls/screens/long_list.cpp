@@ -42,10 +42,10 @@ Component const all_rows([](NavigationPath<Route> path) {
     auto const *selected = open.size() > 1 ? std::get_if<Details>(&open[1]) : nullptr;
     std::optional<int> const selected_row = selected != nullptr ? std::optional(selected->row) : std::nullopt;
 
-    Column([=] {
-        TextField(filter, {.placeholder = "Filter"}) | Padding{12, 10};
+    Box([=] {
         List(rows, {selected_row, [=](int row) { path.select(Details{row}); }}, [](int row) { Text(row_name(row)); });
     }) | NavigationTitle{"Rows"}
+       | Searchable{filter, {.placeholder = "Filter"}}
        | NavigationActions{[=] { Button("About", [=] { path.select(About{}); }); }};
 });
 

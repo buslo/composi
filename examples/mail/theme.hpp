@@ -46,4 +46,9 @@ extern ListStyle const folder_rows;
 /// A card for each message.
 extern ListStyle const mail_rows;
 
+/// The buttons in the bars, with the look of icon_button().
+extern ToolbarStyle const mail_toolbar;
+
+extern SearchFieldStyle const mail_search;
+
 } // namespace mail

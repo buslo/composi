@@ -71,6 +71,9 @@ NavigationStyle const notebook_style{[](NavigationStyleConfiguration const &conf
                 }) | Padding{12, 0};
             }) | Frame{.width = kInfinity, .height = 56};
         }
+        if (configuration.has_search) {
+            configuration.search() | Padding{20, 0, 20, 12};
+        }
         configuration.screen();
     }) | Background{has_bar ? background::page : background::desk};
 }};
@@ -91,6 +94,29 @@ ListStyle const card_rows{[](ListStyleConfiguration const &configuration) {
     configuration.row()
        | Padding{16, 13}
        | Background{[&line] { Fill(RoundedRectangle{12}, background::card, Border{line}); }};
+}};
+
+ToolbarStyle const notebook_toolbar{[](ToolbarStyleConfiguration const &configuration) {
+    configuration.icon()
+       | Frame{17, 17}
+       | Foreground{configuration.is_active ? foreground::star : foreground::muted}
+       | Frame{32, 30}
+       | Background{[=] {
+             if (configuration.is_hovered) {
+                 Fill(RoundedRectangle{8}, background::hovered);
+             }
+         }}
+       | Opacity{!configuration.is_enabled ? 0.4 : configuration.is_pressed ? 0.6 : 1};
+}};
+
+SearchFieldStyle const notebook_search{[](SearchFieldStyleConfiguration const &configuration) {
+    Row({.spacing = 8}, [=] {
+        configuration.input();
+        if (configuration.has_text) {
+            configuration.clear_button([] { Text("Clear") | Font{.size = 12} | Foreground{foreground::muted}; });
+        }
+    }) | Padding{14, 7}
+       | Background{[=] { Fill(Capsule{}, background::card, Border{configuration.is_focused ? foreground::muted : background::line}); }};
 }};
 
 ButtonStyle const ink_button{[](ButtonStyleConfiguration const &configuration) {

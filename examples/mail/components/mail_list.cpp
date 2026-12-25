@@ -3,7 +3,6 @@
 #include "assets.hpp"
 #include "components/avatar.hpp"
 #include "components/icon.hpp"
-#include "components/icon_button.hpp"
 #include "theme.hpp"
 
 #include "composi/ui/widgets.hpp"
@@ -87,13 +86,6 @@ Component const mail_list([](Mailbox box, Folder folder) {
     auto const find = [=](int id) -> Mail const & { return *std::ranges::find(*rows, id, &Mail::id); };
 
     Column([=] {
-        Row({.spacing = 8}, [=] {
-            icon(assets::icons::search, 14)
-               | Foreground{foreground::muted};
-            TextField(box.search, {.placeholder = "Search this folder"});
-        }) | Padding{10, 7}
-           | Background{[] { Fill(RoundedRectangle{9}, background::field); }}
-           | Padding{12, 0, 12, 10};
         if (ids.empty()) {
             Text("No messages here")
                | Foreground{foreground::muted}
@@ -107,8 +99,9 @@ Component const mail_list([](Mailbox box, Folder folder) {
        | NavigationActions{[=] {
              Text(std::to_string(ids.size()))
                 | Foreground{foreground::muted};
-             icon_button(assets::icons::list_filter, "Show only unread messages", *box.only_unread, [=] { box.only_unread = !*box.only_unread; });
-         }};
+         }}
+       | Toolbar{{{.title = "Show only unread messages", .icon = assets::icons::list_filter, .action = [=] { box.only_unread = !*box.only_unread; }, .active = *box.only_unread}}}
+       | Searchable{box.search, {.placeholder = "Search this folder"}};
 });
 
 } // namespace mail

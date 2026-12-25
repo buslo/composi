@@ -16,6 +16,7 @@
 #include "composi/ui/menu.hpp"           // IWYU pragma: export
 #include "composi/ui/navigation.hpp"     // IWYU pragma: export
 #include "composi/ui/presentation.hpp"   // IWYU pragma: export
+#include "composi/ui/search_field.hpp"   // IWYU pragma: export
 #include "composi/ui/shape.hpp"          // IWYU pragma: export
 #include "composi/ui/split_view.hpp"     // IWYU pragma: export
 #include "composi/ui/state_flag.hpp"     // IWYU pragma: export
@@ -23,6 +24,7 @@
 #include "composi/ui/system_appearance.hpp" // IWYU pragma: export
 #include "composi/ui/tab_view.hpp"       // IWYU pragma: export
 #include "composi/ui/table.hpp"          // IWYU pragma: export
+#include "composi/ui/toolbar.hpp"        // IWYU pragma: export
 #include "composi/ui/window_metrics.hpp" // IWYU pragma: export
 
 #include "composi/composition/chain.hpp"

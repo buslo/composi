@@ -54,6 +54,11 @@ extern ListStyle const sidebar_rows;
 /// A card for each row.
 extern ListStyle const card_rows;
 
+/// The buttons in the bars, with the look of icon_button().
+extern ToolbarStyle const notebook_toolbar;
+
+extern SearchFieldStyle const notebook_search;
+
 /// A button in the ink color.
 extern ButtonStyle const ink_button;
 

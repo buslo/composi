@@ -220,18 +220,62 @@ public:
     static TableStyle const Striped; // each second row has a gray background
 };
 
+/// The state of a SearchField.
+struct SearchFieldStyleConfiguration {
+    /// Declares the text input. Call it once.
+    std::function<Chain()> input;
+
+    /// Declares the button that removes the text, with your content. Escape works only while the button is there.
+    std::function<Chain(NodeBuilder content)> clear_button;
+    bool has_text = false;
+    bool is_focused = false;
+    bool is_enabled = true;
+};
+
+/// Sets the look of each SearchField inside the element. The nearest one wins.
+class SearchFieldStyle : public ControlStyle<SearchFieldStyleConfiguration> {
+public:
+    using ControlStyle::ControlStyle;
+
+    static SearchFieldStyle const Rounded; // the default: a gray box
+};
+
+/// The state of one button of a Toolbar.
+struct ToolbarStyleConfiguration {
+    std::string title;
+    std::function<Chain()> icon; // fills the space that it gets. Call it only with `has_icon`
+    bool has_icon = false;
+    bool is_active = false;
+    bool is_hovered = false;
+    bool is_pressed = false;
+    bool is_enabled = true;
+};
+
+/// Sets the look of the buttons of each Toolbar inside the element, with the one of the "…" menu. The nearest one wins.
+/// A button must keep its width when its state changes, because the Toolbar counts the buttons that fit.
+class ToolbarStyle : public ControlStyle<ToolbarStyleConfiguration> {
+public:
+    using ControlStyle::ControlStyle;
+
+    static ToolbarStyle const Plain; // the default: a gray background below the pointer
+};
+
 /// The state of one screen of a NavigationStack.
 struct NavigationStyleConfiguration {
     std::string title; // from the NavigationTitle in the screen, or empty
     std::string previous_title; // of the screen that the back button opens, or empty
     bool can_go_back = false;
-    bool has_actions = false;
+    bool has_actions = false; // NavigationActions or a Toolbar
+    bool has_search = false;
 
     /// Declares the back button with your content. The stack adds the click, the keys, and the label. Without a call, the keys do nothing.
     std::function<Chain(NodeBuilder content)> back_button;
 
-    /// Declares the content of the NavigationActions in the screen.
+    /// Declares the content of the NavigationActions in the screen, and then the buttons of its Toolbar.
     std::function<Chain()> actions;
+
+    /// Declares the SearchField of the Searchable in the screen. Call it only with `has_search`.
+    std::function<Chain()> search;
 
     /// Declares the screen, which takes all the space that is left. Call it once.
     std::function<Chain()> screen;
@@ -318,6 +362,8 @@ Chain operator|(Chain chain, ProgressViewStyle style);
 Chain operator|(Chain chain, TabViewStyle style);
 Chain operator|(Chain chain, ListStyle style);
 Chain operator|(Chain chain, TableStyle style);
+Chain operator|(Chain chain, SearchFieldStyle style);
+Chain operator|(Chain chain, ToolbarStyle style);
 Chain operator|(Chain chain, NavigationStyle style);
 
 } // namespace composi::ui

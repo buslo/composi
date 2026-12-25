@@ -2,7 +2,6 @@
 
 #include "assets.hpp"
 #include "components/empty_page.hpp"
-#include "components/icon_button.hpp"
 #include "style.hpp"
 
 #include "composi/ui/widgets.hpp"
@@ -77,12 +76,12 @@ Chain with_menu(Notebook book, Note const &note, Chain row) {
 } // namespace
 
 Component const note_list([](Notebook book, Folder folder) {
-    std::vector<Note> const found = book.in(folder);
+    std::vector<Note> const found = book.found_in(folder);
     FolderInfo const &info = folder_info(folder);
 
     Box([=] {
         if (found.empty()) {
-            empty_page(info.icon, folder == Folder::Starred ? "Star a note to find it here" : "No notes here yet");
+            empty_page(info.icon, !(*book.search).empty() ? "Nothing found" : folder == Folder::Starred ? "Star a note to find it here" : "No notes here yet");
         } else {
             std::vector<int> ids;
             for (Note const &note : found) {
@@ -99,7 +98,8 @@ Component const note_list([](Notebook book, Folder folder) {
                | card_rows;
         }
     }) | NavigationTitle{info.name}
-       | NavigationActions{[=] { icon_button(assets::icons::square_pen, "New note", false, [=] { book.path.select_on(NoteList{folder}, NewNote{folder}); }); }};
+       | Toolbar{{{.title = "New note", .icon = assets::icons::square_pen, .action = [=] { book.path.select_on(NoteList{folder}, NewNote{folder}); }}}}
+       | Searchable{book.search, {.placeholder = "Search the notes"}};
 });
 
 } // namespace notes

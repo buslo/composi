@@ -9,8 +9,11 @@ enum class Icon { Calendar,
                   ChevronLeft,
                   ChevronRight,
                   Clock,
+                  Close,
                   Minus,
-                  Plus };
+                  More,
+                  Plus,
+                  Search };
 
 /// A square icon in the color of the text. A screen reader does not see it, so the control around it needs a label.
 Chain icon(Icon icon, double size = 14);

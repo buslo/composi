@@ -78,10 +78,12 @@ struct Notebook {
     State<int> next_id{100};
     State<std::optional<int>> last_open{std::nullopt};
     State<bool> sidebar_hidden{false};
+    State<std::string> search{""};
     State<double> list_width{300.0};
     State<std::optional<Appearance>> theme{std::nullopt}; // nothing follows the system
 
     std::vector<Note> in(Folder folder) const;
+    std::vector<Note> found_in(Folder folder) const; // only the ones with the text of the search
     std::optional<Note> find(int id) const;
 
     /// The mode that the window shows. Only for a component in a Window.

@@ -1,6 +1,7 @@
 #include "model.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <optional>
 #include <string>
 #include <variant>
@@ -9,6 +10,15 @@
 namespace notes {
 
 FolderInfo const &folder_info(Folder folder) { return *std::ranges::find(kFolders, folder, &FolderInfo::folder); }
+
+namespace {
+
+bool contains(std::string const &text, std::string const &wanted) {
+    auto const lower = [](char c) { return std::tolower(static_cast<unsigned char>(c)); };
+    return wanted.empty() || !std::ranges::search(text, wanted, {}, lower, lower).empty();
+}
+
+} // namespace
 
 std::vector<Note> sample_notes() {
     auto const note = [](int id, Folder folder, char const *title, char const *body, bool starred = false) {
@@ -28,6 +38,17 @@ std::vector<Note> Notebook::in(Folder folder) const {
     std::vector<Note> result;
     for (Note const &note : *notes) {
         if (folder == Folder::All || (folder == Folder::Starred ? *note.starred : note.folder == folder)) {
+            result.push_back(note);
+        }
+    }
+    return result;
+}
+
+std::vector<Note> Notebook::found_in(Folder folder) const {
+    std::string const text = *search;
+    std::vector<Note> result;
+    for (Note const &note : in(folder)) {
+        if (contains(*note.title, text) || contains(*note.body, text)) {
             result.push_back(note);
         }
     }

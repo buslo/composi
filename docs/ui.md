@@ -73,7 +73,7 @@ A `Form` does not scroll, so it also fits into a `Scroll` with other content. `G
 
 ### Styles of controls
 
-`ButtonStyle`, `ToggleStyle`, `SliderStyle`, `PickerStyle`, `ProgressViewStyle`, `TabViewStyle`, `NavigationStyle`, `ListStyle`, and `TableStyle` replace the whole look of a control. Each one is a function that gets the state of the control:
+`ButtonStyle`, `ToggleStyle`, `SliderStyle`, `PickerStyle`, `ProgressViewStyle`, `TabViewStyle`, `NavigationStyle`, `ListStyle`, `TableStyle`, `ToolbarStyle`, and `SearchFieldStyle` replace the whole look of a control. Each one is a function that gets the state of the control:
 
 ```cpp
 ToggleStyle const square_toggle_style{[](ToggleStyleConfiguration const &configuration) {
@@ -97,9 +97,10 @@ In some controls, the place of a part depends on the value. The configuration th
 | `SliderStyle` | `place_parts({.track, .filled, .knob})` | The places from the value, and the drag. It measures the knob, so the knob can have any size |
 | `ProgressViewStyle` | `place_parts({.track, .filled, .shape})` | The length from the value, and the motion without a value. A style that is not a bar does not call it |
 | `TabViewStyle` | `tab(index, content)` and `pages()` | The click, the keys, the role for VoiceOver, and the pages. The style decides where the tabs are |
-| `NavigationStyle` | `back_button(content)`, `actions()`, and `screen()` | The click, the keys, and the label of the back button. The style decides where the bar is, and it knows the title of the screen before |
+| `NavigationStyle` | `back_button(content)`, `actions()`, `search()`, and `screen()` | The click, the keys, and the label of the back button. The style decides where the bar is, and it knows the title of the screen before |
 | `ListStyle` | `row()` | The press, the keys, the role for VoiceOver, and the scroll. The style draws one row, and it knows if the list has the focus |
 | `TableStyle` | `cells()` | The same as for a `ListStyle`, and the columns, the click that sorts, and the lines that change the widths. It draws the header too |
+| `SearchFieldStyle` | `input()` and `clear_button(content)` | The text input, the focus, cmd-F, and Escape |
 | `PickerStyle` | `choice(index, content)` | The click, and the role for VoiceOver. The style puts the choices into a `Row`, a `Column`, or something else |
 
 `TabView` and `NavigationStack` come with more than one style:
@@ -162,13 +163,28 @@ A route is one type of a `std::variant`. The compiler thus finds a route without
 
 Each open screen has a number. The same route can be in the path two times, and each of them has its own `State`. `set()` keeps the numbers of the screens that stay.
 
-Each screen has its own bar, because its title and its actions belong to it. The bar is outside of the content, so `NavigationTitle` and `NavigationActions` write to a `State` that the bar reads.
+Each screen has its own bar, because its title and its actions belong to it. The bar is outside of the content, so `NavigationTitle`, `NavigationActions`, `Toolbar`, and `Searchable` write to a `State` that the bar reads.
 Each run of the content makes new actions. Only a component inside the bar reads them, or the content would run again without an end.
 
 The screens below the visible one are in a `KeptAlive`. A new screen moves in with a `Transition`, and the one below it moves out with the `.transition` of its `KeptAlive`. Both come from the `NavigationStyle`.
 The stack cuts its content to its own frame, so a screen does not slide over a sidebar next to it.
 
 A screen that replaces another one, as after `select()` or `set()`, comes from the side where the other one does not go. The two thus never overlap.
+
+### The toolbar and the search
+
+`Toolbar` puts buttons at the end of the bar, after the `NavigationActions`. It gets a list of items and not free content, because it must know them: the last ones move into a "…" menu in a small space.
+
+```cpp
+note(id) | Toolbar{{{.title = "Star", .icon = icons::star, .action = star, .active = is_starred},
+                    {.title = "Delete", .icon = icons::trash, .action = remove}}};
+note_list() | Searchable{search};
+```
+
+The first layout of a list of items draws all buttons, and stores their widths. The layout can then count the buttons that fit into a new space, also the ones that are not there.
+It writes the count with `after_layout()`, so the user never sees a button without space. The `Shortcut` of an item in the menu works while the menu is closed.
+
+`Searchable` puts a `SearchField` into the bar. cmd-F gives it the focus, and Escape removes the text. The `NavigationStyle` decides where it is, with `search()`. A `SearchField` also works alone, outside of a bar.
 
 ### The split view
 

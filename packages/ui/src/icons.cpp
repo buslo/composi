@@ -25,10 +25,16 @@ char const *shape(Icon icon) {
         return R"(<path d="m9 18 6-6-6-6"/>)";
     case Icon::Clock:
         return R"(<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>)";
+    case Icon::Close:
+        return R"(<path d="M18 6 6 18"/><path d="m6 6 12 12"/>)";
     case Icon::Minus:
         return R"(<path d="M5 12h14"/>)";
+    case Icon::More:
+        return R"(<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>)";
     case Icon::Plus:
         return R"(<path d="M5 12h14"/><path d="M12 5v14"/>)";
+    case Icon::Search:
+        return R"(<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>)";
     }
     return "";
 }

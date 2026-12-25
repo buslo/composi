@@ -183,11 +183,15 @@ Chain menu_button(NodeBuilder face, NodeBuilder content, std::function<std::stri
         State<bool> const open{false};
         Chain button = button_around([=] { return Row({.spacing = 6}, face); }, [=] { open = true; }, ButtonStyle::Normal) |
                        Accessibility{.role = Role::MenuButton, .value = value ? value() : "", .expanded = *open};
-        present(std::move(button), OverlayKind::Menu, open, [=] { menu_panel(content, [=] { open = false; }, {}); });
+        menu_below(std::move(button), open, content);
     });
 }
 
 } // namespace
+
+Chain menu_below(Chain button, State<bool> open, NodeBuilder content) {
+    return present(std::move(button), OverlayKind::Menu, open, [=] { menu_panel(content, [=] { open = false; }, {}); });
+}
 
 Chain Menu(std::string label, NodeBuilder content) {
     return menu_button([label = std::move(label)] {
@@ -207,7 +211,7 @@ Chain menu_title(std::string title, NodeBuilder content) {
                           }
                       }} |
                       Hovered{hovered} | OnClick{[=] { open = true; }} | Accessibility{.role = Role::MenuButton, .expanded = *open};
-        present(std::move(label), OverlayKind::Menu, open, [=] { menu_panel(content, [=] { open = false; }, {}); });
+        menu_below(std::move(label), open, content);
     });
 }
 

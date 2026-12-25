@@ -3,7 +3,6 @@
 #include "assets.hpp"
 #include "components/avatar.hpp"
 #include "components/icon.hpp"
-#include "components/icon_button.hpp"
 #include "theme.hpp"
 
 #include "composi/ui/widgets.hpp"
@@ -11,32 +10,33 @@
 #include "composi/composition/component.hpp"
 
 #include <optional>
+#include <vector>
 
 namespace mail {
 
 namespace {
 
-Component const reader_actions([](Mailbox box, Mail mail) {
-    Row({.spacing = 4}, [=] {
-        if (mail.folder == Folder::Drafts) {
-            icon_button(assets::icons::file_pen, "Edit the draft", false, [=] { box.write(mail.to, mail.subject, mail.body, mail.attachment, mail.id); });
-        } else {
-            icon_button(assets::icons::reply, "Reply", false, [=] { box.reply(mail); });
-        }
-        icon_button(assets::icons::mail_open, "Mark as unread", mail.unread, [=] { box.toggle_unread(mail.id); });
-        icon_button(assets::icons::star, "Star", mail.starred, [=] { box.toggle_star(mail.id); });
-        if (mail.folder == Folder::Inbox) {
-            icon_button(assets::icons::archive, "Archive", false, [=] { box.put(mail.id, Folder::Archive); });
-        }
-        if (mail.folder == Folder::Trash || mail.folder == Folder::Archive) {
-            // A message of the user goes back to its own folder.
-            icon_button(assets::icons::undo_2, "Move back", false, [=] { box.put(mail.id, mail.from == "Me" ? Folder::Sent : Folder::Inbox); });
-        }
-        if (mail.folder != Folder::Trash) {
-            icon_button(assets::icons::trash_2, "Move to Trash", false, [=] { box.put(mail.id, Folder::Trash); });
-        }
-    });
-});
+std::vector<ToolbarItem> actions_of(Mailbox box, Mail const &mail) {
+    std::vector<ToolbarItem> items;
+    if (mail.folder == Folder::Drafts) {
+        items.push_back({.title = "Edit the draft", .icon = assets::icons::file_pen, .action = [=] { box.write(mail.to, mail.subject, mail.body, mail.attachment, mail.id); }});
+    } else {
+        items.push_back({.title = "Reply", .icon = assets::icons::reply, .action = [=] { box.reply(mail); }});
+    }
+    if (mail.folder == Folder::Inbox) {
+        items.push_back({.title = "Archive", .icon = assets::icons::archive, .action = [=] { box.put(mail.id, Folder::Archive); }, .shortcut = Shortcut{"e"}});
+    }
+    if (mail.folder == Folder::Trash || mail.folder == Folder::Archive) {
+        // A message of the user goes back to its own folder.
+        items.push_back({.title = "Move back", .icon = assets::icons::undo_2, .action = [=] { box.put(mail.id, mail.from == "Me" ? Folder::Sent : Folder::Inbox); }});
+    }
+    if (mail.folder != Folder::Trash) {
+        items.push_back({.title = "Move to Trash", .icon = assets::icons::trash_2, .action = [=] { box.put(mail.id, Folder::Trash); }});
+    }
+    items.push_back({.title = "Star", .icon = assets::icons::star, .action = [=] { box.toggle_star(mail.id); }, .active = mail.starred});
+    items.push_back({.title = "Mark as unread", .icon = assets::icons::mail_open, .action = [=] { box.toggle_unread(mail.id); }, .active = mail.unread});
+    return items;
+}
 
 Component const mail_text([](Mail mail) {
     Scroll([=] {
@@ -83,7 +83,7 @@ Component const mail_text([](Mail mail) {
 Component const reader([](Mailbox box, int id) {
     if (std::optional<Mail> const mail = box.find(id)) {
         Box([=] { mail_text(*mail); })
-           | NavigationActions{[=] { reader_actions(box, *mail); }};
+           | Toolbar{actions_of(box, *mail)};
     }
 });
 

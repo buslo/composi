@@ -62,6 +62,9 @@ NavigationStyle mail_style(Mailbox box) {
                     configuration.actions();
                 }) | Padding{is_first ? std::max(12.0, metrics.buttons.width_at(Align::Start)) : 12, 0, 12, 0};
             }) | Frame{.height = 52};
+            if (configuration.has_search) {
+                configuration.search() | Padding{12, 0, 12, 10};
+            }
             configuration.screen();
         }) | Background{is_sidebar ? background::sidebar : is_list ? background::list : background::paper};
     }};
@@ -87,6 +90,8 @@ Component const mail_screen([](Mailbox box) {
             [=](MailList const &route) { mail_list(box, route.folder); },
             [=](OpenMail const &route) { reader(box, route.id); },
         }) | mail_style(box)
+           | mail_toolbar
+           | mail_search
            | Foreground{foreground::primary}
            | Sheet{box.writing, [=] { editor(box); }};
         // clang-format on
