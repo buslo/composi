@@ -112,7 +112,44 @@ HMENU make_popup(NodeBuilder const &content,
     return menu;
 }
 
+using SetMode = int(WINAPI *)(int);
+using FlushMenus = void(WINAPI *)();
+
+/// Windows shows each menu in light mode until the program asks for the mode of the system. Only uxtheme.dll can do this, with functions
+/// that have a number and no name. Without them, the menu stays light.
+void follow_system_mode() {
+    constexpr int kAllowDark = 1; // before Windows 10, version 1903, the parameter is a bool
+    static HMODULE const library = LoadLibraryExW(
+       L"uxtheme.dll",
+       nullptr,
+       LOAD_LIBRARY_SEARCH_SYSTEM32);
+    static auto const set_mode = reinterpret_cast<SetMode>(GetProcAddress(
+       library,
+       MAKEINTRESOURCEA(135)));
+    static auto const flush = reinterpret_cast<FlushMenus>(GetProcAddress(
+       library,
+       MAKEINTRESOURCEA(136)));
+    if (set_mode != nullptr && flush != nullptr) {
+        set_mode(kAllowDark);
+        flush(); // the user can change the mode while the app runs
+    }
+}
+
 } // namespace
+
+UINT track_menu(HMENU menu,
+                Point at,
+                HWND owner) {
+    follow_system_mode();
+    return static_cast<UINT>(TrackPopupMenu(
+       menu,
+       TPM_RETURNCMD | TPM_RIGHTBUTTON,
+       static_cast<int>(at.x),
+       static_cast<int>(at.y),
+       0,
+       owner,
+       nullptr));
+}
 
 MenuBarElement::~MenuBarElement() {
     if (App *app = App::current()) {
@@ -157,15 +194,10 @@ void open_menu_popup(WindowElement &window) {
            reinterpret_cast<UINT_PTR>(make_popup(content, actions)),
            wide(title).c_str());
     }
-    Point const at = window.to_screen({8, 8});
-    auto const chosen = static_cast<std::size_t>(TrackPopupMenu(
+    UINT const chosen = track_menu(
        menu,
-       TPM_RETURNCMD,
-       static_cast<int>(at.x),
-       static_cast<int>(at.y),
-       0,
-       window.handle(),
-       nullptr));
+       window.to_screen({8, 8}),
+       window.handle());
     DestroyMenu(menu);
     // An update can close the window while the menu is open, so do not use `window` from here on.
     if (chosen > 0 && actions[chosen - 1]) {

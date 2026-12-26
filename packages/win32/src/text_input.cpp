@@ -2,6 +2,7 @@
 
 #include "composi/ui/platform/platform.hpp"
 #include "loop.hpp"
+#include "menu.hpp"
 #include "window.hpp"
 
 #include <imm.h>
@@ -868,14 +869,10 @@ bool TextBoxElement::secondary_press(Pointer const &pointer) {
        true);
     Point const at = window()->to_screen(rect_in_window().origin + pointer.at);
     auto const alive = weak(); // an update can remove this element while the menu is open
-    auto const command = static_cast<UINT>(TrackPopupMenu(
+    UINT const command = track_menu(
        menu,
-       TPM_RETURNCMD | TPM_RIGHTBUTTON,
-       static_cast<int>(at.x),
-       static_cast<int>(at.y),
-       0,
-       window()->handle(),
-       nullptr));
+       at,
+       window()->handle());
     DestroyMenu(menu);
     if (command != 0 && !alive.expired()) {
         send(

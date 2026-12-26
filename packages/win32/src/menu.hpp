@@ -28,6 +28,11 @@ protected:
 /// The menus of the MenuBar side by side, for the top of a window. Null without a MenuBar. Call it in a component.
 NodePtr window_menu();
 
+/// Shows a menu of Windows at a place on the screen, in the light or dark mode of the system. Returns the number of the chosen item, or 0.
+UINT track_menu(HMENU menu,
+                layout::Point at,
+                HWND owner);
+
 /// The same as a menu of Windows, for a window that has no place for them.
 void open_menu_popup(WindowElement &window);
 
