@@ -42,6 +42,13 @@ Chain Window(WindowOptions options,
 /// Runs an app. `content` declares the windows, and it can have its own State:
 ///   int main() { return run([] { Window({.title = "Counter"}, [] { counter(); }); }); }
 /// Call it on the main thread. It returns the exit code of the process after the last window closes.
+/// With a SystemTray, it returns only after quit(), or after the user quits the app.
 int run(NodeBuilder content);
+
+/// Ends run(), also while windows are open. The app still writes its settings.
+void quit();
+
+/// Shows the front window of the app in front of the other apps, also if it is minimized. A window that opens from a SystemTray does this itself.
+void bring_to_front();
 
 } // namespace composi::ui

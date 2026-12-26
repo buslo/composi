@@ -20,6 +20,7 @@
 #include "composi/composition/component.hpp"
 #include "composi/ui/platform/component.hpp"
 #include "composi/ui/platform/platform.hpp"
+#include "composi/ui/platform/system_tray.hpp"
 #include "composi/ui/platform/undo_element.hpp"
 #include "composi/ui/platform/window_content.hpp"
 
@@ -90,6 +91,27 @@ struct WindowNode : layout::LayoutNode {
     }
     void update(layout::Element &element) const override {
         static_cast<WindowElement &>(element).set(options);
+    }
+};
+
+struct PanelNode : WindowNode {
+    TrayPanelKind kind;
+    std::shared_ptr<TrayAnchor const> icon;
+    PanelNode(TrayPanelKind k,
+              std::shared_ptr<TrayAnchor const> i,
+              WindowOptions o,
+              NodeBuilder c)
+        : WindowNode(std::move(o), std::move(c)),
+          kind(k),
+          icon(std::move(i)) {}
+    NodeList build_content() const override {
+        return window_content(
+           content,
+           options,
+           {});
+    }
+    std::unique_ptr<layout::Element> make_element() const override {
+        return std::make_unique<WindowElement>(icon, kind);
     }
 };
 
@@ -191,6 +213,17 @@ HCURSOR load_cursor(CursorShape shape) {
 Chain Window(WindowOptions options,
              NodeBuilder content) {
     return Chain{std::make_shared<WindowNode>(std::move(options), std::move(content))};
+}
+
+Chain tray_panel(TrayPanelKind kind,
+                 std::shared_ptr<TrayAnchor const> anchor,
+                 std::function<void()> close,
+                 NodeBuilder content) {
+    return Chain{std::make_shared<PanelNode>(
+       kind,
+       std::move(anchor),
+       WindowOptions{.on_close = std::move(close)},
+       std::move(content))};
 }
 
 /// A line around the element that has the focus from the keyboard. It is inside the visual of the element, so it moves with it.
@@ -342,8 +375,19 @@ private:
     std::shared_ptr<int> alive_ = std::make_shared<int>();
 };
 
-WindowElement::WindowElement()
-    : tooltip_(std::make_unique<Tooltip>()) {
+DWORD WindowElement::style() const {
+    return is_panel() ? WS_POPUP : kStyle;
+}
+
+DWORD WindowElement::extended_style() const {
+    return is_panel() ? kExStyle | WS_EX_TOOLWINDOW | WS_EX_TOPMOST : kExStyle; // a tool window has no button in the taskbar
+}
+
+WindowElement::WindowElement(std::shared_ptr<TrayAnchor const> icon,
+                             TrayPanelKind kind)
+    : icon_(std::move(icon)),
+      kind_(kind),
+      tooltip_(std::make_unique<Tooltip>()) {
     static wchar_t const *const name = [] {
         WNDCLASSEXW type{};
         type.cbSize = sizeof type;
@@ -357,10 +401,10 @@ WindowElement::WindowElement()
     // Without this, the first layout has the size for the scale of the main monitor.
     SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     handle_ = CreateWindowExW(
-       kExStyle,
+       extended_style(),
        name,
        L"",
-       kStyle,
+       style(),
        CW_USEDEFAULT,
        CW_USEDEFAULT,
        100,
@@ -388,6 +432,14 @@ WindowElement::WindowElement()
     root_.Children().InsertAtTop(buttons_.visual());
     target_.Root(root_);
     apply_theme();
+    if (is_panel()) {
+        DWM_WINDOW_CORNER_PREFERENCE const corners = DWMWCP_ROUND;
+        DwmSetWindowAttribute(
+           handle_,
+           DWMWA_WINDOW_CORNER_PREFERENCE,
+           &corners,
+           sizeof corners); // also gives it a shadow. It needs Windows 11
+    }
 
     drop_target_ = winrt::make_self<WindowDropTarget>(*this);
     RegisterDragDrop(handle_, drop_target_.get());
@@ -424,9 +476,9 @@ SIZE WindowElement::window_size(Size content) const {
     };
     AdjustWindowRectExForDpi(
        &rect,
-       kStyle,
+       style(),
        FALSE,
-       kExStyle,
+       extended_style(),
        static_cast<UINT>(std::lround(scale_ * 96)));
     if (!options_.title_bar) {
         rect.top = 0; // the content starts at the top edge
@@ -448,6 +500,9 @@ void WindowElement::resize(Size content) {
 
 void WindowElement::set(WindowOptions const &options) {
     WindowOptions const old = std::exchange(options_, options);
+    if (is_panel()) {
+        return; // the content decides the size
+    }
     Size const min{options.min_width.value_or(0), options.min_height.value_or(0)};
     Size const max{
         std::max(min.width, options.max_width.value_or(kInfinity)),
@@ -473,7 +528,64 @@ void WindowElement::set(WindowOptions const &options) {
     }
 }
 
+void WindowElement::fit_panel() {
+    std::optional<Rect> const icon = icon_->frame ? icon_->frame() : std::nullopt; // in pixels
+    POINT center{};
+    GetCursorPos(&center);
+    if (icon) {
+        center = {
+            static_cast<LONG>(icon->origin.x + icon->size.width / 2),
+            static_cast<LONG>(icon->origin.y + icon->size.height / 2),
+        };
+    }
+    MONITORINFO monitor{};
+    monitor.cbSize = sizeof monitor;
+    GetMonitorInfoW(MonitorFromPoint(center, MONITOR_DEFAULTTONEAREST), &monitor);
+    RECT const &free = monitor.rcWork; // without the taskbar
+    // The first pass can move the panel to a monitor with another scale.
+    for (int pass = 0; pass < 2; ++pass) {
+        double const scale = scale_;
+        layout_scale = scale;
+        auto const points = [=](double x,
+                                double y,
+                                double width,
+                                double height) {
+            return Rect{
+                {x / scale, y / scale},
+                {width / scale, height / scale},
+            };
+        };
+        Rect const space = points(
+           free.left,
+           free.top,
+           free.right - free.left,
+           free.bottom - free.top);
+        Rect const anchor = icon ? points(icon->origin.x, icon->origin.y, icon->size.width, icon->size.height) : points(center.x, center.y, 0, 0);
+        reset();
+        Size const size = tray_panel_size(*this, space.size);
+        Point const at = tray_panel_place(
+           kind_,
+           anchor,
+           size,
+           space);
+        SetWindowPos(
+           handle_,
+           nullptr,
+           static_cast<int>(std::lround(at.x * scale)),
+           static_cast<int>(std::lround(at.y * scale)),
+           static_cast<int>(std::ceil(size.width * scale)),
+           static_cast<int>(std::ceil(size.height * scale)),
+           SWP_NOZORDER | SWP_NOACTIVATE);
+        if (scale == scale_) {
+            return;
+        }
+    }
+}
+
 void WindowElement::update_layout() {
+    if (is_panel()) {
+        fit_panel();
+    }
     layout_scale = scale_;
     Size const all = size();
     reset();
@@ -557,7 +669,9 @@ void WindowElement::show_once() {
         ShowWindow(handle_, SW_SHOWNORMAL);
     }
     SetForegroundWindow(handle_);
-    if (focused_ == nullptr) {
+    if (is_panel()) {
+        set_focus(first_tab_stop(*this)); // the arrow keys of a menu need it
+    } else if (focused_ == nullptr) {
         std::vector<Visual *> stops;
         collect_stops(*this, stops);
         auto const first = std::ranges::find_if(stops, &Visual::takes_focus_from_click);
@@ -802,6 +916,10 @@ bool WindowElement::key_pressed(KeyPress const &press,
         return true;
     }
     if (press == KeyPress{.key = kEscapeKey} && OverlayElement::escape(*this)) {
+        return true;
+    }
+    if (press == KeyPress{.key = kEscapeKey} && is_panel()) {
+        request_close();
         return true;
     }
     for (Visual *visual = focused_; visual != nullptr; visual = visual->parent()) {
@@ -1262,6 +1380,9 @@ LRESULT WindowElement::message(UINT message,
             cancel_press();
             pointer_moved(std::nullopt);
             OverlayElement::close_menus(*this);
+            if (is_panel() && !(icon_->is_pressed && icon_->is_pressed())) { // a click on the icon closes the panel itself
+                request_close();
+            }
         }
         update_focus_ring();
         break; // it sets the focus of the window

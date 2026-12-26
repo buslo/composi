@@ -8,6 +8,7 @@
 #include "scroll.hpp"
 #include "text_input.hpp"
 #include "transition.hpp"
+#include "tray.hpp"
 #include "window.hpp"
 
 #include "composi/layout/lazy_stack.hpp"
@@ -55,7 +56,7 @@ PlatformHandle App::WindowTree::create(Node const &node,
     PlatformHandle const handle = Tree::create(node, parent);
     auto *element = static_cast<layout::Element *>(handle);
     bool const is_window = dynamic_cast<WindowElement *>(element) != nullptr;
-    bool const at_top = is_window || dynamic_cast<MenuBarElement *>(element) != nullptr;
+    bool const at_top = is_window || dynamic_cast<MenuBarElement *>(element) != nullptr || dynamic_cast<TrayIconElement *>(element) != nullptr;
     if (at_top == (parent == nullptr)) {
         new_.insert(handle);
         if (auto *transitioning = dynamic_cast<TransitioningElement *>(element)) {
@@ -65,8 +66,8 @@ PlatformHandle App::WindowTree::create(Node const &node,
         return handle;
     }
     destroy(handle);
-    throw std::logic_error(is_window ? "composi: a Window cannot be inside another Window" : at_top ? "composi: a MenuBar cannot be inside a Window"
-                                                                                                    : "composi: the content of run() can declare only a Window or a MenuBar at the top");
+    throw std::logic_error(is_window ? "composi: a Window cannot be inside another Window" : at_top ? "composi: a MenuBar and a SystemTray cannot be inside a Window"
+                                                                                                    : "composi: the content of run() can declare only a Window, a MenuBar, or a SystemTray at the top");
 }
 
 void App::WindowTree::will_remove(PlatformHandle handle) {
@@ -113,6 +114,18 @@ std::vector<WindowElement *> App::windows() {
         }
     }
     return found;
+}
+
+bool App::has_tray() {
+    return std::ranges::any_of(tree_.root().children(), [](layout::Element *child) {
+        return dynamic_cast<TrayIconElement *>(child) != nullptr;
+    });
+}
+
+bool App::has_open_window() {
+    return std::ranges::any_of(windows(), [](WindowElement const *window) {
+        return !window->is_panel() && window->is_open();
+    });
 }
 
 void App::set_menus(Menus menus) {
@@ -168,7 +181,7 @@ void App::update() {
     }
     TextBoxElement::paint_all();
     updating_ = false;
-    if (running_ && std::ranges::none_of(all, &WindowElement::is_open)) {
+    if (running_ && !has_tray() && !has_open_window()) {
         PostQuitMessage(0);
     }
 }
@@ -182,6 +195,32 @@ void App::run() {
         DispatchMessageW(&message);
     }
     running_ = false;
+}
+
+void quit() {
+    PostQuitMessage(0);
+}
+
+void bring_to_front() {
+    App *app = App::current();
+    if (app == nullptr) {
+        return;
+    }
+    auto const all = app->windows();
+    for (HWND window = GetTopWindow(nullptr); window != nullptr; window = GetWindow(
+                                                                    window,
+                                                                    GW_HWNDNEXT)) { // the front one is first
+        bool const is_ours = std::ranges::any_of(all, [=](WindowElement const *element) {
+            return element->handle() == window && !element->is_panel() && element->is_open();
+        });
+        if (is_ours && IsWindowVisible(window) != FALSE) {
+            if (IsIconic(window) != FALSE) {
+                ShowWindow(window, SW_RESTORE);
+            }
+            SetForegroundWindow(window);
+            return;
+        }
+    }
 }
 
 int run(NodeBuilder content) {

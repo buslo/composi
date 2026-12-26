@@ -27,6 +27,9 @@ public:
     }
     void redraw() override;
 
+    /// The image as an icon with this size in pixels, or null if there is none. The caller must destroy it.
+    HICON make_icon(int pixels);
+
 protected:
     Size pick_size(Proposal proposal) override;
     bool can_resize() const override {

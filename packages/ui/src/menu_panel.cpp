@@ -28,10 +28,6 @@ namespace {
 
 using Index = std::optional<std::size_t>;
 
-void menu_panel(NodeBuilder const &content,
-                std::function<void()> const &close,
-                std::function<void()> const &back);
-
 /// The next entry that the user can choose, in one direction. It goes around at the end.
 Index next_entry(Entries const &entries,
                  Index from,
@@ -158,7 +154,8 @@ void menu_row(EntryNode const &entry,
     }
 }
 
-/// The content of the overlay. `close` closes the whole menu, and `back` closes only this level.
+} // namespace
+
 void menu_panel(NodeBuilder const &content,
                 std::function<void()> const &close,
                 std::function<void()> const &back) {
@@ -224,6 +221,8 @@ void menu_panel(NodeBuilder const &content,
              return true;
          }};
 }
+
+namespace {
 
 /// Opens a menu on a click on a button. `face` is the content of the button, and `value` returns the choice of a Picker.
 Chain menu_button(NodeBuilder face,

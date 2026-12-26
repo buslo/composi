@@ -13,6 +13,7 @@ add_executable(composi_example_mail
   components/sidebar.cpp
   screens/editor.cpp
   screens/mail_screen.cpp
+  screens/tray_screen.cpp
 )
 target_include_directories(composi_example_mail PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(composi_example_mail PRIVATE composi::query)

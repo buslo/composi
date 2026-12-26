@@ -23,6 +23,7 @@ The headers in `composi/ui/platform` are for a platform package, and not for an 
 | `overlay.hpp` | A panel in front of the window. Its look and its place are in this package |
 | `row_lines.hpp` | The lines between the rows of a `Section` |
 | `secondary_click.hpp` | A right click |
+| `system_tray.hpp` | The icon of a `SystemTray`, and the window next to it. The clicks and the place of the window are in this package |
 | `window_content.hpp` | The content of a `Window`, with the metrics of the window. The platform gives the values |
 | `app_content.hpp` | The values of the system around the whole content of an app. The platform calls `refresh()` after a change |
 | `look.hpp` | `drawn_click()` and `control_keys()`. Its other parts are in this package |
@@ -294,6 +295,37 @@ An "Undo" needs a key, because `history.undo()` goes back one step, and that ste
 
 VoiceOver and Narrator read each new toast. A toast does not take the focus, so use an `Alert` if the user must answer.
 A `ToastStyle` changes the look: `screen() | ShowToasts{toasts} | my_toast_style`.
+
+## The system tray
+
+A `SystemTray` is an icon in the menu bar of macOS, or in the taskbar of Windows. It is at the top, next to the windows:
+
+```cpp
+State window_open{true};
+SystemTray(
+   {
+       .icon = "icons/mail.svg",
+       .title = "3",
+       .tooltip = "Mail",
+       .menu = [=] {
+           MenuItem("Open Mail", [=] { window_open = true; bring_to_front(); });
+           MenuItem("Quit", quit);
+       },
+   },
+   [=] { new_mails() | Frame{320, 400}; });
+if (*window_open) {
+    Window({.title = "Mail", .on_close = [=] { window_open = false; }}, [=] { mail(); });
+}
+```
+
+A left click opens the content in a small window at the icon, and a right click opens the menu. Without content, both open the menu.
+The menu is the one of a `ContextMenu`, so it looks the same on each platform, and its content also runs only while it is open.
+Both close after a click outside, after Escape, and after a click on the icon. The content thus starts with a new `State` each time.
+
+`run()` does not return while the app has an icon. Give the menu an item with `quit()`, because the user has no window to close.
+On macOS, the app is not in the Dock while no window is open.
+
+A change of `window_open` does nothing if the window is already open behind another app. `bring_to_front()` shows it then.
 
 ## Settings
 

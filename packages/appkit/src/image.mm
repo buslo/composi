@@ -9,6 +9,11 @@
 
 namespace composi::ui {
 
+NSString *image_path(std::string const &file) {
+    NSString *path = @(file.c_str());
+    return path.absolutePath ? path : [NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:path];
+}
+
 ImageElement::ImageElement() {
     layer_.masksToBounds = YES;                     // for Fit::Cover
     layer_.minificationFilter = kCAFilterTrilinear; // a large photo stays smooth at a small size
@@ -30,8 +35,7 @@ void ImageElement::set(std::string const &file,
             load_svg(native_string(file));
             return;
         }
-        NSString *path = @(file.c_str());
-        load(path.absolutePath ? path : [NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:path]);
+        load(image_path(file));
     } else if (new_color) {
         paint_svg();
     }

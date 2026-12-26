@@ -27,6 +27,7 @@ Windows 8 has only DirectComposition, and Windows 7 has no compositor for the co
 | `Scroll` | A visual with a clip, and our own scroll bar |
 | `TextField`, `SecureField`, `TextEditor`, `SelectableText` | A RichEdit control without a window, which draws into our surface |
 | `MenuBar` | Our own menus below the title bar |
+| `SystemTray` | `Shell_NotifyIcon`, and a `Window` without a frame |
 | File dialogs | `IFileDialog` |
 
 A layout element, such as a `Row`, has no visual.
@@ -81,6 +82,7 @@ A provider can live longer than its element, and then each call fails.
 
 - The Command key is Ctrl.
 - The `MenuBar` is in the window. A window without a title bar has no place for it, so Alt or F10 opens it as a menu.
+- The `title` of a `SystemTray` is not visible. Windows 11 puts a new icon behind the arrow in the taskbar until the user moves it.
 - The window buttons are always in the top right corner, and an app cannot move them.
 - An `Image` cannot show a PDF.
 - A `TextEditor` has no scroll bar.
@@ -91,6 +93,7 @@ A provider can live longer than its element, and then each call fails.
 These parts still need a test:
 
 - Windows 10, version 1809
+- The `SystemTray`. Its code was not compiled yet
 - The Japanese input method. The Chinese one works
 - A real screen reader, such as Narrator
 - A touch screen

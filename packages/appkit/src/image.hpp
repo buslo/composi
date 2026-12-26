@@ -11,6 +11,9 @@
 
 namespace composi::ui {
 
+/// The path of an image file. A relative one starts in the resource folder.
+NSString *image_path(std::string const &file);
+
 /// The element of Image(). The layer scales a bitmap. A vector image, such as an SVG, draws again for each new size.
 class ImageElement : public layout::Element, public Visual, public LayerAccessibility {
 public:

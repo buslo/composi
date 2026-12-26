@@ -6,6 +6,7 @@
 #include "composi/layout/element.hpp"
 #include "composi/layout/node.hpp"
 #include "composi/ui/input.hpp"
+#include "composi/ui/platform/system_tray.hpp"
 #include "composi/ui/run.hpp"
 
 #include <memory>
@@ -23,11 +24,13 @@ class WindowDropTarget;
 /// The menus of the MenuBar below the title bar of a window.
 class WindowMenuElement : public layout::WrapperElement {};
 
-/// The element of Window(). It is the root of its own layout, with the size of the native window.
+/// The element of Window() and of tray_panel(). It is the root of its own layout, with the size of the native window.
 /// Windows sends each event to the one native window, and this class finds the Visual for it.
 class WindowElement : public layout::Element {
 public:
-    WindowElement();
+    /// With an `icon`, it is the panel of a SystemTray: it has the size of its content, and it is next to the icon.
+    explicit WindowElement(std::shared_ptr<TrayAnchor const> icon = nullptr,
+                           TrayPanelKind kind = TrayPanelKind::Content);
     ~WindowElement() override;
 
     void set(WindowOptions const &options);
@@ -37,12 +40,16 @@ public:
 
     void show_once();
 
-    /// Handles the close button.
+    /// Handles the close button. For a panel, also a click outside of it and Escape.
     void request_close();
 
     /// False after the user closed a window that has no on_close.
     bool is_open() const {
         return open_;
+    }
+
+    bool is_panel() const {
+        return icon_ != nullptr;
     }
 
     HWND handle() const {
@@ -156,6 +163,13 @@ private:
     void show_cursor();
     bool open_menu();
 
+    /// Gives a panel the size of its content, and puts it next to the icon.
+    void fit_panel();
+    DWORD style() const;
+    DWORD extended_style() const;
+
+    std::shared_ptr<TrayAnchor const> icon_; // null for a Window
+    TrayPanelKind kind_;
     WindowOptions options_;
     bool shown_ = false;
     bool open_ = true;

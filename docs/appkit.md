@@ -17,7 +17,7 @@ run([] {
 ```
 
 The close button calls `on_close` and does not close the window, because the state must stay correct. The window goes away when the app no longer declares it.
-Without `on_close`, the window closes immediately. `run()` returns after the last window closes, and each effect gets its cleanup.
+Without `on_close`, the window closes immediately. `run()` returns after the last window closes, but not while there is a `SystemTray`, and each effect gets its cleanup.
 
 `min_width`, `min_height`, `max_width`, and `max_height` limit the size of the content. The title bar is not part of that size.
 AppKit applies the limits only when the user changes the size. `WindowElement` applies them to `width` and `height`, and to the current size when a limit changes.
@@ -326,6 +326,19 @@ AppKit looks for a key only in the items that a menu already has. The app thus f
 
 A `Shortcut` clicks the element inside it. `run()` sees each key before the views and the menus do.
 A key without cmd or control stays with a text input. Only a `TextField` gives Return and Escape away, and not while an input method uses them.
+
+## The system tray
+
+The icon is an `NSStatusItem`. The window next to it is a `WindowElement` too, but its native part is an `NSPanel` that does not activate the app.
+A click on the icon thus does not bring the other windows of the app to the front.
+
+A click on the icon while the panel is open must close it. The panel loses the keys before the icon gets the click, so it stays open while a mouse button is down on the icon.
+A click in another app does not always take the keys away, so a global monitor also sees it.
+
+macOS 27 ignores `highlight:` of the button, so a layer shows that a panel is open.
+Its `expandedInterfaceDelegate` does that too, but in our tests a second click on the icon did not close the panel.
+
+`Undoable` does not work in the panel. A text input there has its own undo.
 
 ## Focus
 

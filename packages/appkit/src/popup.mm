@@ -26,6 +26,7 @@
     self.hasShadow = NO; // the panel draws its own one
     self.autorecalculatesKeyViewLoop = YES;
     self.appearanceSource = owner;
+    self.level = owner.level; // the panel of a SystemTray is in front of the other windows
     self.contentView = content;
     self.delegate = content;
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(appResigned:) name:NSApplicationDidResignActiveNotification object:nil];

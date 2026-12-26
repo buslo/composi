@@ -34,6 +34,9 @@ struct Mailbox {
     State<double> list_width = settings.state("list_width", 330.0);
     State<bool> offline{false};
 
+    State<bool> window_open{true};
+    State<bool> tray_open{false}; // the small window at the icon in the menu bar
+
     ui::Toasts toasts{};
 
     /// The mode that the window shows. Only for a component in a Window.
@@ -62,7 +65,12 @@ struct Mailbox {
     /// The messages that pass the filter.
     std::vector<Mail> visible(std::vector<Mail> const &all) const;
 
+    /// Shows the window of the app, and closes the one at the icon.
+    void open_window() const;
+
     void show(Mail const &mail) const;
+    void show_in(Folder folder,
+                 Mail const &mail) const;
     void close(int id) const;
     /// Opens the message after the open one in `list`, or before it with a `step` of -1.
     void move(std::vector<Mail> const &list,

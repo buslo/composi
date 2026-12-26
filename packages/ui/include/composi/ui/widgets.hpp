@@ -25,6 +25,7 @@
 #include "composi/ui/state_flag.hpp"        // IWYU pragma: export
 #include "composi/ui/style.hpp"             // IWYU pragma: export
 #include "composi/ui/system_appearance.hpp" // IWYU pragma: export
+#include "composi/ui/system_tray.hpp"       // IWYU pragma: export
 #include "composi/ui/tab_view.hpp"          // IWYU pragma: export
 #include "composi/ui/table.hpp"             // IWYU pragma: export
 #include "composi/ui/toast.hpp"             // IWYU pragma: export

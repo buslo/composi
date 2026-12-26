@@ -13,14 +13,17 @@
 #include "scroll.hpp"
 #include "text.hpp"
 #include "transition.hpp"
+#include "tray.hpp"
 #include "visual.hpp"
 
 #include "composi/composition/component.hpp"
 #include "composi/layout/element.hpp"
 #include "composi/layout/lazy_stack.hpp"
 #include "composi/layout/node.hpp"
+#include "composi/ui/platform/system_tray.hpp"
 #include "composi/ui/platform/undo_element.hpp"
 #include "composi/ui/platform/window_content.hpp"
+#include "composi/ui/widgets.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -47,6 +50,10 @@
 /// Reports each change of the focus, handles Undo and Redo, and puts the window buttons into the WindowDragBox.
 @interface ComposiWindow : NSWindow
 - (void)placeButtons;
+@end
+
+/// The window of a SystemTray. It gets the keys without the rest of the app, so the windows of the app stay behind.
+@interface ComposiTrayPanel : NSPanel
 @end
 
 @implementation ComposiWindow {
@@ -285,6 +292,33 @@
 
 @end
 
+@implementation ComposiTrayPanel
+
+- (BOOL)canBecomeKeyWindow {
+    NSWindow *front = composi::ui::OverlayElement::key_window(self);
+    return front == self || !front.visible;
+}
+
+- (BOOL)canBecomeMainWindow {
+    return NO;
+}
+
+- (BOOL)makeFirstResponder:(NSResponder *)responder {
+    if (!composi::ui::OverlayElement::accepts_focus(responder)) {
+        return NO;
+    }
+    BOOL const accepted = [super makeFirstResponder:responder];
+    composi::ui::App::focus_moved();
+    return accepted;
+}
+
+/// Cmd-W. AppKit only beeps for a window without a close button.
+- (void)performClose:(id)__unused sender {
+    [self.delegate windowShouldClose:self];
+}
+
+@end
+
 @implementation ComposiWindowView {
     ComposiDropTextView *_editor; // of the text field with the focus
 }
@@ -310,6 +344,16 @@
     if (composi::ui::OverlayElement::key_window(self.window) == self.window) { // or a popup has the keys now
         self.pointer = std::nullopt;
     }
+    if (_element == nullptr || !_element->is_panel()) {
+        return;
+    }
+    __weak ComposiWindowView *view = self;
+    bool const on_icon = _element->icon_is_pressed(); // the user can release the button before the block runs
+    dispatch_async(dispatch_get_main_queue(), ^{      // the next key window is not known yet
+        if (!on_icon && view.element != nullptr && !composi::ui::has_keys(view.window)) {
+            view.element->request_close();
+        }
+    });
 }
 
 /// A click that brings this window to the front gives the keys to its popup.
@@ -616,6 +660,46 @@ struct WindowNode : layout::LayoutNode {
     }
 };
 
+/// The look of the panel of a SystemTray. The native window has the shadow.
+NodeBuilder panel_look(TrayPanelKind kind,
+                       NodeBuilder const &content) {
+    bool const is_menu = kind == TrayPanelKind::Menu;
+    RoundedRectangle const shape{is_menu ? 8.0 : 12.0};
+    return [=] {
+        Box(content)
+           | Clip{shape}
+           | Background{[=] {
+                 Fill(
+                    shape,
+                    Material{
+                        is_menu ? MaterialKind::Menu : MaterialKind::Popover,
+                        Blend::BehindWindow,
+                    });
+             }};
+    };
+}
+
+struct PanelNode : WindowNode {
+    TrayPanelKind kind;
+    std::shared_ptr<TrayAnchor const> icon;
+    PanelNode(TrayPanelKind k,
+              std::shared_ptr<TrayAnchor const> i,
+              WindowOptions o,
+              NodeBuilder c)
+        : WindowNode(std::move(o), std::move(c)),
+          kind(k),
+          icon(std::move(i)) {}
+    NodeList build_content() const override {
+        return window_content(
+           panel_look(kind, content),
+           options,
+           {});
+    }
+    std::unique_ptr<Element> make_element() const override {
+        return std::make_unique<WindowElement>(icon, kind);
+    }
+};
+
 } // namespace
 
 Chain Window(WindowOptions options,
@@ -623,7 +707,41 @@ Chain Window(WindowOptions options,
     return Chain{std::make_shared<WindowNode>(std::move(options), std::move(content))};
 }
 
-WindowElement::WindowElement() {
+Chain tray_panel(TrayPanelKind kind,
+                 std::shared_ptr<TrayAnchor const> anchor,
+                 std::function<void()> close,
+                 NodeBuilder content) {
+    return Chain{std::make_shared<PanelNode>(
+       kind,
+       std::move(anchor),
+       WindowOptions{.on_close = std::move(close)},
+       std::move(content))};
+}
+
+WindowElement::WindowElement(std::shared_ptr<TrayAnchor const> icon,
+                             TrayPanelKind kind)
+    : icon_(std::move(icon)),
+      kind_(kind) {
+    if (is_panel()) {
+        window_ = [[ComposiTrayPanel alloc] initWithContentRect:NSMakeRect(
+                                                                   0,
+                                                                   0,
+                                                                   1,
+                                                                   1)
+                                                      styleMask:NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel
+                                                        backing:NSBackingStoreBuffered
+                                                          defer:NO];
+        window_.level = NSStatusWindowLevel;
+        window_.collectionBehavior = NSWindowCollectionBehaviorMoveToActiveSpace | NSWindowCollectionBehaviorFullScreenAuxiliary;
+        window_.hidesOnDeactivate = NO;
+        window_.movable = NO;
+        window_.opaque = NO;
+        window_.backgroundColor = NSColor.clearColor;
+        window_.hasShadow = YES;
+        make_view();
+        [view_ followPointer:NSTrackingActiveAlways]; // it can be open in an app that is not active
+        return;
+    }
     NSWindowStyleMask const style = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable;
     window_ = [[ComposiWindow alloc] initWithContentRect:NSMakeRect(
                                                             0,
@@ -633,6 +751,10 @@ WindowElement::WindowElement() {
                                                styleMask:style
                                                  backing:NSBackingStoreBuffered
                                                    defer:NO];
+    make_view();
+}
+
+void WindowElement::make_view() {
     window_.releasedWhenClosed = NO;
     window_.autorecalculatesKeyViewLoop = YES; // Tab follows the place on the screen
     view_ = [[ComposiWindowView alloc] initWithFrame:NSZeroRect];
@@ -643,12 +765,19 @@ WindowElement::WindowElement() {
 }
 
 WindowElement::~WindowElement() {
+    if (outside_clicks_ != nil) {
+        [NSEvent removeMonitor:outside_clicks_];
+    }
     view_.element = nullptr;
     window_.delegate = nil;
     [window_ close];
 }
 
 void WindowElement::set(WindowOptions const &options) {
+    if (is_panel()) {
+        options_ = options; // the content decides everything else
+        return;
+    }
     if (options.title_bar != options_.title_bar) {
         NSSize const size = view_.bounds.size;
         window_.styleMask = options.title_bar ? window_.styleMask & ~NSWindowStyleMaskFullSizeContentView : window_.styleMask | NSWindowStyleMaskFullSizeContentView;
@@ -685,7 +814,57 @@ void WindowElement::set(WindowOptions const &options) {
     options_ = options;
 }
 
+bool WindowElement::icon_is_pressed() const {
+    return icon_ != nullptr && icon_->is_pressed && icon_->is_pressed();
+}
+
+/// Gives the panel the size of its content, and puts it below the icon.
+void WindowElement::fit_panel() {
+    std::optional<Rect> const found = icon_->frame ? icon_->frame() : std::nullopt;
+    Rect const main = from_top_left(NSScreen.screens.firstObject.visibleFrame);
+    Rect const icon = found.value_or(Rect{{main.origin.x + main.size.width, main.origin.y}, {}});
+    Rect space = main;
+    for (NSScreen *screen in NSScreen.screens) {
+        Rect const all = from_top_left(screen.frame);
+        double const x = icon.origin.x + icon.size.width / 2;
+        double const y = icon.origin.y + icon.size.height / 2;
+        if (x >= all.origin.x && x < all.origin.x + all.size.width && y >= all.origin.y && y < all.origin.y + all.size.height) {
+            space = from_top_left(screen.visibleFrame);
+        }
+    }
+    reset();
+    layout::Size const size = tray_panel_size(*this, space.size);
+    Point const at = tray_panel_place(
+       kind_,
+       icon,
+       size,
+       space);
+    double const top = NSMaxY(NSScreen.screens.firstObject.frame);
+    NSRect const frame = NSMakeRect(
+       at.x,
+       top - at.y - size.height,
+       size.width,
+       size.height);
+    if (NSEqualRects(window_.frame, frame)) {
+        return;
+    }
+    [window_ setFrame:frame display:NO];
+    __weak NSWindow *window = window_;
+    dispatch_async(dispatch_get_main_queue(), ^{ // AppKit takes the shadow from the pixels, so they must be there first
+        [window invalidateShadow];
+    });
+}
+
+void WindowElement::clicked_outside() {
+    if (!icon_is_pressed()) {
+        request_close();
+    }
+}
+
 void WindowElement::update_layout() {
+    if (is_panel()) {
+        fit_panel();
+    }
     NSSize const size = view_.bounds.size;
     reset();
     place({}, layout::Size{size.width, size.height});
@@ -714,21 +893,35 @@ void WindowElement::update_layout() {
         inside.animate_in();
     }
     placer.animate_in();
-    [window_ placeButtons];
+    if (!is_panel()) {
+        [static_cast<ComposiWindow *>(window_) placeButtons];
+    }
 }
 
 void WindowElement::show_popups() const {
     OverlayElement::show_popups(window_);
 }
 
-void WindowElement::show_once(NSPoint &next) {
+bool WindowElement::show_once(NSPoint &next) {
     if (std::exchange(shown_, true)) {
-        return;
+        return false;
+    }
+    if (is_panel()) {
+        // The panel gets no event for a click in another app, if that app has the keys already.
+        outside_clicks_ = [NSEvent addGlobalMonitorForEventsMatchingMask:NSEventMaskLeftMouseDown | NSEventMaskRightMouseDown
+                                                                 handler:^(NSEvent *) {
+                                                                     clicked_outside();
+                                                                 }];
+        [window_ makeFirstResponder:FocusElement::first_key_view(*this)]; // the arrow keys of a menu need it
+        [window_ makeKeyAndOrderFront:nil];
+        show_popups();
+        return true;
     }
     [window_ center];
     next = [window_ cascadeTopLeftFromPoint:next];
     [window_ makeKeyAndOrderFront:nil];
     show_popups();
+    return true;
 }
 
 bool WindowElement::request_close() {

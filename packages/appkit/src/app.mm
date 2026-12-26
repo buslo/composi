@@ -3,9 +3,11 @@
 #include "focus.hpp"
 #include "input.hpp"
 #include "menu.hpp"
+#include "popup.hpp"
 #include "presentation.hpp"
 #include "scroll.hpp"
 #include "transition.hpp"
+#include "tray.hpp"
 #include "window.hpp"
 
 #include "composi/layout/lazy_stack.hpp"
@@ -85,7 +87,7 @@ PlatformHandle App::WindowTree::create(Node const &node,
     PlatformHandle const handle = Tree::create(node, parent);
     auto *element = static_cast<layout::Element *>(handle);
     bool const is_window = dynamic_cast<WindowElement *>(element) != nullptr;
-    bool const at_top = is_window || dynamic_cast<MenuBarElement *>(element) != nullptr;
+    bool const at_top = is_window || dynamic_cast<MenuBarElement *>(element) != nullptr || dynamic_cast<TrayIconElement *>(element) != nullptr;
     if (at_top == (parent == nullptr)) {
         new_.insert(handle);
         if (auto *transitioning = dynamic_cast<TransitioningElement *>(element)) {
@@ -95,8 +97,8 @@ PlatformHandle App::WindowTree::create(Node const &node,
         return handle;
     }
     destroy(handle);
-    throw std::logic_error(is_window ? "composi: a Window cannot be inside another Window" : at_top ? "composi: a MenuBar cannot be inside a Window"
-                                                                                                    : "composi: the content of run() can declare only a Window or a MenuBar at the top");
+    throw std::logic_error(is_window ? "composi: a Window cannot be inside another Window" : at_top ? "composi: a MenuBar and a SystemTray cannot be inside a Window"
+                                                                                                    : "composi: the content of run() can declare only a Window, a MenuBar, or a SystemTray at the top");
 }
 
 void App::WindowTree::will_remove(PlatformHandle handle) {
@@ -147,6 +149,39 @@ std::vector<WindowElement *> App::windows() {
     return found;
 }
 
+std::vector<TrayIconElement *> App::tray_icons() {
+    std::vector<TrayIconElement *> found;
+    for (layout::Element *child : tree_.root().children()) {
+        if (auto *icon = dynamic_cast<TrayIconElement *>(child)) {
+            found.push_back(icon);
+        }
+    }
+    return found;
+}
+
+bool App::has_open_window() {
+    return std::ranges::any_of(windows(), [](WindowElement const *window) {
+        return !window->is_panel() && window->is_open();
+    });
+}
+
+bool App::escape_panel(NSWindow *window) {
+    for (WindowElement *element : windows()) {
+        if (element->is_panel() && element->window() == owner_of(window)) {
+            element->request_close();
+            return true;
+        }
+    }
+    return false;
+}
+
+void App::update_dock() {
+    NSApplicationActivationPolicy const policy = has_tray() && !has_open_window() ? NSApplicationActivationPolicyAccessory : NSApplicationActivationPolicyRegular;
+    if (NSApp.activationPolicy != policy) {
+        NSApp.activationPolicy = policy;
+    }
+}
+
 void App::update_layout() {
     drain();
     tree_.clear_new();
@@ -175,9 +210,15 @@ void App::update() {
         update_layout();
     }
     auto const all = windows();
+    if (NSApp.running) {
+        update_dock(); // before a new window, because only an app in the Dock has a menu bar
+    }
     for (WindowElement *window : all) {
         if (NSApp.running) {
-            window->show_once(next_place_);
+            bool const is_new = window->show_once(next_place_);
+            if (is_new && !window->is_panel() && has_tray()) {
+                [NSApp activateIgnoringOtherApps:YES]; // the panel and the menu of the icon do not make the app active
+            }
         }
     }
     OverlayElement::move_focus(); // before the State of a Focused, because that one wins
@@ -189,7 +230,7 @@ void App::update() {
     }
     [CATransaction commit];
     updating_ = false;
-    if (NSApp.running && std::ranges::none_of(all, &WindowElement::is_open)) {
+    if (NSApp.running && !has_tray() && !has_open_window()) {
         stop_loop();
     }
 }
@@ -208,18 +249,42 @@ void App::update() {
 
 @end
 
+void composi::ui::quit() {
+    stop_loop();
+}
+
+void composi::ui::bring_to_front() {
+    [NSApp activateIgnoringOtherApps:YES];
+    App *app = App::current();
+    if (app == nullptr) {
+        return;
+    }
+    NSWindow *found = nil;
+    for (WindowElement const *element : app->windows()) {
+        NSWindow *window = element->window();
+        if (element->is_panel() || !(window.visible || window.miniaturized)) {
+            continue;
+        }
+        // A minimized window has no place in the order, so it is behind the others.
+        if (found == nil || (window.visible && (!found.visible || window.orderedIndex < found.orderedIndex))) {
+            found = window;
+        }
+    }
+    [found makeKeyAndOrderFront:nil]; // also for a minimized one
+}
+
 int composi::ui::run(NodeBuilder content) {
     @autoreleasepool {
         NSApplication *app = [NSApplication sharedApplication];
-        app.activationPolicy = NSApplicationActivationPolicyRegular;
         app.mainMenu = make_main_menu();
         ComposiAppDelegate *delegate = [[ComposiAppDelegate alloc] init];
         app.delegate = delegate;
-        App const composition(std::move(content));
+        App composition(std::move(content));
+        composition.update_dock();
         // Before the menus and the views, for all windows and popovers.
         id const keys = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown
                                                               handler:^NSEvent *(NSEvent *event) {
-                                                                  if (ShortcutElement::perform(event, event.window) || (is_escape(event) && OverlayElement::escape(event.window))) {
+                                                                  if (ShortcutElement::perform(event, event.window) || (is_escape(event) && (OverlayElement::escape(event.window) || App::current()->escape_panel(event.window)))) {
                                                                       return nil;
                                                                   }
                                                                   MenuBarElement::refresh_all();

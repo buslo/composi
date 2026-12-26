@@ -29,7 +29,7 @@ public:
     /// Shows the windows, and returns after the last one closes.
     void run();
 
-    /// Applies the pending changes and does the layout. In run(), it also shows the new windows, and ends the loop when no window is open.
+    /// Applies the pending changes and does the layout. In run(), it also shows the new windows, and ends the loop when no window is open and there is no SystemTray.
     void update();
 
     /// True while update() runs.
@@ -45,6 +45,7 @@ public:
         system_.refresh();
     }
 
+    /// Also the open panels of a SystemTray.
     std::vector<WindowElement *> windows();
 
     /// The menus of the MenuBar. The windows show them, because Windows has no bar at the top of the screen.
@@ -64,7 +65,10 @@ private:
     void update_layout();
     bool request_items();
 
-    /// Accepts a Window and a MenuBar only at the top, and other elements only in a Window.
+    bool has_tray();
+    bool has_open_window();
+
+    /// Accepts a Window, a MenuBar, and a SystemTray only at the top, and other elements only in a Window.
     class WindowTree : public layout::Tree {
     public:
         PlatformHandle create(Node const &node,

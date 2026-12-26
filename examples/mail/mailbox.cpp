@@ -1,5 +1,7 @@
 #include "mailbox.hpp"
 
+#include "composi/ui/run.hpp"
+
 #include <algorithm>
 #include <cstddef>
 #include <iterator>
@@ -34,8 +36,19 @@ std::vector<Mail> Mailbox::visible(std::vector<Mail> const &all) const {
     return result;
 }
 
+void Mailbox::open_window() const {
+    tray_open = false;
+    window_open = true;
+    ui::bring_to_front(); // it can be open already, behind another app
+}
+
 void Mailbox::show(Mail const &mail) const {
-    path.select_on(MailList{folder().value_or(Folder::Inbox)}, OpenMail{mail.id});
+    show_in(folder().value_or(Folder::Inbox), mail);
+}
+
+void Mailbox::show_in(Folder folder,
+                      Mail const &mail) const {
+    path.select_on(MailList{folder}, OpenMail{mail.id});
     if (mail.unread) {
         change({
             .id = mail.id,

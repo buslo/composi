@@ -12,6 +12,7 @@
 
 namespace composi::ui {
 
+class TrayIconElement;
 class WindowElement;
 
 /// The composition of a whole app. It drains on the main queue when a State changes, and then does the layout of each window.
@@ -26,7 +27,7 @@ public:
     static App *current();
 
     /// Applies the pending changes and does the layout. If NSApp runs, it also shows the new windows,
-    /// and stops NSApp when no window is open.
+    /// and stops NSApp when no window is open and there is no SystemTray.
     void update();
 
     /// True while update() runs.
@@ -47,13 +48,27 @@ public:
         system_.refresh();
     }
 
+    /// Also the open panels of a SystemTray.
     std::vector<WindowElement *> windows();
+
+    std::vector<TrayIconElement *> tray_icons();
+
+    /// Closes the panel of a SystemTray. Returns false if `window` is another one.
+    bool escape_panel(NSWindow *window);
+
+    /// With a SystemTray, the app is in the Dock only while a window is open.
+    void update_dock();
 
 private:
     void update_layout();
     bool request_items();
 
-    /// Accepts a Window and a MenuBar only at the top, and other elements only in a Window.
+    bool has_tray() {
+        return !tray_icons().empty();
+    }
+    bool has_open_window();
+
+    /// Accepts a Window, a MenuBar, and a SystemTray only at the top, and other elements only in a Window.
     class WindowTree : public layout::Tree {
     public:
         PlatformHandle create(Node const &node,

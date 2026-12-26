@@ -1,8 +1,11 @@
 // Heron, a mail window with folders, a message list, and a reader. Run it with `pnpm example:mail`.
 // A narrow window shows the folders, the messages, and the reader as one stack.
+// It also has an icon in the menu bar, or in the taskbar on Windows. The app thus stays alive after its window closes.
 // Its server is in memory, so a sent message only goes to the Sent folder. The menu "Server" stops the answers.
+#include "assets.hpp"
 #include "mailbox.hpp"
 #include "screens/mail_screen.hpp"
+#include "screens/tray_screen.hpp"
 #include "server.hpp"
 
 #include "composi/query/mutation.hpp"
@@ -16,6 +19,7 @@
 
 #include <memory>
 #include <optional>
+#include <string>
 
 using namespace composi;
 using namespace composi::ui;
@@ -36,6 +40,8 @@ Component const mail_app([](std::shared_ptr<Server> server) {
 
     // The same data as in the window, for the menu. The cache has it, so there is no second request.
     PagedQuery<ListMails> const list{box.input_for(box.folder().value_or(Folder::Inbox))};
+    Query<CountMails> const counts;
+    int const unread = counts.value() ? counts.value()->front() : 0; // of the inbox
     std::shared_ptr<Mail const> mail;
     if (std::optional<int> const id = box.open()) {
         mail = Query<GetMail>{*id}.value();
@@ -98,18 +104,45 @@ Component const mail_app([](std::shared_ptr<Server> server) {
         });
     });
 
-    Window(
+    SystemTray(
        {
-           .title = "Heron",
-           .width = 1140,
-           .height = 720,
-           .min_width = 320,
-           .min_height = 480,
-           .title_bar = false,
+           .icon = assets::icons::mail,
+           .title = unread > 0 ? std::to_string(unread) : "",
+           .tooltip = "Heron",
+           .open = box.tray_open,
+           .menu = [=] {
+               MenuItem("Open Heron", [=] {
+                   box.open_window();
+               });
+               MenuItem("New message", [=] {
+                   box.open_window();
+                   box.write();
+               });
+               MenuDivider();
+               MenuItem("Quit", quit);
+           },
        },
        [=] {
-           mail_screen(box);
+           tray_screen(box);
        });
+
+    if (*box.window_open) {
+        Window(
+           {
+               .title = "Heron",
+               .width = 1140,
+               .height = 720,
+               .min_width = 320,
+               .min_height = 480,
+               .title_bar = false,
+               .on_close = [=] {
+                   box.window_open = false;
+               },
+           },
+           [=] {
+               mail_screen(box);
+           });
+    }
 });
 
 } // namespace

@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdio>
 #include <filesystem>
 #include <format>
@@ -12,6 +13,7 @@
 #include <iterator>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace composi::ui {
 namespace {
@@ -229,6 +231,73 @@ void ImageElement::paint_photo(ID2D1DeviceContext5 &context,
        1,
        D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC,
        source);
+}
+
+HICON ImageElement::make_icon(int pixels) {
+    if (natural_.width <= 0 || pixels <= 0) {
+        return nullptr;
+    }
+    auto const side = static_cast<UINT>(pixels);
+    com_ptr<IWICBitmap> bitmap;
+    winrt::check_hresult(Graphics::get().wic().CreateBitmap(
+       side,
+       side,
+       GUID_WICPixelFormat32bppPBGRA,
+       WICBitmapCacheOnLoad,
+       bitmap.put()));
+    com_ptr<ID2D1RenderTarget> target;
+    winrt::check_hresult(Graphics::get().d2d().CreateWicBitmapRenderTarget(
+       bitmap.get(),
+       D2D1::RenderTargetProperties(),
+       target.put()));
+    auto const context = target.as<ID2D1DeviceContext5>();
+    double const factor = std::min(pixels / natural_.width, pixels / natural_.height);
+    Size const size{natural_.width * factor, natural_.height * factor};
+    context->SetDpi(96, 96);
+    context->BeginDraw();
+    context->Clear(D2D1::ColorF(0, 0));
+    context->SetTransform(D2D1::Matrix3x2F::Translation(
+       static_cast<float>((pixels - size.width) / 2),
+       static_cast<float>((pixels - size.height) / 2)));
+    svg_.empty() ? paint_photo(*context, size) : paint_svg(*context, size);
+    winrt::check_hresult(context->EndDraw());
+    bitmap_ = nullptr; // it belongs to this target
+
+    // An icon needs colors that are not multiplied with the alpha.
+    com_ptr<IWICFormatConverter> converter;
+    winrt::check_hresult(Graphics::get().wic().CreateFormatConverter(converter.put()));
+    winrt::check_hresult(converter->Initialize(
+       bitmap.get(),
+       GUID_WICPixelFormat32bppBGRA,
+       WICBitmapDitherTypeNone,
+       nullptr,
+       0,
+       WICBitmapPaletteTypeCustom));
+    std::vector<BYTE> bytes(static_cast<std::size_t>(side) * side * 4);
+    winrt::check_hresult(converter->CopyPixels(
+       nullptr,
+       side * 4,
+       static_cast<UINT>(bytes.size()),
+       bytes.data()));
+    std::vector<BYTE> const mask(static_cast<std::size_t>((side + 15) / 16 * 2) * side); // Windows uses the alpha, but it needs a mask
+    ICONINFO info{};
+    info.fIcon = TRUE;
+    info.hbmColor = CreateBitmap(
+       pixels,
+       pixels,
+       1,
+       32,
+       bytes.data());
+    info.hbmMask = CreateBitmap(
+       pixels,
+       pixels,
+       1,
+       1,
+       mask.data());
+    HICON const icon = CreateIconIndirect(&info);
+    DeleteObject(info.hbmColor);
+    DeleteObject(info.hbmMask);
+    return icon;
 }
 
 void ImageElement::placed(Motion) {
