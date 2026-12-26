@@ -2,7 +2,6 @@
 #include <winver.h>
 
 @APP_ICON_LINE@
-1 24 "app.manifest"
 
 // The win32 package reads it, and gives it to the taskbar and to the notifications.
 COMPOSI_APP_ID RCDATA { L"@APP_ID@\0" }

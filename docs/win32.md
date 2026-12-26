@@ -96,7 +96,7 @@ A provider can live longer than its element, and then each call fails.
 These parts still need a test:
 
 - Windows 10, version 1809
-- The `SystemTray`, `show_notification`, `GlobalShortcut`, the place of a `Window`, and `composi_add_app`. Their code was not compiled yet
+- A click on a notification, and on its buttons
 - The Japanese input method. The Chinese one works
 - A real screen reader, such as Narrator
 - A touch screen

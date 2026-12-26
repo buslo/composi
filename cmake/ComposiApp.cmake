@@ -95,7 +95,6 @@ function(composi_add_windows_app target folder)
   string(REPLACE "." "," APP_VERSION_NUMBERS "${APP_VERSION}")
   configure_file("${COMPOSI_APP_DIR}/app.manifest.in" "${folder}/app.manifest" @ONLY)
   configure_file("${COMPOSI_APP_DIR}/app.rc.in" "${folder}/app.rc" @ONLY)
-  target_sources(${target} PRIVATE "${folder}/app.rc")
+  target_sources(${target} PRIVATE "${folder}/app.rc" "${folder}/app.manifest") # CMake gives the manifest to the linker
   set_property(SOURCE "${folder}/app.rc" PROPERTY INCLUDE_DIRECTORIES "${folder}")
-  target_link_options(${target} PRIVATE "LINKER:/manifest:no") # it is in app.rc
 endfunction()
