@@ -230,6 +230,7 @@ int composi::ui::run(NodeBuilder content) {
         [app run];
         [NSEvent removeMonitor:keys];
         app.delegate = nil;
+        save_all_settings();
     }
     return 0;
 }

@@ -3,7 +3,10 @@
 #include "graphics.hpp"
 #include "win32.hpp"
 
+#include <shlobj.h>
+
 #include <array>
+#include <filesystem>
 #include <string>
 #include <utility>
 
@@ -50,6 +53,18 @@ std::string shortcut_label(Shortcut const &shortcut) {
     }
     bool const ctrl = shortcut.command || shortcut.control;
     return std::string(ctrl ? "Ctrl+" : "") + (shortcut.option ? "Alt+" : "") + (shortcut.shift ? "Shift+" : "") + label;
+}
+
+std::filesystem::path app_data_folder() {
+    PWSTR folder = nullptr;
+    winrt::check_hresult(SHGetKnownFolderPath(
+       FOLDERID_LocalAppData,
+       0,
+       nullptr,
+       &folder));
+    std::filesystem::path path(folder);
+    CoTaskMemFree(folder);
+    return path;
 }
 
 Shortcut back_shortcut() {

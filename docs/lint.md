@@ -36,7 +36,7 @@ The first five rules need the types of the code. They check the files of the las
 ## The order of a component body
 
 1. The environment, which is `current()` of a `Local`
-2. `State`, and what holds one: `remember()`, `Draft`, `NavigationPath`, and `UndoHistory`
+2. `State`, and what holds one: `remember()`, `Draft`, `NavigationPath`, `UndoHistory`, `Toasts`, and `SettingsStore`
 3. `Derived`
 4. Queries and mutations
 5. Local variables, and the loops that fill them

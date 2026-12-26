@@ -102,15 +102,17 @@ std::vector<Note> sample_notes();
 
 /// The state of the app. A copy shares the same State.
 struct Notebook {
+    SettingsStore settings{"example.notes"}; // the look of the window, for the next start
     NavigationPath<Route> path{FolderList{}};
     State<std::vector<Note>> notes{sample_notes()};
     State<int> next_id{100};
     State<std::optional<int>> last_open{std::nullopt};
-    State<bool> sidebar_hidden{false};
+    State<bool> sidebar_hidden = settings.state("sidebar_hidden", false);
     State<std::string> search{""};
     UndoHistory history;
-    State<double> list_width{300.0};
-    State<std::optional<Appearance>> theme{std::nullopt}; // nothing follows the system
+    State<double> sidebar_width = settings.state("sidebar_width", 210.0);
+    State<double> list_width = settings.state("list_width", 300.0);
+    State<std::optional<Appearance>> theme = settings.state("theme", std::optional<Appearance>{}); // nothing follows the system
 
     std::vector<Note> in(Folder folder) const;
     std::vector<Note> found_in(Folder folder) const; // only the ones with the text of the search

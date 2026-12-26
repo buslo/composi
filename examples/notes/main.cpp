@@ -41,7 +41,6 @@ int main() {
             all.path.select(NoteList{Folder::All});
             return all;
         });
-        State width{210.0};
         State transition{NavigationTransition::Slide};
 
         MenuBar([=] {
@@ -136,7 +135,7 @@ int main() {
                        title_bar(book);
                        NavigationSplitView(
                           book.path,
-                          width,
+                          book.sidebar_width,
                           options,
                           {
                               [=](FolderList) {

@@ -91,7 +91,7 @@ Part part_of_variable(CXCursor variable) {
     if (type.ends_with("Configuration")) {
         return Part::Local; // it can read the environment for one of its members
     }
-    Part part = is("State") || is("Draft") || is("NavigationPath") || is("UndoHistory") ? Part::State : Part::Local;
+    Part part = is("State") || is("Draft") || is("NavigationPath") || is("UndoHistory") || is("Toasts") || is("SettingsStore") ? Part::State : Part::Local;
     each(variable, false, [&](CXCursor cursor) {
         if (clang_getCursorKind(cursor) != CXCursor_CallExpr) {
             return;

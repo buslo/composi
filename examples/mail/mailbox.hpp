@@ -20,14 +20,18 @@ struct Mailbox {
     std::shared_ptr<Server> server;
     Mutation<ChangeMail> change;
 
+    ui::SettingsStore settings{"example.heron"}; // the look of the window, for the next start
+
     ui::NavigationPath<Route> path{FolderList{}};
     State<std::string> search{""};
     ui::UndoHistory history{}; // of the moves between the folders
     State<bool> only_unread{false};
-    State<std::optional<ui::Appearance>> theme{std::nullopt}; // nothing follows the system
-    State<bool> sidebar_hidden{false};
-    State<double> sidebar_width{210.0};
-    State<double> list_width{330.0};
+    State<std::optional<ui::Appearance>> theme = settings.state(
+       "theme",
+       std::optional<ui::Appearance>{}); // nothing follows the system
+    State<bool> sidebar_hidden = settings.state("sidebar_hidden", false);
+    State<double> sidebar_width = settings.state("sidebar_width", 210.0);
+    State<double> list_width = settings.state("list_width", 330.0);
     State<bool> offline{false};
 
     ui::Toasts toasts{};

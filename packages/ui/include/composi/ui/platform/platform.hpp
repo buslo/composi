@@ -3,6 +3,7 @@
 #include "composi/ui/menu.hpp"
 #include "composi/ui/style.hpp"
 
+#include <filesystem>
 #include <functional>
 #include <string>
 
@@ -35,5 +36,11 @@ void run_after(double seconds,
 /// Tells VoiceOver or Narrator to read a text now. An urgent one interrupts the text before it.
 void announce(std::string const &text,
               bool urgent);
+
+/// The folder of the user where each app keeps its data.
+std::filesystem::path app_data_folder();
+
+/// Writes the changes of each SettingsStore. The platform calls it at the end of run().
+void save_all_settings();
 
 } // namespace composi::ui

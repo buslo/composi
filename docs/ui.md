@@ -295,6 +295,27 @@ An "Undo" needs a key, because `history.undo()` goes back one step, and that ste
 VoiceOver and Narrator read each new toast. A toast does not take the focus, so use an `Alert` if the user must answer.
 A `ToastStyle` changes the look: `screen() | ShowToasts{toasts} | my_toast_style`.
 
+## Settings
+
+A `SettingsStore` gives a `State` that has its last value again after the next start of the app:
+
+```cpp
+SettingsStore const store{"com.example.heron"};
+State<double> const width = store.state("sidebar_width", 210.0);
+```
+
+Everything else is the same as for a normal `State`, so a `SplitView` can write its width into it. A value is a bool, a number, an enum, a text, or a `std::optional` of one of them.
+
+The store has one file, `settings.json`, in a folder with its name. That folder is in `~/Library/Application Support` on macOS, and in `%LOCALAPPDATA%` on Windows.
+The app writes the file one second after a change, and at the end of `run()`. These rules protect the data of the user:
+
+- The file has only the values that changed. A new version of the app can thus change an initial value.
+- A key that the app does not know stays in the file, for example after the user goes back to an older version.
+- A file with an error in it gets the name `settings.json.unreadable-1`, and the app starts with the initial values.
+- The file is not for a password, because other programs of the user can read it.
+
+An enum is a number in the file, so do not change the order of its values. A test can use its own file with `SettingsStore::at(path)`.
+
 ## Drafts
 
 A `Draft` is a copy of a value, for a form with a "Save" button:

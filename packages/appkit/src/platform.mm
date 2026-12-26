@@ -6,6 +6,7 @@
 
 #include <array>
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <string>
 #include <utility>
@@ -59,6 +60,11 @@ void run_after(double seconds,
        ^{
            task();
        });
+}
+
+std::filesystem::path app_data_folder() {
+    NSURL *folder = [NSFileManager.defaultManager URLsForDirectory:NSApplicationSupportDirectory inDomains:NSUserDomainMask].firstObject;
+    return folder.fileSystemRepresentation;
 }
 
 void announce(std::string const &text,

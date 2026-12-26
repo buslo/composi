@@ -188,6 +188,7 @@ int run(NodeBuilder content) {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); // fails if a manifest did it already
     App app(std::move(content));
     app.run();
+    save_all_settings();
     return 0;
 }
 
