@@ -13,8 +13,13 @@
 
 #include <atomic>
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
 #include <functional>
 #include <future>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <span>
@@ -438,6 +443,216 @@ TEST(QueryClient, PreloadsAValue) {
     });
     EXPECT_EQ(seen, std::vector<std::string>{"3"});
     EXPECT_EQ(calls, 1);
+}
+
+namespace {
+
+/// The value is a text with a version, and "bad" cannot be read again.
+struct Saved {
+    static int run(Api &api,
+                   int const &input,
+                   std::stop_token) {
+        ++api.calls;
+        return input;
+    }
+    static std::string save(int const &value) {
+        return "v" + std::to_string(value);
+    }
+    static int restore(std::string const &text) {
+        if (!text.starts_with("v")) {
+            throw std::runtime_error("another version");
+        }
+        return std::stoi(text.substr(1));
+    }
+};
+
+struct SavedPages {
+    struct Input {
+        std::string search;
+        int start = 0;
+        bool operator==(Input const &) const = default;
+    };
+    struct Item {
+        int id = 0;
+        bool operator==(Item const &) const = default;
+    };
+    static std::vector<Item> run(Api &,
+                                 Input const &input,
+                                 std::stop_token) {
+        return {
+            {input.start},
+            {input.start + 1},
+        };
+    }
+    static std::optional<Input> next(Input const &input,
+                                     std::vector<Item> const &) {
+        return Input{input.search, input.start + 2};
+    }
+    static std::string save(std::vector<Item> const &page) {
+        return std::to_string(page.at(0).id);
+    }
+    static std::vector<Item> restore(std::string const &text) {
+        return {{std::stoi(text)}};
+    }
+    static std::string file_name(Input const &input) {
+        return input.search.empty() ? "all" : "";
+    }
+};
+
+/// An empty folder that goes away at the end.
+struct Folder {
+    std::filesystem::path path = std::filesystem::temp_directory_path() / ("composi_query_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    Folder() = default;
+    Folder(Folder const &) = delete;
+    Folder &operator=(Folder const &) = delete;
+    ~Folder() {
+        std::filesystem::remove_all(path);
+    }
+    std::vector<std::filesystem::path> files() const {
+        std::vector<std::filesystem::path> found;
+        if (std::filesystem::exists(path)) {
+            for (auto const &one : std::filesystem::directory_iterator(path)) {
+                found.push_back(one.path());
+            }
+        }
+        return found;
+    }
+    /// One run of an app that shows the value. Returns what it shows.
+    std::vector<std::string> run(std::function<int(int)> answer,
+                                 int input = 3) const {
+        QueryClient const client{
+            {.folder = path},
+        };
+        client.mock<Saved>(std::move(answer));
+        std::vector<std::string> seen;
+        App const app(client, [&] {
+            Query<Saved> const query{input};
+            auto const value = query.value();
+            seen.push_back((value ? std::to_string(*value) : "nothing") + (query.failure() ? " failed" : ""));
+        });
+        return seen;
+    }
+};
+
+} // namespace
+
+TEST(QueryFiles, ShowTheLastValueUntilTheNewOneArrives) {
+    Folder const folder;
+    EXPECT_EQ(folder.run([](int) {
+        return 1;
+    }),
+              (std::vector<std::string>{"nothing", "1"}));
+    EXPECT_EQ(folder.run([](int) {
+        return 2;
+    }),
+              (std::vector<std::string>{"1", "2"}));
+    EXPECT_EQ(folder.run([](int) -> int {
+        throw std::runtime_error("no server");
+    }),
+              (std::vector<std::string>{"2", "2 failed"}));
+    EXPECT_EQ(folder.run(
+                 [](int) {
+                     return 5;
+                 },
+                 4),
+              (std::vector<std::string>{"nothing", "5"})); // another input has another file
+}
+
+TEST(QueryFiles, LeaveATextThatTheMethodCannotRead) {
+    Folder const folder;
+    auto const answer = [](int) {
+        return 1;
+    };
+    folder.run(answer);
+    ASSERT_EQ(folder.files().size(), 1U);
+    std::string text;
+    {
+        std::ifstream stream(folder.files().at(0), std::ios::binary);
+        text.assign(std::istreambuf_iterator<char>(stream), {});
+    }
+    text.replace(
+       text.rfind('v'),
+       1,
+       "x");
+    std::ofstream(folder.files().at(0), std::ios::binary) << text;
+    EXPECT_EQ(folder.run(answer), (std::vector<std::string>{"nothing", "1"}));
+}
+
+TEST(QueryFiles, HaveTheFirstPageOfAList) {
+    Folder const folder;
+    auto const read = [&](std::string const &search) {
+        QueryClient const client{
+            {.folder = folder.path},
+        };
+        client.mock<SavedPages>([](SavedPages::Input const &input) {
+            return std::vector<SavedPages::Item>{
+                {input.start},
+                {input.start + 1},
+            };
+        });
+        std::vector<std::size_t> seen;
+        std::function<void()> more;
+        App const app(client, [&] {
+            PagedQuery<SavedPages> const list{
+                {.search = search},
+            };
+            seen.push_back(list.value() ? list.value()->size() : 0);
+            more = list.load_more;
+        });
+        more();
+        drain();
+        return seen;
+    };
+    EXPECT_EQ(read(""), (std::vector<std::size_t>{0, 2, 4}));
+    EXPECT_EQ(read(""), (std::vector<std::size_t>{1, 2, 4})); // `restore` gives one item
+    EXPECT_EQ(read("a"), (std::vector<std::size_t>{0, 2, 4}));
+    EXPECT_EQ(read("a"), (std::vector<std::size_t>{0, 2, 4})); // an empty file_name
+}
+
+TEST(QueryFiles, ClearRemovesOnlyTheFilesOfTheClient) {
+    Folder const folder;
+    folder.run([](int) {
+        return 1;
+    });
+    std::ofstream(folder.path / "photo.png") << "mine";
+    QueryClient const client{
+        {.folder = folder.path},
+    };
+    client.mock<Saved>([](int) {
+        return 2;
+    });
+    App const app(client, [&] {
+        Query<Saved> const query{3};
+    });
+    client.clear();
+    client.invalidate({QueryKey::of<Saved>()}); // the component still shows it, but the client writes no file
+    drain();
+    ASSERT_EQ(folder.files().size(), 1U);
+    EXPECT_EQ(folder.files().at(0).filename(), "photo.png");
+}
+
+TEST(QueryFiles, TheStartRemovesTheOldestFiles) {
+    Folder const folder;
+    auto const answer = [](int input) {
+        return input;
+    };
+    folder.run(answer, 1);
+    std::filesystem::last_write_time(
+       folder.files().at(0),
+       std::filesystem::file_time_type::clock::now() - 1h);
+    folder.run(answer, 2);
+    ASSERT_EQ(folder.files().size(), 2U);
+    std::uintmax_t const size = std::filesystem::file_size(folder.files().at(0));
+    {
+        QueryClient const client{
+            {
+                .folder = folder.path,
+                .max_bytes = size + 1,
+            },
+        }; // its end waits for the other thread
+    }
+    EXPECT_EQ(folder.files().size(), 1U);
+    EXPECT_EQ(folder.run(answer, 2).front(), "2");
 }
 
 TEST(Preload, LoadsForAQueryThatAppearsLater) {

@@ -171,4 +171,7 @@ private:
     detail::SettingsFile *file_;
 };
 
+/// The folder of the user where each app keeps its data. Make a folder in it with the name of your app.
+std::filesystem::path app_data_folder();
+
 } // namespace composi::ui

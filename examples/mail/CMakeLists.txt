@@ -1,5 +1,6 @@
 add_executable(composi_example_mail
   main.cpp
+  mail_text.cpp
   mailbox.cpp
   model.cpp
   server.cpp

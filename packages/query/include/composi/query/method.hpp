@@ -24,6 +24,12 @@
 ///   static constexpr std::chrono::seconds stale_time{30};  // how long a value is fresh. The default is 5 seconds
 ///   static QueryKey key(int const &id);                    // for client.invalidate(). The default is QueryKey::of<GetProfile>()
 ///
+/// With `save` and `restore`, the value goes into the folder of the QueryClient, and the next start of the app shows it until the new one arrives:
+///   static std::string save(Profile const &value);       // on another thread, in a format that you select
+///   static Profile restore(std::string const &text);     // on the UI thread. It throws if it cannot read the text
+///   static std::string file_name(Input const &input);    // a different text for each input, or an empty one for a value that stays in memory
+/// `file_name` is only necessary if the input is a struct. A PagedQuery saves its first page.
+///
 /// A method that reads a list one page at a time, for a PagedQuery, needs `next`. `run` returns a std::vector, or a type with a vector `items`,
 /// and each item has an `id`:
 ///   static std::optional<Input> next(Input const &input, Page const &page);  // the input of the next page, or nothing after the last one

@@ -116,17 +116,21 @@ Component const tray_screen([](Mailbox box) {
                        box.write();
                    });
             }) | Padding{16, 10, 10, 6};
-            mails.match({
-                {when::loading, [] {
-                     Spinner() | Frame{kInfinity, kInfinity};
-                 }},
-                {when::failure, [=](Failure const &failure) {
-                     problem_page(failure.message(), mails.reload);
-                 }},
-                {when::value, [=](std::vector<Mail> const &all) {
-                     mails_page(box, all);
-                 }},
-            });
+            if (auto const all = mails.value()) {
+                if (auto const failure = mails.failure()) {
+                    problem_bar(failure->message(), mails.reload);
+                }
+                mails_page(box, *all);
+            } else {
+                mails.match({
+                    {when::loading, [] {
+                         Spinner() | Frame{kInfinity, kInfinity};
+                     }},
+                    {when::failure, [=](Failure const &failure) {
+                         problem_page(failure.message(), mails.reload);
+                     }},
+                });
+            }
             Divider();
             Button("Open Heron", [=] {
                 box.open_window();

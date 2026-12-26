@@ -15,4 +15,16 @@ Component const problem_page([](std::string text,
     }) | Frame{kInfinity, kInfinity};
 });
 
+Component const problem_bar([](std::string text,
+                               std::function<void()> retry) {
+    Row({.spacing = 8}, [=] {
+        Text(text)
+           | Font{.size = 12}
+           | Foreground{foreground::muted}
+           | MaxLines{2};
+        Spacer();
+        Button("Try again", retry);
+    }) | Padding{12, 6};
+});
+
 } // namespace mail

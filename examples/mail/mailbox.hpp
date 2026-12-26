@@ -34,7 +34,7 @@ struct Mailbox {
     State<double> sidebar_width = settings.state("sidebar_width", 210.0);
     State<std::string> window_place = settings.state("window", "");
     State<double> list_width = settings.state("list_width", 330.0);
-    State<bool> offline{false};
+    State<bool> offline = settings.state("offline", false); // also after the next start, to show the values of the files
 
     State<bool> window_open{true};
     State<bool> tray_open{false}; // the small window at the icon in the menu bar

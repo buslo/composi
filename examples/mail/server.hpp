@@ -1,5 +1,6 @@
 #pragma once
 
+#include "mail_text.hpp"
 #include "model.hpp"
 
 #include "composi/query/key.hpp"
@@ -39,7 +40,7 @@ private:
     std::vector<Mail> mails_ = sample_mails();
 };
 
-// The requests. All keys start with "mails".
+// The requests. All keys start with "mails". The ones with `save` show their last value after the next start.
 
 /// The messages of a folder, 25 at a time.
 struct ListMails {
@@ -62,6 +63,16 @@ struct ListMails {
                                  std::stop_token stop);
     static std::optional<Input> next(Input const &input,
                                      std::vector<Mail> const &page);
+    static std::string save(std::vector<Mail> const &page) {
+        return text_of(page);
+    }
+    static std::vector<Mail> restore(std::string const &text) {
+        return mails_of(text);
+    }
+    /// Not for a search, because each letter would make a file.
+    static std::string file_name(Input const &input) {
+        return input.search.empty() ? std::to_string(static_cast<int>(input.folder)) : "";
+    }
 };
 
 struct GetMail {
@@ -75,6 +86,12 @@ struct GetMail {
     static Mail run(Server &server,
                     int const &id,
                     std::stop_token stop);
+    static std::string save(Mail const &mail) {
+        return text_of({mail});
+    }
+    static Mail restore(std::string const &text) {
+        return mails_of(text).at(0);
+    }
 };
 
 /// The number next to each folder, in the order of kFolders.
@@ -84,6 +101,8 @@ struct CountMails {
     }
     static std::array<int, kFolders.size()> run(Server &server,
                                                 std::stop_token stop);
+    static std::string save(std::array<int, kFolders.size()> const &counts);
+    static std::array<int, kFolders.size()> restore(std::string const &text);
 };
 
 /// Changes the parts that have a value.

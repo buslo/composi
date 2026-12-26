@@ -3,6 +3,7 @@
 #include "composi/query/failure.hpp"
 #include "composi/query/key.hpp"
 #include "composi/query/method.hpp"
+#include "composi/query/query_files.hpp"
 
 #include "composi/composition/component.hpp"
 #include "composi/composition/local.hpp"
@@ -20,6 +21,7 @@
 #include <memory>
 #include <optional>
 #include <stop_token>
+#include <string>
 #include <type_traits>
 #include <typeindex>
 #include <typeinfo>
@@ -107,10 +109,15 @@ protected:
     virtual void take(std::shared_ptr<void const> value) = 0;
     /// Makes the visible value again, from the one of the server and the patches.
     virtual void refresh() = 0;
+    /// Writes the value of the server into the folder of the client.
+    virtual void save(QueryCore &) const {}
     /// Gives up the request for one more page, because its place in the list is old, or because nobody needs it.
     virtual void stop_more() {}
     bool is_running() const {
         return running_;
+    }
+    void make_old() {
+        invalid_ = true;
     }
     void changed() {
         version = ++changes_;
@@ -156,7 +163,8 @@ class Reader;
 class QueryCore : public std::enable_shared_from_this<QueryCore> {
 public:
     QueryCore(std::shared_ptr<void> session,
-              std::type_index type);
+              std::type_index type,
+              QueryClientOptions options);
     ~QueryCore();
     QueryCore(QueryCore const &) = delete;
     QueryCore &operator=(QueryCore const &) = delete;
@@ -174,6 +182,7 @@ public:
         CurrentScope const none(nullptr); // the State belongs to the cache, and not to the component that asks first
         auto made = std::make_shared<Entry>(input);
         made->self_ = made;
+        made->restore(*this);
         add(made);
         return made;
     }
@@ -204,6 +213,45 @@ public:
     }
 
     void invalidate(std::vector<QueryKey> const &keys);
+
+    /// Removes the values that no component shows, and all files. The client writes no file after that.
+    void clear();
+
+    /// The value of the last run of the app, or null.
+    template <class M>
+    std::shared_ptr<OutputOf<M> const> read_file(InputOf<M> const &input) {
+        if constexpr (SavedMethod<M>) {
+            auto const id = files_ ? file_id<M>(input) : std::nullopt;
+            auto const text = id ? files_->read(*id) : std::nullopt;
+            if (text) {
+                try {
+                    return std::make_shared<OutputOf<M> const>(M::restore(*text));
+                } catch (...) {
+                    files_->remove(*id); // for example, an older version of the app wrote it
+                }
+            }
+        }
+        return nullptr;
+    }
+
+    /// Writes a value on another thread. The files of one client keep their order.
+    template <class M>
+    void write_file(InputOf<M> const &input,
+                    std::shared_ptr<OutputOf<M> const> value) {
+        if constexpr (SavedMethod<M>) {
+            if (auto const id = files_ ? file_id<M>(input) : std::nullopt) {
+                run_in_order(
+                   typeid(QueryFiles),
+                   [files = files_, id = *id, value = std::move(value)] {
+                       try {
+                           files->write(id, M::save(*value));
+                       } catch (...) {
+                           log_save_failure(Failure{std::current_exception()});
+                       }
+                   });
+            }
+        }
+    }
 
     /// Runs `body` on another thread. It gets a function that runs the method with an input, one or more times.
     /// With a mock, it runs on the UI thread in the next drain, so a test does not wait.
@@ -283,6 +331,13 @@ public:
     }
 
 private:
+    template <class M>
+    static std::optional<std::string> file_id(InputOf<M> const &input) {
+        auto const name = file_name_of<M>(input);
+        return name ? std::optional(std::string(typeid(M).name()) + " " + *name) : std::nullopt;
+    }
+    static void log_save_failure(Failure const &failure);
+
     class Workers;
     struct Lane;
 
@@ -297,6 +352,7 @@ private:
 
     std::shared_ptr<void> session_;
     std::type_index session_type_;
+    std::shared_ptr<QueryFiles> files_;                // null without a folder
     std::vector<std::shared_ptr<QueryEntry>> entries_; // the newest one is last
     std::map<std::type_index, std::shared_ptr<void const>> mocks_;
     std::map<std::size_t, MutationEnd> mutations_; // the ones that run
@@ -323,6 +379,11 @@ protected:
     void take(std::shared_ptr<void const> next) override {
         server_value_ = std::static_pointer_cast<Stored const>(std::move(next));
         refresh();
+    }
+    /// Takes a value from a file. It is old, so the first component loads it again.
+    void take_old(std::shared_ptr<Stored const> next) {
+        value = server_value_ = std::move(next);
+        make_old();
     }
     void refresh() override {
         if (!server_value_) {
@@ -363,8 +424,16 @@ public:
     std::shared_ptr<Shown const> shown() const {
         return this->value;
     }
+    void restore(QueryCore &core) {
+        if (auto saved = core.template read_file<M>(input)) {
+            this->take_old(std::move(saved));
+        }
+    }
 
 protected:
+    void save(QueryCore &core) const override {
+        core.template write_file<M>(input, this->server_value_);
+    }
     void *patched_part(Shown &all) const override {
         return &all;
     }
@@ -390,6 +459,7 @@ struct Pages {
     std::vector<ItemOf<M>> items;
     std::optional<InputOf<M>> next; // nothing after the last page
     std::size_t count = 0;
+    std::shared_ptr<OutputOf<M> const> first; // the page for the file, or null if the method has no `save`
 
     void add(InputOf<M> const &input,
              OutputOf<M> const &page) {
@@ -403,11 +473,16 @@ struct Pages {
             }
         }
         next = M::next(input, page);
+        if (SavedMethod<M> && count == 0) {
+            first = std::make_shared<OutputOf<M> const>(page);
+        }
         ++count;
     }
-    bool operator==(Pages const &) const
+    bool operator==(Pages const &other) const
         requires std::equality_comparable<ItemOf<M>>
-    = default;
+    {
+        return items == other.items && next == other.next && count == other.count;
+    }
 };
 
 /// The pages of a PagedQuery. A load reads all pages again that the list has, one after the other, so the user keeps the place.
@@ -429,6 +504,14 @@ public:
 
     std::shared_ptr<Shown const> shown() const {
         return this->value ? std::shared_ptr<Shown const>(this->value, &this->value->items) : nullptr;
+    }
+
+    void restore(QueryCore &core) {
+        if (auto const page = core.template read_file<M>(input)) {
+            auto all = std::make_shared<Pages<M>>();
+            all->add(input, *page);
+            this->take_old(std::move(all));
+        }
     }
 
     void load_more(QueryCore &core) {
@@ -456,6 +539,9 @@ public:
     }
 
 protected:
+    void save(QueryCore &core) const override {
+        core.template write_file<M>(input, this->server_value_->first);
+    }
     void *patched_part(Pages<M> &all) const override {
         return &all.items;
     }
@@ -531,18 +617,29 @@ void preload(QueryCore &core,
 /// Runs the methods, and keeps their values in memory. An app has one for each session, for example for each user:
 ///   QueryClient const client{std::make_shared<Api>(token)};
 ///   ProvideQueries(client, [=] { ... });
+/// With a folder, the app has its last data again after the next start. See `save` in method.hpp:
+///   QueryClient const client{api, {.folder = ui::app_data_folder() / "com.example.heron" / "cache" / user_id}};
 /// A copy shares the same client. The end of the last copy waits for the requests that still run.
 /// Only the UI thread can use it.
 class QueryClient {
 public:
     /// `session` is the first parameter of `run` in each method.
     template <class Session>
-    explicit QueryClient(std::shared_ptr<Session> session)
-        : core_(std::make_shared<detail::QueryCore>(std::move(session), typeid(Session))) {}
+    explicit QueryClient(std::shared_ptr<Session> session,
+                         QueryClientOptions options = {})
+        : core_(std::make_shared<detail::QueryCore>(
+             std::move(session),
+             typeid(Session),
+             std::move(options))) {}
 
     /// A client that only has mocks.
     QueryClient()
-        : core_(std::make_shared<detail::QueryCore>(nullptr, typeid(void))) {}
+        : QueryClient(QueryClientOptions{}) {}
+    explicit QueryClient(QueryClientOptions options)
+        : core_(std::make_shared<detail::QueryCore>(
+             nullptr,
+             typeid(void),
+             std::move(options))) {}
 
     /// The same as a Preload, for code that is not in a component.
     template <QueryMethod M>
@@ -553,6 +650,12 @@ public:
     /// Makes each value old whose key starts with one of `keys`. The ones that a component shows load again at once.
     void invalidate(std::vector<QueryKey> const &keys) const {
         core_->invalidate(keys);
+    }
+
+    /// Removes the values from the memory and from the folder. Call it when the user signs out, and then make a new client.
+    /// The values that a component shows stay until it goes away. This client writes no file after the call.
+    void clear() const {
+        core_->clear();
     }
 
     /// Replaces the request of a method, for a test or a preview: `client.mock<GetProfile>([](int id) { return Profile{id}; })`.

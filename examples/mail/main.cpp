@@ -37,6 +37,7 @@ Component const mail_app([](std::shared_ptr<Server> server) {
             .receive = receive,
         };
         all.path.select(MailList{Folder::Inbox});
+        server->offline = all.offline.peek();
         return all;
     });
 
@@ -167,7 +168,10 @@ Component const mail_app([](std::shared_ptr<Server> server) {
 
 int main() {
     auto const server = std::make_shared<Server>();
-    QueryClient const client{server};
+    QueryClient const client{
+        server,
+        {.folder = app_data_folder() / "example.heron" / "cache"},
+    };
     return run([=] {
         ProvideQueries(client, [=] {
             mail_app(server);

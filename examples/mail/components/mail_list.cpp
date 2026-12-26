@@ -134,47 +134,51 @@ Component const mail_list([](Mailbox box,
     };
 
     Column([=] {
-        mails.match({
-            {when::loading, [] {
-                 Spinner() | Frame{kInfinity, kInfinity};
-             }},
-            {when::failure, [=](Failure const &failure) {
-                 problem_page(failure.message(), mails.reload);
-             }},
-            {when::value, [=](std::vector<Mail> const &) {
-                 if (ids.empty() && !mails.has_more()) {
-                     Text("No messages here")
-                        | Foreground{foreground::muted}
-                        | Frame{kInfinity, kInfinity};
-                     return;
-                 }
-                 List(
-                    ids,
-                    {box.open(), [=](int id) {
-                         box.show(find(id));
-                     }},
-                    [=](int id) {
-                        mail_row(find(id));
-                    },
-                    {
-                        .spacing = 6,
-                        .padding = {12, 0, 12, 12},
-                        .around_row = [=](int id, Chain row) {
-                            return card(
-                                      box,
-                                      find(id),
-                                      std::move(row))
-                                   | OnHover{[=] {
-                                         preload(id);
-                                     }};
-                        },
-                        .footer = [=] {
-                            LoadMoreRow(mails);
-                        },
-                    })
-                    | mail_rows;
-             }},
-        });
+        if (!all) {
+            mails.match({
+                {when::loading, [] {
+                     Spinner() | Frame{kInfinity, kInfinity};
+                 }},
+                {when::failure, [=](Failure const &failure) {
+                     problem_page(failure.message(), mails.reload);
+                 }},
+            });
+            return;
+        }
+        if (auto const failure = mails.failure()) {
+            problem_bar(failure->message(), mails.reload);
+        }
+        if (ids.empty() && !mails.has_more()) {
+            Text("No messages here")
+               | Foreground{foreground::muted}
+               | Frame{kInfinity, kInfinity};
+            return;
+        }
+        List(
+           ids,
+           {box.open(), [=](int id) {
+                box.show(find(id));
+            }},
+           [=](int id) {
+               mail_row(find(id));
+           },
+           {
+               .spacing = 6,
+               .padding = {12, 0, 12, 12},
+               .around_row = [=](int id, Chain row) {
+                   return card(
+                             box,
+                             find(id),
+                             std::move(row))
+                          | OnHover{[=] {
+                                preload(id);
+                            }};
+               },
+               .footer = [=] {
+                   LoadMoreRow(mails);
+               },
+           })
+           | mail_rows;
     }) | NavigationTitle{info.name}
        | NavigationActions{[=] {
              if (all) {

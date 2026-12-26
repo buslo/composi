@@ -114,6 +114,38 @@ For a list with pages, it loads the first page.
 
 A value is fresh for only 5 seconds by default. A `Query` that appears later still shows the value at once, and loads it again behind it.
 
+## Files
+
+With a folder, an app shows its last data at once after a start, also without a network:
+
+```cpp
+QueryClient const client{api, {.folder = app_data_folder() / "com.example.heron" / "cache" / user_id}};
+
+struct GetMail {
+    static Mail run(Api &api, int const &id, std::stop_token stop);
+    static std::string save(Mail const &mail);
+    static Mail restore(std::string const &text);
+};
+```
+
+Only a method with `save` and `restore` has files. The app selects the format, so this package needs no JSON library.
+The components do not change. The value from the file is always old, so a `Query` loads the new one behind it.
+
+| Case | Result |
+| --- | --- |
+| The load fails | `value()` has the value of the file, and `failure()` has the error. `match` shows the error, so look at `value()` first |
+| `restore` throws, for example after an update of the app | The file goes away, and the app loads the value as without a file |
+| A list with pages | The file has the first page |
+| A mutation | The file changes with the next load of the value, and not with the optimistic change |
+| The input is a struct | The method needs `file_name(input)`. An empty name keeps the value in memory, for example for a search |
+| The files have more than 50 MB | The next start of a client removes the oldest ones. `.max_bytes` changes the size |
+
+`client.clear()` removes the values and the files, for example when the user signs out. The client then writes no file, because a request that still runs could bring the data back.
+Make a new client after it, and give each user an own folder.
+
+The UI thread reads a file, because the value must be there for the first frame. Another thread calls `save` and writes the file.
+A file is not encrypted, so do not save a password or a token.
+
 ## Mutations
 
 ```cpp
@@ -179,7 +211,7 @@ The compiler does not find a missing case. An error without `when::failure` thus
 
 ## Examples
 
-The mail example uses all parts: pages, a search, counts, a preload of the message or the folder below the pointer, moves with an undo, and an editor that keeps its text after an error. Its server is in memory, and the menu "Server" turns it off.
+The mail example uses all parts: pages, a search, counts, a preload of the message or the folder below the pointer, files for the next start, moves with an undo, and an editor that keeps its text after an error. Its server is in memory, and the menu "Server" turns it off. It stays off after the next start, so you can see the values of the files.
 The chat example reads and sends messages, and the form in the controls example saves a `Draft`.
 
 ## Tests

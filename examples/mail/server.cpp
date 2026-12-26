@@ -5,6 +5,7 @@
 #include <chrono>
 #include <cstddef>
 #include <optional>
+#include <sstream>
 #include <stdexcept>
 #include <stop_token>
 #include <string>
@@ -107,6 +108,26 @@ std::array<int, kFolders.size()> CountMails::run(Server &server,
         }
         return counts;
     });
+}
+
+std::string CountMails::save(std::array<int, kFolders.size()> const &counts) {
+    std::string text;
+    for (int const count : counts) {
+        text += std::to_string(count) + " ";
+    }
+    return text;
+}
+
+std::array<int, kFolders.size()> CountMails::restore(std::string const &text) {
+    std::istringstream stream(text);
+    std::array<int, kFolders.size()> counts{};
+    for (int &count : counts) {
+        stream >> count;
+    }
+    if (!stream) {
+        throw std::runtime_error("The text is not complete");
+    }
+    return counts;
 }
 
 void ChangeMail::run(Server &server,

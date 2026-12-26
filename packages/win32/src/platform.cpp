@@ -1,4 +1,5 @@
 #include "composi/ui/platform/platform.hpp"
+#include "composi/ui/settings.hpp"
 
 #include "graphics.hpp"
 #include "win32.hpp"

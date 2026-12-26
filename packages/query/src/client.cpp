@@ -87,6 +87,7 @@ void QueryEntry::finish(QueryCore &core,
             return one.ended_in && run_ > *one.ended_in;
         });
         take(std::move(value));
+        save(core);
     }
     if (invalid_ && observers_ > 0) {
         load(core); // the data changed while the request ran
@@ -190,10 +191,18 @@ private:
 };
 
 QueryCore::QueryCore(std::shared_ptr<void> session,
-                     std::type_index type)
+                     std::type_index type,
+                     QueryClientOptions options)
     : session_(std::move(session)),
       session_type_(type),
-      workers_(std::make_unique<Workers>()) {}
+      files_(options.folder.empty() ? nullptr : std::make_shared<QueryFiles>(std::move(options))),
+      workers_(std::make_unique<Workers>()) {
+    if (files_) {
+        run([files = files_] {
+            files->remove_oldest();
+        });
+    }
+}
 
 QueryCore::~QueryCore() {
     for (auto const &entry : entries_) {
@@ -283,6 +292,26 @@ void QueryCore::invalidate(std::vector<QueryKey> const &keys) {
             entry->invalidate(*this);
         }
     }
+}
+
+void QueryCore::clear() {
+    if (files_) {
+        std::exchange(files_, nullptr)->close();
+    }
+    std::erase_if(entries_, [](auto const &entry) {
+        if (entry->observers_ > 0) {
+            return false;
+        }
+        entry->stop();
+        return true;
+    });
+}
+
+void QueryCore::log_save_failure(Failure const &failure) {
+    std::fprintf(
+       stderr,
+       "composi: `save` of a method failed: %s\n",
+       failure.message().c_str());
 }
 
 QueryClient const &current_query_client() {

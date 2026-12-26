@@ -165,18 +165,22 @@ Component const reader([](Mailbox box,
     Query<GetMail> const mail{id};
     auto const value = mail.value();
 
-    Box([=] {
-        mail.match({
-            {when::loading, [] {
-                 Spinner() | Frame{kInfinity, kInfinity};
-             }},
-            {when::value, [](Mail const &one) {
-                 mail_text(one);
-             }},
-            {when::failure, [=](Failure const &failure) {
-                 problem_page(failure.message(), mail.reload);
-             }},
-        });
+    Column([=] {
+        if (!value) {
+            mail.match({
+                {when::loading, [] {
+                     Spinner() | Frame{kInfinity, kInfinity};
+                 }},
+                {when::failure, [=](Failure const &failure) {
+                     problem_page(failure.message(), mail.reload);
+                 }},
+            });
+            return;
+        }
+        if (auto const failure = mail.failure()) {
+            problem_bar(failure->message(), mail.reload);
+        }
+        mail_text(*value);
     }) | Toolbar{value ? actions_of(box, *value) : std::vector<ToolbarItem>{}};
 });
 
