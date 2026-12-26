@@ -140,6 +140,7 @@ Component const mail_app([](std::shared_ptr<Server> server) {
                .min_width = 320,
                .min_height = 480,
                .title_bar = false,
+               .place = box.window_place,
                .on_close = [=] {
                    box.window_open = false;
                },

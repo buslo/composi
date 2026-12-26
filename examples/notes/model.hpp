@@ -103,6 +103,7 @@ std::vector<Note> sample_notes();
 /// The state of the app. A copy shares the same State.
 struct Notebook {
     SettingsStore settings{"example.notes"}; // the look of the window, for the next start
+    State<std::string> window_place = settings.state("window", "");
     NavigationPath<Route> path{FolderList{}};
     State<std::vector<Note>> notes{sample_notes()};
     State<int> next_id{100};

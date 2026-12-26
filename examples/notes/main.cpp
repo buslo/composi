@@ -113,6 +113,7 @@ int main() {
                .min_width = 360,
                .min_height = 320,
                .title_bar = false,
+               .place = book.window_place,
            },
            [=] {
                NavigationSplitViewOptions const options{

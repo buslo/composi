@@ -40,6 +40,9 @@ public:
 
     void show_once();
 
+    /// Keeps the place and the size for the next time. Call it after each change by the user.
+    void keep_place() const;
+
     /// Handles the close button. For a panel, also a click outside of it and Escape.
     void request_close();
 
@@ -152,6 +155,9 @@ private:
     void resize(Size content);
     void apply_theme();
     void update_app();
+
+    /// Shows the window at its last place. Returns false if there is none.
+    bool show_at_last_place() const;
     Point point(LPARAM lparam) const;
     bool moves_window(Point at);
     void start_drag(Point at);
@@ -172,6 +178,7 @@ private:
     TrayPanelKind kind_;
     WindowOptions options_;
     bool shown_ = false;
+    bool is_placed_ = false; // a move is now from the user
     bool open_ = true;
     bool active_ = false;
     double scale_ = 1;

@@ -31,6 +31,9 @@ public:
     /// Shows the window the first time, and then returns true. `next` is the place for the window after this one.
     bool show_once(NSPoint &next);
 
+    /// Keeps the place and the size for the next time. Call it after each change by the user.
+    void keep_place() const;
+
     /// Handles the close button. Returns true if the native window can close now.
     bool request_close();
 
@@ -69,6 +72,7 @@ private:
     TrayPanelKind kind_;
     id outside_clicks_ = nil;
     bool shown_ = false;
+    bool is_placed_ = false; // a move is now from the user
     bool open_ = true;
     NSWindow *window_;
     ComposiWindowView *view_;

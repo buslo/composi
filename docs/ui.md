@@ -369,6 +369,14 @@ The app writes the file one second after a change, and at the end of `run()`. Th
 - A file with an error in it gets the name `settings.json.unreadable-1`, and the app starts with the initial values.
 - The file is not for a password, because other programs of the user can read it.
 
+A window opens at its last place, and with its last size, if it has a `State` for them:
+
+```cpp
+Window({.title = "Mail", .place = store.state("window", "")}, [=] { mail(); });
+```
+
+The text is only for the platform that wrote it. If the screen of the window is gone, the system moves the window to another one.
+
 An enum is a number in the file, so do not change the order of its values. A test can use its own file with `SettingsStore::at(path)`.
 
 ## Drafts

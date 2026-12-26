@@ -32,6 +32,7 @@ struct Mailbox {
        std::optional<ui::Appearance>{}); // nothing follows the system
     State<bool> sidebar_hidden = settings.state("sidebar_hidden", false);
     State<double> sidebar_width = settings.state("sidebar_width", 210.0);
+    State<std::string> window_place = settings.state("window", "");
     State<double> list_width = settings.state("list_width", 330.0);
     State<bool> offline{false};
 

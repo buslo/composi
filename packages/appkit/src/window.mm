@@ -375,11 +375,17 @@
 - (void)windowDidMove:(NSNotification *)__unused notification {
     composi::ui::OverlayElement::close_menus(self.window);
     [self placeOverlays];
+    if (_element != nullptr) {
+        _element->keep_place();
+    }
 }
 
 /// AppKit changes the size of the content before the place of the window is final.
 - (void)windowDidResize:(NSNotification *)__unused notification {
     [self placeOverlays];
+    if (_element != nullptr) {
+        _element->keep_place();
+    }
 }
 
 /// The place of a panel depends on the place of the window on the screen.
@@ -917,11 +923,27 @@ bool WindowElement::show_once(NSPoint &next) {
         show_popups();
         return true;
     }
-    [window_ center];
-    next = [window_ cascadeTopLeftFromPoint:next];
+    std::string const place = options_.place.read ? options_.place.read() : "";
+    if (place.empty()) {
+        [window_ center];
+        next = [window_ cascadeTopLeftFromPoint:next];
+    } else {
+        [window_ setFrameFromString:native_string(place)]; // it also moves the window if its screen is gone
+    }
     [window_ makeKeyAndOrderFront:nil];
+    is_placed_ = true;
     show_popups();
     return true;
+}
+
+void WindowElement::keep_place() const {
+    bool const is_full_screen = (window_.styleMask & NSWindowStyleMaskFullScreen) != 0;
+    if (!is_placed_ || !options_.place.write || is_full_screen || window_.miniaturized) {
+        return;
+    }
+    if (std::string const place = window_.stringWithSavedFrame.UTF8String; place != options_.place.read()) {
+        options_.place.write(place);
+    }
 }
 
 bool WindowElement::request_close() {

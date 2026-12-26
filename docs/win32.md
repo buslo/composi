@@ -29,6 +29,7 @@ Windows 8 has only DirectComposition, and Windows 7 has no compositor for the co
 | `MenuBar` | Our own menus below the title bar |
 | `SystemTray` | `Shell_NotifyIcon`, and a `Window` without a frame |
 | `show_notification` | `ToastNotification`. The registry gets the name and the icon of the app at the first one |
+| The place of a `Window` | `GetWindowPlacement` and `SetWindowPlacement` |
 | File dialogs | `IFileDialog` |
 
 A layout element, such as a `Row`, has no visual.
@@ -94,7 +95,7 @@ A provider can live longer than its element, and then each call fails.
 These parts still need a test:
 
 - Windows 10, version 1809
-- The `SystemTray`, `show_notification`, and `composi_add_app`. Their code was not compiled yet
+- The `SystemTray`, `show_notification`, the place of a `Window`, and `composi_add_app`. Their code was not compiled yet
 - The Japanese input method. The Chinese one works
 - A real screen reader, such as Narrator
 - A touch screen

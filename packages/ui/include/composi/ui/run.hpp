@@ -2,12 +2,29 @@
 
 #include "composi/composition/chain.hpp"
 #include "composi/composition/node_builder.hpp"
+#include "composi/reactive/state.hpp"
 
 #include <functional>
 #include <optional>
 #include <string>
+#include <utility>
 
 namespace composi::ui {
+
+/// Where a Window keeps its last place and size. The text is only for the platform that wrote it.
+struct WindowPlace {
+    std::function<std::string()> read = {};
+    std::function<void(std::string)> write = {};
+
+    WindowPlace() = default;
+    WindowPlace(State<std::string> state)
+        : read([=] {
+              return state.peek(); // a move of the window must not run the component again
+          }),
+          write([=](std::string text) {
+              state = std::move(text);
+          }) {}
+};
 
 /// The title, the size, and the close action of a Window.
 struct WindowOptions {
@@ -28,6 +45,11 @@ struct WindowOptions {
     /// The close, minimize, and zoom buttons stay in the top left corner, or in the top right one on Windows, in front of the content.
     /// The user can still move the window by its top edge.
     bool title_bar = true;
+
+    /// The window opens at its last place, with its last size. Give it a State of a SettingsStore:
+    ///   .place = settings.state("window", "")
+    /// `width` and `height` are then only for the first time.
+    WindowPlace place = {};
 
     /// Runs when the user wants to close the window. The window stays open until the app no longer declares it:
     ///   if (*open) { Window({.on_close = [=] { open = false; }}, [] { ... }); }

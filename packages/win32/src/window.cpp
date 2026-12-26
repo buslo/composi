@@ -34,6 +34,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -663,12 +664,15 @@ void WindowElement::show_once() {
     if (std::exchange(shown_, true)) {
         return;
     }
-    ShowWindow(handle_, SW_SHOWNORMAL);
+    if (!show_at_last_place()) {
+        ShowWindow(handle_, SW_SHOWNORMAL);
+    }
     // Windows replaces the first command with the one of the launcher, and "cmake -E env" asks for a hidden window.
     if (IsWindowVisible(handle_) == FALSE) {
         ShowWindow(handle_, SW_SHOWNORMAL);
     }
     SetForegroundWindow(handle_);
+    is_placed_ = true;
     if (is_panel()) {
         set_focus(first_tab_stop(*this)); // the arrow keys of a menu need it
     } else if (focused_ == nullptr) {
@@ -676,6 +680,33 @@ void WindowElement::show_once() {
         collect_stops(*this, stops);
         auto const first = std::ranges::find_if(stops, &Visual::takes_focus_from_click);
         set_focus(first != stops.end() ? *first : nullptr);
+    }
+}
+
+bool WindowElement::show_at_last_place() const {
+    std::istringstream text(options_.place.read ? options_.place.read() : "");
+    WINDOWPLACEMENT place{};
+    place.length = sizeof place;
+    RECT &frame = place.rcNormalPosition;
+    bool is_maximized = false;
+    if (!(text >> frame.left >> frame.top >> frame.right >> frame.bottom >> is_maximized)) {
+        return false;
+    }
+    place.showCmd = is_maximized ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL;
+    return SetWindowPlacement(handle_, &place) != FALSE; // it also moves the window if its screen is gone
+}
+
+void WindowElement::keep_place() const {
+    WINDOWPLACEMENT place{};
+    place.length = sizeof place;
+    if (!is_placed_ || !options_.place.write || IsIconic(handle_) != FALSE || GetWindowPlacement(handle_, &place) == FALSE) {
+        return;
+    }
+    RECT const &frame = place.rcNormalPosition; // of the window before the user made it as large as the screen
+    std::ostringstream text;
+    text << frame.left << ' ' << frame.top << ' ' << frame.right << ' ' << frame.bottom << ' ' << (place.showCmd == SW_SHOWMAXIMIZED);
+    if (text.str() != options_.place.read()) {
+        options_.place.write(text.str());
     }
 }
 
@@ -1324,8 +1355,12 @@ LRESULT WindowElement::message(UINT message,
         return 0;
     case WM_SIZE:
         if (wparam != SIZE_MINIMIZED) {
+            keep_place();
             update_app();
         }
+        return 0;
+    case WM_EXITSIZEMOVE: // the user released the edge or the title bar
+        keep_place();
         return 0;
     case WM_DPICHANGED: {
         scale_ = LOWORD(wparam) / 96.0;
