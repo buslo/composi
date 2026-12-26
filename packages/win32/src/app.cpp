@@ -1,5 +1,6 @@
 #include "app.hpp"
 
+#include "app_info.hpp"
 #include "focus.hpp"
 #include "graphics.hpp"
 #include "loop.hpp"
@@ -225,6 +226,7 @@ void bring_to_front() {
 
 int run(NodeBuilder content) {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); // fails if a manifest did it already
+    register_app();
     App app(std::move(content));
     app.run();
     save_all_settings();

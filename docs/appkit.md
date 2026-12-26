@@ -33,6 +33,10 @@ In full screen, macOS has its own title bar, so the buttons are not in the box.
 
 Each window is the root of its own layout. A `Window` inside another one is an error, because it has no place in that layout.
 
+## The app
+
+`composi_add_app()` makes a bundle, and signs it for this computer only. Another Mac refuses it until you sign it with your own certificate.
+
 ## Layers and views
 
 | Element | On the screen |

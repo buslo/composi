@@ -19,10 +19,10 @@
     "benchmark": "pnpm run build:release && cmake -E env ./build/release/benchmarks/appkit/composi_benchmark_appkit",
     "clean": "cmake -E rm -rf build",
     "example": "pnpm run build && cmake -E env ./build/debug/examples/terminal/composi_example_terminal",
-    "example:appkit": "pnpm run build && cmake -E env ./build/debug/examples/appkit/composi_example_appkit",
-    "example:chat": "pnpm run build && cmake -E env ./build/debug/examples/chat/composi_example_chat",
-    "example:controls": "pnpm run build && cmake -E env ./build/debug/examples/controls/composi_example_controls",
-    "example:mail": "pnpm run build && cmake -E env ./build/debug/examples/mail/composi_example_mail",
-    "example:notes": "pnpm run build && cmake -E env ./build/debug/examples/notes/composi_example_notes"
+    "example:appkit": "cmake --preset debug && cmake --build --preset debug --target composi_example_appkit_run",
+    "example:chat": "cmake --preset debug && cmake --build --preset debug --target composi_example_chat_run",
+    "example:controls": "cmake --preset debug && cmake --build --preset debug --target composi_example_controls_run",
+    "example:mail": "cmake --preset debug && cmake --build --preset debug --target composi_example_mail_run",
+    "example:notes": "cmake --preset debug && cmake --build --preset debug --target composi_example_notes_run"
   }
 }

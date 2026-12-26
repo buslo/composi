@@ -29,6 +29,7 @@ include(CTest)
 include(ComposiPackage)
 include(ComposiAssets)
 include(ComposiNative)
+include(ComposiApp)
 
 # Add a package after the packages that it depends on.
 add_subdirectory(packages/reactive)

@@ -37,7 +37,16 @@ This is a monorepo. pnpm runs the scripts. CMake and Ninja build the code.
 | [`@composi/win32`](packages/win32) | `composi::win32` | The Windows platform for `ui`. It needs Windows 10, version 1809 or later. See [the design](docs/win32.md) |
 | [`@composi/tui`](packages/tui) | `composi::tui` | The terminal platform for macOS and Linux: `Column`, `Row`, `Text`, `Button`, `TextField`, `run`, and `every` |
 
-`composition` links `reactive`. `layout`, `query`, and `tui` link `composition`. `ui` links `layout`, and `appkit` and `win32` link `ui`. An app calls `composi_link_native(<target>)` in CMake to link the one for its system.
+`composition` links `reactive`. `layout`, `query`, and `tui` link `composition`. `ui` links `layout`, and `appkit` and `win32` link `ui`. An app calls `composi_add_app` in CMake, which links the one for its system:
+
+```cmake
+add_executable(mail main.cpp)
+composi_add_app(mail NAME "Heron" ID "com.example.heron" ICON icon.png)
+composi_add_assets(mail assets)
+```
+
+The result is `Heron.app` on macOS and `Heron.exe` on Windows, with a name, an ID, an icon, and a version. The target `mail_run` starts it.
+A program without them, such as a small test, can call only `composi_link_native(<target>)`.
 
 See [the platforms](docs/platforms.md) for the reasons, and for the proposal for Linux.
 

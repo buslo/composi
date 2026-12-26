@@ -1,0 +1,30 @@
+#pragma code_page(65001)
+#include <winver.h>
+
+@APP_ICON_LINE@
+1 24 "app.manifest"
+
+// The win32 package reads it, and gives it to the taskbar and to the notifications.
+COMPOSI_APP_ID RCDATA { L"@APP_ID@\0" }
+COMPOSI_APP_NAME RCDATA { L"@APP_NAME@\0" }
+
+1 VERSIONINFO
+FILEVERSION @APP_VERSION_NUMBERS@
+PRODUCTVERSION @APP_VERSION_NUMBERS@
+FILETYPE VFT_APP
+{
+    BLOCK "StringFileInfo"
+    {
+        BLOCK "040904B0"
+        {
+            VALUE "FileDescription", "@APP_NAME@"
+            VALUE "ProductName", "@APP_NAME@"
+            VALUE "FileVersion", "@APP_VERSION@"
+            VALUE "ProductVersion", "@APP_VERSION@"
+        }
+    }
+    BLOCK "VarFileInfo"
+    {
+        VALUE "Translation", 0x409, 1200
+    }
+}

@@ -93,7 +93,7 @@ A provider can live longer than its element, and then each call fails.
 These parts still need a test:
 
 - Windows 10, version 1809
-- The `SystemTray`. Its code was not compiled yet
+- The `SystemTray` and `composi_add_app`. Their code was not compiled yet
 - The Japanese input method. The Chinese one works
 - A real screen reader, such as Narrator
 - A touch screen
