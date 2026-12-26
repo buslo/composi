@@ -14,12 +14,14 @@
 
 #include "composi/layout/lazy_stack.hpp"
 #include "composi/reactive/drain.hpp"
+#include "composi/ui/platform/open.hpp"
 #include "composi/ui/platform/platform.hpp"
 #include "composi/ui/run.hpp"
 
 #import <QuartzCore/QuartzCore.h>
 
 #include <algorithm>
+#include <filesystem>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -200,6 +202,11 @@ bool App::request_items() {
     return requested;
 }
 
+void App::launch() {
+    launched_ = true;
+    schedule_update();
+}
+
 void App::update() {
     if (updating_) {
         return;
@@ -212,11 +219,11 @@ void App::update() {
         update_layout();
     }
     auto const all = windows();
-    if (NSApp.running) {
+    if (launched_) {
         update_dock(); // before a new window, because only an app in the Dock has a menu bar
     }
     for (WindowElement *window : all) {
-        if (NSApp.running) {
+        if (launched_) {
             bool const is_new = window->show_once(next_place_);
             if (is_new && !window->is_panel() && has_tray()) {
                 [NSApp activateIgnoringOtherApps:YES]; // the panel and the menu of the icon do not make the app active
@@ -244,9 +251,31 @@ void App::update() {
 
 @implementation ComposiAppDelegate
 
+/// A file that starts the app can cause an update before this, and that one shows no window.
+- (void)applicationDidFinishLaunching:(NSNotification *)__unused notification {
+    composi::ui::App::current()->launch();
+}
+
 - (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)__unused sender {
     composi::ui::stop_loop();
     return NSTerminateCancel;
+}
+
+- (void)application:(NSApplication *)__unused app openURLs:(NSArray<NSURL *> *)urls {
+    std::vector<std::filesystem::path> files;
+    for (NSURL *url in urls) {
+        if (url.fileURL) {
+            files.emplace_back(url.fileSystemRepresentation);
+        } else {
+            composi::ui::open_link(url.absoluteString.UTF8String);
+        }
+    }
+    composi::ui::open_files(std::move(files));
+}
+
+/// Without an OnReopen, AppKit shows a minimized window itself.
+- (BOOL)applicationShouldHandleReopen:(NSApplication *)__unused app hasVisibleWindows:(BOOL)__unused visible {
+    return !composi::ui::reopen();
 }
 
 @end
@@ -293,7 +322,6 @@ int composi::ui::run(NodeBuilder content) {
                                                                   MenuBarElement::refresh_all();
                                                                   return event;
                                                               }];
-        schedule_update(); // shows the windows when the loop runs
         [app activateIgnoringOtherApps:YES];
         [app run];
         [NSEvent removeMonitor:keys];

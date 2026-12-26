@@ -75,6 +75,11 @@ struct Mail {
     bool operator==(Mail const &) const = default;
 };
 
+/// The address of a message, for a notification and for other apps.
+inline std::string link_to(int id) {
+    return "heron://mail/" + std::to_string(id);
+}
+
 /// What the pointer carries while the user drags a message.
 struct MailId {
     int value = 0;

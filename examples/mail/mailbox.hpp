@@ -74,6 +74,9 @@ struct Mailbox {
     void receive_mail() const;
 
     void show(Mail const &mail) const;
+
+    /// Shows the message of heron://mail/7, for example from a notification.
+    void open_link(ui::Url const &url) const;
     void show_in(Folder folder,
                  Mail const &mail) const;
     void close(int id) const;

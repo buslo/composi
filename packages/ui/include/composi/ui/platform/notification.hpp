@@ -16,7 +16,9 @@ void post_notification(Notification const &notification);
 void withdraw_notification(std::string const &key);
 
 /// The platform calls it on the UI thread after a click on the message, or on the button with this index.
+/// `link` is the one of the notification, because its functions are gone if it is from an earlier run of the app.
 void notification_clicked(std::string const &key,
-                          std::optional<std::size_t> button);
+                          std::optional<std::size_t> button,
+                          std::string const &link = "");
 
 } // namespace composi::ui

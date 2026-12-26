@@ -19,6 +19,7 @@
     <key>CFBundleVersion</key>
     <string>@APP_VERSION@</string>
     @APP_ICON_KEY@
+    @APP_OPEN_KEYS@
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSPrincipalClass</key>

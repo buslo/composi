@@ -38,6 +38,8 @@ Each window is the root of its own layout. A `Window` inside another one is an e
 `composi_add_app()` makes a bundle, and signs it for this computer only. Another Mac refuses it until you sign it with your own certificate.
 
 A notification uses `UNUserNotificationCenter`, which throws an exception in a program without a bundle. `show_notification()` thus only writes to the log there.
+`LINKS` and `FILES` go into the `Info.plist`, and macOS reads it when the app is in the Applications folder or starts for the first time.
+A file type has the rank `Alternate`, so the app is in "Open With" and does not replace the default app of the user.
 A `GlobalShortcut` uses `RegisterEventHotKey` of Carbon. A monitor of `NSEvent` needs the permission of the user to read all keys, and this function does not.
 
 ## Layers and views

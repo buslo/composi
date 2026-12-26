@@ -21,14 +21,18 @@ std::wstring resource_text(wchar_t const *name) {
     return text != nullptr ? std::wstring(text) : std::wstring(); // app.rc ends the text with a zero
 }
 
-/// CMake puts the icon next to the program, with the same name.
-std::wstring icon_file() {
+std::wstring program_file() {
     std::wstring path(32768, L'\0'); // the longest path of Windows
     path.resize(GetModuleFileNameW(
        nullptr,
        path.data(),
        static_cast<DWORD>(path.size())));
-    std::filesystem::path icon(path);
+    return path;
+}
+
+/// CMake puts the icon next to the program, with the same name.
+std::wstring icon_file() {
+    std::filesystem::path icon(program_file());
     icon.replace_extension(L".png");
     std::error_code problem;
     return std::filesystem::exists(icon, problem) ? icon.wstring() : std::wstring();
@@ -41,6 +45,9 @@ AppInfo const &app_info() {
         .id = resource_text(L"COMPOSI_APP_ID"),
         .name = resource_text(L"COMPOSI_APP_NAME"),
         .icon = icon_file(),
+        .links = resource_text(L"COMPOSI_APP_LINKS"),
+        .files = resource_text(L"COMPOSI_APP_FILES"),
+        .program = program_file(),
     };
     return info;
 }

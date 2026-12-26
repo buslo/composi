@@ -26,7 +26,10 @@ public:
     /// The app that is alive, or null.
     static App *current();
 
-    /// Applies the pending changes and does the layout. If NSApp runs, it also shows the new windows,
+    /// Shows the windows in the next turn of the loop. Call it when NSApp is ready.
+    void launch();
+
+    /// Applies the pending changes and does the layout. After launch(), it also shows the new windows,
     /// and stops NSApp when no window is open and there is no SystemTray.
     void update();
 
@@ -90,6 +93,7 @@ private:
     WindowTree tree_;
     Composition composition_;
     NSPoint next_place_ = NSZeroPoint;
+    bool launched_ = false;
     bool updating_ = false; // a new native window reports its size during an update
     bool requesting_items_ = false;
 };

@@ -28,9 +28,14 @@ namespace wun = winrt::Windows::UI::Notifications;
 constexpr wchar_t const *kGroup = L"composi"; // Windows can remove one notification only with a group
 constexpr std::wstring_view kButtonPrefix = L"button-";
 
+struct Toast {
+    wun::ToastNotification native;
+    bool has_link;
+};
+
 /// The notifications on the screen. Without a reference, Windows does not report their clicks.
-std::unordered_map<std::string, wun::ToastNotification> &toasts() {
-    static auto &all = *new std::unordered_map<std::string, wun::ToastNotification>; // no destructor after the main function
+std::unordered_map<std::string, Toast> &toasts() {
+    static auto &all = *new std::unordered_map<std::string, Toast>; // no destructor after the main function
     return all;
 }
 
@@ -66,6 +71,10 @@ void write_registry() {
 dom::XmlDocument content_of(Notification const &notification) {
     dom::XmlDocument document;
     document.LoadXml(L"<toast><visual><binding template=\"ToastGeneric\"/></visual><actions/></toast>");
+    if (!notification.link.empty()) { // Windows opens it as each other link, and thus also starts the app
+        document.DocumentElement().SetAttribute(L"activationType", L"protocol");
+        document.DocumentElement().SetAttribute(L"launch", wide(notification.link));
+    }
     auto const binding = document.SelectSingleNode(L"/toast/visual/binding");
     for (std::string const *line : {&notification.title, &notification.text}) {
         if (!line->empty()) {
@@ -77,6 +86,7 @@ dom::XmlDocument content_of(Notification const &notification) {
     auto const actions = document.SelectSingleNode(L"/toast/actions");
     for (std::size_t i = 0; i < notification.buttons.size(); ++i) {
         auto const action = document.CreateElement(L"action");
+        action.SetAttribute(L"activationType", L"foreground");
         action.SetAttribute(L"content", wide(notification.buttons[i].label));
         action.SetAttribute(L"arguments", std::wstring(kButtonPrefix) + std::to_wstring(i));
         actions.AppendChild(action);
@@ -110,16 +120,18 @@ void post_notification(Notification const &notification) {
         toast.Tag(tag_of(notification.key));
         toast.Group(kGroup);
         // Windows calls it on a thread of its own.
-        toast.Activated([key = notification.key](wun::ToastNotification const &,
-                                                 winrt::Windows::Foundation::IInspectable const &event) {
+        toast.Activated([key = notification.key, has_link = !notification.link.empty()](wun::ToastNotification const &,
+                                                                                        winrt::Windows::Foundation::IInspectable const &event) {
             auto const button = button_of(event.as<wun::ToastActivatedEventArgs>().Arguments());
             run_later([=] {
                 toasts().erase(key);
-                notification_clicked(key, button);
+                if (button || !has_link) {
+                    notification_clicked(key, button);
+                }
             });
         });
         wun::ToastNotificationManager::CreateToastNotifier(info.id).Show(toast);
-        toasts().insert_or_assign(notification.key, toast);
+        toasts().insert_or_assign(notification.key, Toast{toast, !notification.link.empty()});
     } catch (winrt::hresult_error const &problem) {
         std::fprintf(
            stderr,
@@ -129,10 +141,11 @@ void post_notification(Notification const &notification) {
 }
 
 void withdraw_notification(std::string const &key) {
-    if (toasts().erase(key) == 0) {
+    toasts().erase(key);
+    if (app_info().id.empty()) {
         return;
     }
-    try {
+    try { // also for one from an earlier run of the app
         wun::ToastNotificationManager::History().Remove(
            tag_of(key),
            kGroup,
@@ -142,13 +155,11 @@ void withdraw_notification(std::string const &key) {
 }
 
 void clear_notifications() {
-    if (toasts().empty()) {
-        return;
-    }
-    toasts().clear();
-    try {
-        wun::ToastNotificationManager::History().Clear(app_info().id);
-    } catch (winrt::hresult_error const &) { // nothing is there
+    auto const all = std::exchange(toasts(), {});
+    for (auto const &[key, toast] : all) {
+        if (!toast.has_link) {
+            withdraw_notification(key);
+        }
     }
 }
 

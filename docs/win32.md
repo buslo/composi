@@ -81,6 +81,18 @@ The same is true for a scroll: the app knows the final offset at once, and a laz
 A screen reader also sees only the one `HWND`. Each part that a user can read or use thus has a UI Automation provider.
 A provider can live longer than its element, and then each call fails.
 
+## Links and files
+
+`run()` writes the `LINKS` and the `FILES` of `composi_add_app()` into the registry of the user, below `HKCU\Software\Classes`. An installer must remove them again.
+A file type is only in "Open with", because the user decides which app is the default.
+
+Windows starts a new process for each link and for each file. Such an app thus has one process: the second one finds the first one with a mutex, sends it the request with `WM_COPYDATA`, and ends.
+A second start without a request runs the `OnReopen` of the first process. An app without `LINKS` and `FILES` can run more than one time.
+
+A web page can write the text of a link, so the program reads nothing from the command line after a link.
+
+A notification with a link stays after the app quits. Its buttons do nothing then, but on macOS they open the link.
+
 ## Differences from macOS
 
 - The Command key is Ctrl.
@@ -95,6 +107,7 @@ A provider can live longer than its element, and then each call fails.
 
 These parts still need a test:
 
+- `OnOpenLink`, `OnOpenFiles`, `OnReopen`, and the link of a notification. Their code was not compiled yet
 - Windows 10, version 1809
 - The Japanese input method. The Chinese one works
 - A real screen reader, such as Narrator

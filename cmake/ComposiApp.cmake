@@ -1,4 +1,4 @@
-# composi_add_app(<target> NAME <name> ID <id> [ICON <file.png>] [VERSION <version>])
+# composi_add_app(<target> NAME <name> ID <id> [ICON <file.png>] [VERSION <version>] [LINKS <scheme>...] [FILES <extension>...])
 #
 # Makes a real app from a program with windows, and links the package for this system. Call it before composi_add_assets():
 #   add_executable(mail main.cpp)
@@ -8,19 +8,31 @@
 # On macOS, the result is "Heron.app" with a signature for this computer only. On Windows, it is "Heron.exe" with an icon, a version, and a manifest.
 # ID is the name of the app for the system, such as for its notifications. Do not change it after the first release.
 # ICON is a square PNG with 1024 pixels. VERSION is 1.2.3, and its default is the one of the project.
+# LINKS and FILES are for OnOpenLink and OnOpenFiles: "LINKS heron" opens heron://mail/7, and "FILES txt" adds the app to "Open with" of a text file.
+# With one of them, the app runs only one time on Windows: a second start gives its link or its files to the first one.
 # The target <target>_run builds the app and starts it.
 
 include(ComposiNative)
 set(COMPOSI_APP_DIR "${CMAKE_CURRENT_LIST_DIR}/app")
 
 function(composi_add_app target)
-  cmake_parse_arguments(PARSE_ARGV 1 APP "" "NAME;ID;ICON;VERSION" "")
+  cmake_parse_arguments(PARSE_ARGV 1 APP "" "NAME;ID;ICON;VERSION" "LINKS;FILES")
   if(NOT APP_NAME OR NOT APP_ID)
     message(FATAL_ERROR "composi_add_app: ${target} needs a NAME and an ID")
   endif()
   if(NOT APP_ID MATCHES "^[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$")
     message(FATAL_ERROR "composi_add_app: the ID ${APP_ID} must have parts with letters, digits, and \"-\", and a point between them")
   endif()
+  foreach(scheme IN LISTS APP_LINKS)
+    if(NOT scheme MATCHES "^[a-z][a-z0-9+.-]+$")
+      message(FATAL_ERROR "composi_add_app: the link ${scheme} must have only lowercase letters, digits, \"+\", \"-\", and \".\"")
+    endif()
+  endforeach()
+  foreach(extension IN LISTS APP_FILES)
+    if(NOT extension MATCHES "^[A-Za-z0-9_-]+$")
+      message(FATAL_ERROR "composi_add_app: write the file type ${extension} without a point, such as \"txt\"")
+    endif()
+  endforeach()
   if(NOT APP_VERSION)
     set(APP_VERSION "${PROJECT_VERSION}")
   endif()
@@ -65,6 +77,26 @@ function(composi_add_mac_app target folder)
     target_sources(${target} PRIVATE "${icon}")
     set_source_files_properties("${icon}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
     set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS "${icon}")
+  endif()
+  set(APP_OPEN_KEYS "")
+  if(APP_LINKS)
+    list(TRANSFORM APP_LINKS REPLACE "(.+)" "<string>\\1</string>" OUTPUT_VARIABLE strings)
+    string(JOIN "" strings ${strings})
+    string(APPEND APP_OPEN_KEYS "<key>CFBundleURLTypes</key>
+    <array><dict>
+        <key>CFBundleURLName</key><string>${APP_ID}</string>
+        <key>CFBundleURLSchemes</key><array>${strings}</array>
+    </dict></array>\n    ")
+  endif()
+  if(APP_FILES)
+    list(TRANSFORM APP_FILES REPLACE "(.+)" "<string>\\1</string>" OUTPUT_VARIABLE strings)
+    string(JOIN "" strings ${strings})
+    string(APPEND APP_OPEN_KEYS "<key>CFBundleDocumentTypes</key>
+    <array><dict>
+        <key>CFBundleTypeRole</key><string>Editor</string>
+        <key>LSHandlerRank</key><string>Alternate</string>
+        <key>CFBundleTypeExtensions</key><array>${strings}</array>
+    </dict></array>")
   endif()
   configure_file("${COMPOSI_APP_DIR}/Info.plist.in" "${folder}/Info.plist" @ONLY)
   set_target_properties(${target} PROPERTIES

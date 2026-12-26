@@ -16,8 +16,10 @@
 #include "composi/reactive/remember.hpp"
 #include "composi/reactive/state.hpp"
 
+#include <filesystem>
 #include <optional>
 #include <string>
+#include <vector>
 
 using namespace composi;
 using namespace composi::ui;
@@ -103,6 +105,10 @@ int main() {
                 item("Fade", NavigationTransition::Fade);
                 item("No motion", NavigationTransition::None);
             });
+        });
+
+        OnOpenFiles([=](std::vector<std::filesystem::path> const &files) {
+            book.import(files);
         });
 
         Window(

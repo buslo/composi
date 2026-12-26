@@ -3,9 +3,11 @@
 
 @APP_ICON_LINE@
 
-// The win32 package reads it, and gives it to the taskbar and to the notifications.
+// The win32 package reads it, and gives it to the taskbar, to the notifications, and to the registry.
 COMPOSI_APP_ID RCDATA { L"@APP_ID@\0" }
 COMPOSI_APP_NAME RCDATA { L"@APP_NAME@\0" }
+COMPOSI_APP_LINKS RCDATA { L"@APP_LINKS@\0" }
+COMPOSI_APP_FILES RCDATA { L"@APP_FILES@\0" }
 
 1 VERSIONINFO
 FILEVERSION @APP_VERSION_NUMBERS@

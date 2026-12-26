@@ -94,6 +94,9 @@ Chain card(Mailbox box,
                         box.toggle_star(mail);
                     },
                     {.checked = mail.starred});
+                 MenuItem("Copy link", [=] {
+                     clipboard::set_text(link_to(mail.id));
+                 });
                  MenuDivider();
                  MenuItem(
                     "Archive",

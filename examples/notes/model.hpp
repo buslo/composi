@@ -8,6 +8,7 @@
 #include "composi/reactive/state.hpp"
 
 #include <array>
+#include <filesystem>
 #include <optional>
 #include <string>
 #include <variant>
@@ -138,6 +139,9 @@ struct Notebook {
              std::string const &title,
              std::string const &body) const;
     void remove(int id) const;
+
+    /// Makes a note from the text of each file, and opens the last one. The files do not change.
+    void import(std::vector<std::filesystem::path> const &files) const;
 
     /// Goes to a note from each place in the app, with its folder below it.
     void jump_to(Note const &note) const;

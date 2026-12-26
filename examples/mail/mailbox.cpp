@@ -47,10 +47,7 @@ void Mailbox::receive_mail() const {
         ui::show_notification({
             .title = mail.from,
             .text = mail.subject,
-            .on_click = [=] {
-                box.open_window();
-                box.show_in(Folder::Inbox, mail);
-            },
+            .link = link_to(mail.id),
             .buttons = {
                 {"Mark as read", [=] {
                      box.toggle_unread(mail);
@@ -79,6 +76,20 @@ void Mailbox::show_in(Folder folder,
             .unread = false,
         }); // without an error, because the user did not ask for it
     }
+}
+
+void Mailbox::open_link(ui::Url const &url) const {
+    auto const id = url.number(1);
+    open_window();
+    if (url.part(0) != "mail" || !id) {
+        return;
+    }
+    path.select_on(MailList{Folder::Inbox}, OpenMail{*id}); // the reader shows an error if there is no such message
+    ui::close_notification("mail-" + std::to_string(*id));
+    change({
+        .id = *id,
+        .unread = false,
+    });
 }
 
 void Mailbox::close(int id) const {

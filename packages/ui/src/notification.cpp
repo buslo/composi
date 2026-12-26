@@ -1,5 +1,6 @@
 // The functions of the notifications. The system knows only their keys.
 #include "composi/ui/platform/notification.hpp"
+#include "composi/ui/platform/open.hpp"
 
 #include <cstddef>
 #include <functional>
@@ -37,8 +38,13 @@ void close_notification(std::string const &key) {
 }
 
 void notification_clicked(std::string const &key,
-                          std::optional<std::size_t> button) {
+                          std::optional<std::size_t> button,
+                          std::string const &link) {
     auto const node = open_ones().extract(key); // the system removes it after a click
+    if (!link.empty() && (!button || node.empty())) {
+        open_link(link);
+        return;
+    }
     if (node.empty()) {
         return; // it is from an earlier run of the app
     }

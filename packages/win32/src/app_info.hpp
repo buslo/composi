@@ -8,7 +8,10 @@ namespace composi::ui {
 struct AppInfo {
     std::wstring id; // empty without composi_add_app()
     std::wstring name;
-    std::wstring icon; // the path of a PNG file, or empty
+    std::wstring icon;    // the path of a PNG file, or empty
+    std::wstring links;   // the schemes of LINKS, with a ";" between them
+    std::wstring files;   // the extensions of FILES, in the same form
+    std::wstring program; // the path of the .exe
 };
 
 AppInfo const &app_info();

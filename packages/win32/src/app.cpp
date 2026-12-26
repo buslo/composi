@@ -7,6 +7,7 @@
 #include "loop.hpp"
 #include "menu.hpp"
 #include "notification.hpp"
+#include "open.hpp"
 #include "presentation.hpp"
 #include "scroll.hpp"
 #include "text_input.hpp"
@@ -229,7 +230,11 @@ void bring_to_front() {
 int run(NodeBuilder content) {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); // fails if a manifest did it already
     register_app();
+    if (!start_opening()) {
+        return 0;
+    }
     App app(std::move(content));
+    open_arguments();
     app.run();
     clear_notifications();
     save_all_settings();

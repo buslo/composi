@@ -24,6 +24,7 @@ The headers in `composi/ui/platform` are for a platform package, and not for an 
 | `row_lines.hpp` | The lines between the rows of a `Section` |
 | `secondary_click.hpp` | A right click |
 | `system_tray.hpp` | The icon of a `SystemTray`, and the window next to it. The clicks and the place of the window are in this package |
+| `open.hpp` | The links and the files from other apps. The platform gives them to this package |
 | `notification.hpp` | A native notification. Its functions stay in this package, and the system knows only its key |
 | `window_content.hpp` | The content of a `Window`, with the metrics of the window. The platform gives the values |
 | `app_content.hpp` | The values of the system around the whole content of an app. The platform calls `refresh()` after a change |
@@ -354,6 +355,37 @@ The functions run on the UI thread. They end with the process: on macOS, a later
 A click does not open a window, so `on_click` must do that.
 
 The system needs to know the app, so the program needs `composi_add_app()`. macOS asks the user for the permission at the first notification.
+
+A `.link` replaces `on_click`, and it also works after the app quits:
+
+```cpp
+show_notification({.title = mail.from, .text = mail.subject, .link = "heron://mail/7"});
+```
+
+## Links and files
+
+CMake says what the app can open, and the app says what to do:
+
+```cmake
+composi_add_app(mail NAME "Heron" ID "com.example.heron" LINKS heron FILES eml)
+```
+
+```cpp
+OnOpenLink([=](Url const &url) {   // heron://mail/7?reply=yes
+    if (auto const id = url.number(1); url.part(0) == "mail" && id) {
+        show(*id);
+    }
+});
+OnOpenFiles([=](std::vector<std::filesystem::path> const &files) { import(files); });
+OnReopen([=] { window_open = true; bring_to_front(); });
+```
+
+They are next to the windows, and have no native part. A link that starts the app waits until the windows are there.
+It also waits if no `OnOpenLink` exists, for example until the user signs in.
+
+**Each web page can open a link of the app.** A link must thus only show something. Ask the user before it changes, sends, or deletes data.
+
+`OnReopen` runs when the user starts the app again while it runs. An app with a `SystemTray` needs it, because the app can run without a window.
 
 ## Global shortcuts
 

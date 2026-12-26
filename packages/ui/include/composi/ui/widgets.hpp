@@ -18,6 +18,7 @@
 #include "composi/ui/menu.hpp"              // IWYU pragma: export
 #include "composi/ui/navigation.hpp"        // IWYU pragma: export
 #include "composi/ui/notification.hpp"      // IWYU pragma: export
+#include "composi/ui/open.hpp"              // IWYU pragma: export
 #include "composi/ui/presentation.hpp"      // IWYU pragma: export
 #include "composi/ui/search_field.hpp"      // IWYU pragma: export
 #include "composi/ui/settings.hpp"          // IWYU pragma: export

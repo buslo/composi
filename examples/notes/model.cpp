@@ -2,6 +2,9 @@
 
 #include <algorithm>
 #include <cctype>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <optional>
 #include <string>
 #include <variant>
@@ -152,6 +155,20 @@ void Notebook::add(Folder folder,
            notes = all;
            jump_to(note);
        });
+}
+
+void Notebook::import(std::vector<std::filesystem::path> const &files) const {
+    for (std::filesystem::path const &file : files) {
+        std::ifstream stream(file, std::ios::binary);
+        std::string const text{std::istreambuf_iterator<char>(stream), {}};
+        if (stream) {
+            std::u8string const name = file.stem().u8string();
+            add(
+               Folder::Ideas,
+               std::string(name.begin(), name.end()),
+               text);
+        }
+    }
 }
 
 void Notebook::remove(int id) const {

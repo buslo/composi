@@ -12,6 +12,7 @@
 #include <string>
 
 static NSString *const kButtonPrefix = @"button-";
+static NSString *const kLink = @"link";
 
 /// The center calls it on a thread of its own.
 @interface ComposiNotificationDelegate : NSObject <UNUserNotificationCenterDelegate>
@@ -31,12 +32,17 @@ static NSString *const kButtonPrefix = @"button-";
             withCompletionHandler:(void (^)())done {
     std::string const key = response.notification.request.identifier.UTF8String;
     NSString *action = response.actionIdentifier;
+    NSString *saved = response.notification.request.content.userInfo[kLink];
+    std::string const link = saved != nil ? saved.UTF8String : "";
     std::optional<std::size_t> button;
     if ([action hasPrefix:kButtonPrefix]) {
         button = static_cast<std::size_t>([action substringFromIndex:kButtonPrefix.length].integerValue);
     }
     dispatch_async(dispatch_get_main_queue(), ^{
-        composi::ui::notification_clicked(key, button);
+        composi::ui::notification_clicked(
+           key,
+           button,
+           link);
         done();
     });
 }
@@ -91,6 +97,9 @@ void post_notification(Notification const &notification) {
     content.body = native_string(notification.text);
     content.sound = notification.sound ? UNNotificationSound.defaultSound : nil;
     content.categoryIdentifier = category_for(notification);
+    if (!notification.link.empty()) {
+        content.userInfo = @{kLink : native_string(notification.link)};
+    }
     UNNotificationRequest *request = [UNNotificationRequest requestWithIdentifier:native_string(notification.key) content:content trigger:nil];
     // The system asks the user only the first time.
     [target requestAuthorizationWithOptions:UNAuthorizationOptionAlert | UNAuthorizationOptionSound

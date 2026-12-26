@@ -132,6 +132,13 @@ Component const mail_app([](std::shared_ptr<Server> server) {
            tray_screen(box);
        });
 
+    OnOpenLink([=](Url const &url) {
+        box.open_link(url);
+    });
+    OnReopen([=] {
+        box.open_window();
+    });
+
     // ⌃⌥M opens and closes the small window from any app.
     GlobalShortcut(
        {
