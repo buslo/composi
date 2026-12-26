@@ -1,6 +1,7 @@
 #include "app.hpp"
 
 #include "focus.hpp"
+#include "global_shortcut.hpp"
 #include "input.hpp"
 #include "menu.hpp"
 #include "notification.hpp"
@@ -88,7 +89,7 @@ PlatformHandle App::WindowTree::create(Node const &node,
     PlatformHandle const handle = Tree::create(node, parent);
     auto *element = static_cast<layout::Element *>(handle);
     bool const is_window = dynamic_cast<WindowElement *>(element) != nullptr;
-    bool const at_top = is_window || dynamic_cast<MenuBarElement *>(element) != nullptr || dynamic_cast<TrayIconElement *>(element) != nullptr;
+    bool const at_top = is_window || dynamic_cast<MenuBarElement *>(element) != nullptr || dynamic_cast<TrayIconElement *>(element) != nullptr || dynamic_cast<GlobalShortcutElement *>(element) != nullptr;
     if (at_top == (parent == nullptr)) {
         new_.insert(handle);
         if (auto *transitioning = dynamic_cast<TransitioningElement *>(element)) {
@@ -98,8 +99,8 @@ PlatformHandle App::WindowTree::create(Node const &node,
         return handle;
     }
     destroy(handle);
-    throw std::logic_error(is_window ? "composi: a Window cannot be inside another Window" : at_top ? "composi: a MenuBar and a SystemTray cannot be inside a Window"
-                                                                                                    : "composi: the content of run() can declare only a Window, a MenuBar, or a SystemTray at the top");
+    throw std::logic_error(is_window ? "composi: a Window cannot be inside another Window" : at_top ? "composi: a MenuBar, a SystemTray, and a GlobalShortcut cannot be inside a Window"
+                                                                                                    : "composi: the content of run() can declare only a Window, a MenuBar, a SystemTray, or a GlobalShortcut at the top");
 }
 
 void App::WindowTree::will_remove(PlatformHandle handle) {

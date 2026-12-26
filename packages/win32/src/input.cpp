@@ -5,6 +5,7 @@
 #include <array>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -87,6 +88,17 @@ struct ControlKeysNode : InputNode<KeyElement, KeyAction> {
 };
 
 } // namespace
+
+std::optional<UINT> key_code(std::string const &key) {
+    for (NamedKey const &named : kNamedKeys) {
+        if (named.name == key) {
+            return static_cast<UINT>(named.code);
+        }
+    }
+    std::wstring const letter = wide(key);
+    SHORT const found = letter.size() == 1 ? VkKeyScanW(letter[0]) : SHORT{-1};
+    return found != -1 ? std::optional<UINT>(LOBYTE(found)) : std::nullopt;
+}
 
 KeyPress key_press(WPARAM virtual_key) {
     auto const is_down = [](int key) {

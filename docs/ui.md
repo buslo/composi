@@ -350,6 +350,16 @@ A click does not open a window, so `on_click` must do that.
 
 The system needs to know the app, so the program needs `composi_add_app()`. macOS asks the user for the permission at the first notification.
 
+## Global shortcuts
+
+A `GlobalShortcut` runs a function after a key in any app. It is at the top, next to the windows:
+
+```cpp
+GlobalShortcut({.key = kSpaceKey, .command = false, .option = true}, [=] { tray_open = !*tray_open; });
+```
+
+The other apps do not get this key while the element exists. If another app has it already, a line goes to the log and the key does nothing.
+
 ## Settings
 
 A `SettingsStore` gives a `State` that has its last value again after the next start of the app:

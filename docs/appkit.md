@@ -38,6 +38,7 @@ Each window is the root of its own layout. A `Window` inside another one is an e
 `composi_add_app()` makes a bundle, and signs it for this computer only. Another Mac refuses it until you sign it with your own certificate.
 
 A notification uses `UNUserNotificationCenter`, which throws an exception in a program without a bundle. `show_notification()` thus only writes to the log there.
+A `GlobalShortcut` uses `RegisterEventHotKey` of Carbon. A monitor of `NSEvent` needs the permission of the user to read all keys, and this function does not.
 
 ## Layers and views
 

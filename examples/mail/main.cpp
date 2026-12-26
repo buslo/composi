@@ -131,6 +131,18 @@ Component const mail_app([](std::shared_ptr<Server> server) {
            tray_screen(box);
        });
 
+    // ⌃⌥M opens and closes the small window from any app.
+    GlobalShortcut(
+       {
+           .key = "m",
+           .command = false,
+           .option = true,
+           .control = true,
+       },
+       [=] {
+           box.tray_open = !*box.tray_open;
+       });
+
     if (*box.window_open) {
         Window(
            {

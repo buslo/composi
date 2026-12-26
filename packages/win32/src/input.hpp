@@ -8,12 +8,16 @@
 
 #include <functional>
 #include <optional>
+#include <string>
 
 namespace composi::ui {
 
 /// The key of a WM_KEYDOWN, with the modifiers that are down now. Ctrl is `command`, because it has the same place in the shortcuts of Windows.
 /// The key is empty if composi has no name for it.
 KeyPress key_press(WPARAM virtual_key);
+
+/// The number of a key on the keyboard of the user, or nothing if it has no such key.
+std::optional<UINT> key_code(std::string const &key);
 
 /// The element of OnDrag.
 class DragElement : public layout::WrapperElement, public ContainerPart {

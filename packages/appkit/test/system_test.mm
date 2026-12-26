@@ -1,4 +1,5 @@
-// The parts of the system outside of a window: the notifications and the last place of a window.
+// The parts of the system outside of a window: the notifications, the global shortcuts, and the last place of a window.
+#include "../src/global_shortcut.hpp"
 #include "fixture.hpp"
 
 #include "composi/ui/platform/notification.hpp"
@@ -9,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include <optional>
+#include <stdexcept>
 #include <string>
 
 namespace composi::ui {
@@ -74,6 +76,35 @@ TEST(Notification, ReplacesTheOneWithTheSameKeyAndForgetsAClosedOne) {
     close_notification("c");
     notification_clicked("c", std::nullopt);
     EXPECT_EQ(clicked, "");
+}
+
+TEST(GlobalShortcut, FindsTheNumberOfAKey) {
+    EXPECT_EQ(key_code(kSpaceKey), 49U);
+    EXPECT_TRUE(key_code("m").has_value());
+    EXPECT_FALSE(key_code("no such key").has_value());
+}
+
+TEST(GlobalShortcut, IsAtTheTopOnly) {
+    [NSApplication sharedApplication];
+    Shortcut const shortcut{
+        .key = kEndKey,
+        .shift = true,
+        .option = true,
+        .control = true,
+    };
+    State<bool> on{true};
+    App app([=] {
+        if (*on) {
+            GlobalShortcut(shortcut, [] {});
+        }
+    });
+    app.update();
+    on = false; // gives the key back
+    app.update();
+    EXPECT_THROW(Fixture([=] {
+                     GlobalShortcut(shortcut, [] {});
+                 }),
+                 std::logic_error);
 }
 
 TEST(WindowPlace, OpensAtTheLastPlace) {

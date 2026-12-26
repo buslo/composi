@@ -69,4 +69,10 @@ Chain operator|(Chain chain,
 /// Each SubMenu is one menu, after the standard ones. The standard ones have Quit and the commands for a text.
 Chain MenuBar(NodeBuilder content);
 
+/// Runs `action` after this key in any app, also while no window is open. Declare it next to the windows, in the content of run():
+///   GlobalShortcut({.key = kSpaceKey, .command = false, .option = true}, [=] { tray_open = !*tray_open; });
+/// The key then does nothing else in the other apps, so choose a rare one. If another app has it already, this only writes a line to the log.
+Chain GlobalShortcut(Shortcut shortcut,
+                     std::function<void()> action);
+
 } // namespace composi::ui
