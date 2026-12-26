@@ -28,4 +28,12 @@ void after_layout(std::function<void()> write);
 /// Runs the functions of after_layout(). Returns false if there were none.
 bool run_after_layout();
 
+/// Runs `task` after a time. Only the UI thread can call it.
+void run_after(double seconds,
+               std::function<void()> task);
+
+/// Tells VoiceOver or Narrator to read a text now. An urgent one interrupts the text before it.
+void announce(std::string const &text,
+              bool urgent);
+
 } // namespace composi::ui

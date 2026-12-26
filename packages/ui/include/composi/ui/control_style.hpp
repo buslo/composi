@@ -4,6 +4,7 @@
 #include "composi/composition/node_builder.hpp"
 #include "composi/ui/animation.hpp"
 #include "composi/ui/shape.hpp"
+#include "composi/ui/toast.hpp"
 
 #include <concepts>
 #include <cstddef>
@@ -246,6 +247,31 @@ public:
     static SearchFieldStyle const Rounded; // the default: a gray box
 };
 
+/// The state of one toast.
+struct ToastStyleConfiguration {
+    /// Declares the message. Call it once.
+    std::function<Chain()> text;
+    ToastRole role = ToastRole::Normal;
+
+    /// Declares the label of the action. Call it only with `has_action`, in the content of `action_button`.
+    std::function<Chain()> action_label;
+    bool has_action = false;
+
+    /// Declares the button of the action, with your content. Call it only with `has_action`.
+    std::function<Chain(NodeBuilder content)> action_button;
+
+    /// Declares the button that closes the toast, with your content.
+    std::function<Chain(NodeBuilder content)> close_button;
+};
+
+/// Sets the look of each toast of a ShowToasts inside the element: `screen() | ShowToasts{toasts} | my_toast_style`. The nearest one wins.
+class ToastStyle : public ControlStyle<ToastStyleConfiguration> {
+public:
+    using ControlStyle::ControlStyle;
+
+    static ToastStyle const Panel; // the default: a panel in the material of a popover
+};
+
 /// The state of one button of a Toolbar.
 struct ToolbarStyleConfiguration {
     std::string title;
@@ -427,6 +453,8 @@ Chain operator|(Chain chain,
                 TableStyle style);
 Chain operator|(Chain chain,
                 SearchFieldStyle style);
+Chain operator|(Chain chain,
+                ToastStyle style);
 Chain operator|(Chain chain,
                 ToolbarStyle style);
 Chain operator|(Chain chain,

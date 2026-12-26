@@ -26,6 +26,7 @@
 #include "composi/ui/system_appearance.hpp" // IWYU pragma: export
 #include "composi/ui/tab_view.hpp"          // IWYU pragma: export
 #include "composi/ui/table.hpp"             // IWYU pragma: export
+#include "composi/ui/toast.hpp"             // IWYU pragma: export
 #include "composi/ui/toolbar.hpp"           // IWYU pragma: export
 #include "composi/ui/undo.hpp"              // IWYU pragma: export
 #include "composi/ui/window_metrics.hpp"    // IWYU pragma: export

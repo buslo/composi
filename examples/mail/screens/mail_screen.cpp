@@ -128,16 +128,12 @@ Component const mail_screen([](Mailbox box) {
            | mail_style(box)
            | mail_toolbar
            | mail_search
+           | ShowToasts{box.toasts}
            | Foreground{foreground::primary}
            | Undoable{box.history}
            | Sheet{box.writing, [=] {
                        editor(box);
-                   }}
-           | Alert{
-               .open = box.failed,
-               .title = "The change did not work",
-               .message = *box.problem,
-           };
+                   }};
     });
 });
 

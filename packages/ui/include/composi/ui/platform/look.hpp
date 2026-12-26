@@ -23,6 +23,7 @@ inline constexpr Color kButtonGray{0.5, 0.5, 0.5, 0.25};
 inline constexpr Color kBoxGray{0.5, 0.5, 0.5, 0.12};
 inline constexpr Color kLineGray{0.5, 0.5, 0.5, 0.3};
 inline constexpr Color kTextGray{0.5, 0.5, 0.5};
+inline constexpr Color kErrorRed{0.88, 0.26, 0.24};
 inline constexpr Color kWhite{1, 1, 1};
 
 /// How our own styles show a press and a disabled control.

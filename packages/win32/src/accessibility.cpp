@@ -1,5 +1,6 @@
 #include "accessibility.hpp"
 
+#include "app.hpp"
 #include "click.hpp"
 #include "focus.hpp"
 #include "image.hpp"
@@ -12,6 +13,7 @@
 
 #include "composi/composition/component.hpp"
 #include "composi/ui/platform/locals.hpp"
+#include "composi/ui/platform/platform.hpp"
 
 #include <algorithm>
 #include <array>
@@ -844,6 +846,33 @@ void disconnect_provider(IRawElementProviderSimple &provider) {
 
 com_ptr<IRawElementProviderSimple> element_provider(Visual &visual) {
     return winrt::make<PartProvider>(visual);
+}
+
+void announce(std::string const &text,
+              bool urgent) {
+    App *app = App::current();
+    if (app == nullptr || UiaClientsAreListening() == FALSE) {
+        return;
+    }
+    auto const all = app->windows();
+    auto const active = std::ranges::find(
+       all,
+       GetActiveWindow(),
+       &WindowElement::handle);
+    if (all.empty()) {
+        return;
+    }
+    WindowElement &window = active != all.end() ? **active : *all.front();
+    BSTR const words = SysAllocString(wide(text).c_str());
+    BSTR const activity = SysAllocString(L"");
+    UiaRaiseNotificationEvent(
+       window_provider(window).get(),
+       NotificationKind_Other,
+       urgent ? NotificationProcessing_ImportantAll : NotificationProcessing_All,
+       words,
+       activity);
+    SysFreeString(words);
+    SysFreeString(activity);
 }
 
 void report_focus(Visual &visual) {

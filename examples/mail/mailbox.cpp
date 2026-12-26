@@ -40,7 +40,7 @@ void Mailbox::show(Mail const &mail) const {
         change({
             .id = mail.id,
             .unread = false,
-        }); // without an alert, because the user did not ask for it
+        }); // without an error, because the user did not ask for it
     }
 }
 
@@ -74,11 +74,26 @@ void Mailbox::move(std::vector<Mail> const &list,
 
 namespace {
 
-/// Shows the error of a change that the user asked for.
-auto alert(Mailbox const &box) {
-    return [failed = box.failed, problem = box.problem](Failure const &failure) {
-        problem = failure.message();
-        failed = true;
+std::string folder_name(Folder folder) {
+    auto const info = std::ranges::find(
+       kFolders,
+       folder,
+       &FolderInfo::folder);
+    return info->name;
+}
+
+std::string moved_to(Folder folder) {
+    return "Moved to " + folder_name(folder);
+}
+
+/// Shows the error of a change that the user asked for. It replaces the toast that says that the change is done.
+auto show_error(Mailbox const &box) {
+    return [toasts = box.toasts](Failure const &failure) {
+        toasts.show({
+            .text = "The change did not work. " + failure.message(),
+            .role = ui::ToastRole::Error,
+            .key = "change",
+        });
     };
 }
 
@@ -90,7 +105,12 @@ void Mailbox::put(MailId const &mail,
         return;
     }
     // An undo changes only the folder, so the message keeps its star. The steps must not hold the history, so they do not capture the box.
-    auto const move_to = [change = change, path = path, on_error = alert(*this), id = mail.value](Folder folder) {
+    auto const move_to = [change = change, path = path, toasts = toasts, on_error = show_error(*this), id = mail.value](Folder folder) {
+        // Also after cmd-Z, so that no toast offers the undo of a step that is gone.
+        toasts.show({
+            .text = moved_to(folder),
+            .key = "change",
+        });
         change(
            {
                .id = id,
@@ -101,18 +121,21 @@ void Mailbox::put(MailId const &mail,
             path.pop();
         }
     };
-    auto const info = std::ranges::find(
-       kFolders,
-       target,
-       &FolderInfo::folder);
     history.run(
-       std::string("Move to ") + info->name,
+       "Move to " + folder_name(target),
        [=] {
            move_to(target);
        },
        [=, from = mail.folder] {
            move_to(from);
        });
+    toasts.show({
+        .text = moved_to(target),
+        .action = {"Undo", [history = history] {
+                       history.undo();
+                   }},
+        .key = "change",
+    });
 }
 
 void Mailbox::toggle_star(Mail const &mail) const {
@@ -121,7 +144,7 @@ void Mailbox::toggle_star(Mail const &mail) const {
            .id = mail.id,
            .starred = !mail.starred,
        },
-       {.on_error = alert(*this)});
+       {.on_error = show_error(*this)});
 }
 
 void Mailbox::toggle_unread(Mail const &mail) const {
@@ -130,7 +153,7 @@ void Mailbox::toggle_unread(Mail const &mail) const {
            .id = mail.id,
            .unread = !mail.unread,
        },
-       {.on_error = alert(*this)});
+       {.on_error = show_error(*this)});
 }
 
 void Mailbox::set_offline(bool on) const {

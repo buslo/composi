@@ -12,8 +12,6 @@
 namespace composi::ui {
 namespace {
 
-constexpr Color kErrorRed{0.88, 0.26, 0.24}; // visible on a light and on a dark window
-
 } // namespace
 
 std::string detail::text_of(std::exception_ptr const &error) {

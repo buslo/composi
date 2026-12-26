@@ -278,6 +278,23 @@ A step without a change is not added, so cmd-Z always does something that the us
 
 A text input with the focus has its own undo, and cmd-Z goes to it. The dialog in front uses only an `Undoable` inside it.
 
+## Toasts
+
+A `Toasts` is an object in the model, as an `UndoHistory` is. An event handler shows a message, and `ShowToasts` gives the messages a place in the window:
+
+```cpp
+Window({...}, [=] { mail_screen(box) | ShowToasts{toasts}; });
+toasts.show({.text = "Archived", .action = {"Undo", [=] { history.undo(); }}, .key = "change"});
+toasts.show({.text = failure.message(), .role = ToastRole::Error});
+```
+
+A toast closes after 5 seconds, but not while the pointer is on one of them. An error with an action stays until the user closes it.
+The window has at most three toasts, and one more closes the oldest one. A new toast replaces the open one with the same `key`.
+An "Undo" needs a key, because `history.undo()` goes back one step, and that step belongs only to the last message.
+
+VoiceOver and Narrator read each new toast. A toast does not take the focus, so use an `Alert` if the user must answer.
+A `ToastStyle` changes the look: `screen() | ShowToasts{toasts} | my_toast_style`.
+
 ## Drafts
 
 A `Draft` is a copy of a value, for a form with a "Save" button:

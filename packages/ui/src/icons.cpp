@@ -15,6 +15,8 @@ namespace {
 
 char const *shape(Icon icon) {
     switch (icon) {
+    case Icon::Alert:
+        return R"(<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>)";
     case Icon::Calendar:
         return R"(<path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/>)";
     case Icon::Check:

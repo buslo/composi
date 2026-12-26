@@ -1,5 +1,7 @@
 #pragma once
 
+#include "composi/ui/platform/platform.hpp" // run_after(), which loop.cpp defines
+
 #include <functional>
 
 /// Work for later on the UI thread. It uses the messages of a hidden window, so it also runs while a dialog, a drag, or a
@@ -11,9 +13,5 @@ void start_loop_messages();
 
 /// Runs `task` in the next turn of the loop. Another thread can call it.
 void run_later(std::function<void()> task);
-
-/// Runs `task` after a time. Only the UI thread can call it.
-void run_after(double seconds,
-               std::function<void()> task);
 
 } // namespace composi::ui

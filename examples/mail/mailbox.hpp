@@ -30,8 +30,7 @@ struct Mailbox {
     State<double> list_width{330.0};
     State<bool> offline{false};
 
-    State<bool> failed{false}; // the user sees `problem`
-    State<std::string> problem{""};
+    ui::Toasts toasts{};
 
     /// The mode that the window shows. Only for a component in a Window.
     bool is_dark() const {

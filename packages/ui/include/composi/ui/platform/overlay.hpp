@@ -19,6 +19,10 @@ enum class OverlayKind {
     SubMenu
 }; // on the right side of its anchor
 
+/// The light or dark material that makes the text of the app easy to read on a panel. The app can be light while the system is dark.
+/// Without a Foreground, the text and the panel both follow the system.
+std::optional<Appearance> panel_appearance();
+
 /// The panel with its look around `content`. The platform puts it into its overlay.
 NodeList overlay_panel(OverlayKind kind,
                        NodeBuilder const &content);

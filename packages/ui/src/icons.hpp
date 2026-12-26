@@ -5,6 +5,7 @@
 namespace composi::ui {
 
 enum class Icon {
+    Alert,
     Calendar,
     Check,
     ChevronLeft,

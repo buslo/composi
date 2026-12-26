@@ -5,6 +5,8 @@
 #import <AppKit/AppKit.h>
 
 #include <array>
+#include <cstdint>
+#include <functional>
 #include <string>
 #include <utility>
 
@@ -47,6 +49,29 @@ std::string shortcut_label(Shortcut const &shortcut) {
 
 Shortcut back_shortcut() {
     return {.key = "["};
+}
+
+void run_after(double seconds,
+               std::function<void()> task) {
+    dispatch_after(
+       dispatch_time(DISPATCH_TIME_NOW, static_cast<int64_t>(seconds * NSEC_PER_SEC)),
+       dispatch_get_main_queue(),
+       ^{
+           task();
+       });
+}
+
+void announce(std::string const &text,
+              bool urgent) {
+    NSDictionary *info = @{
+        NSAccessibilityAnnouncementKey : native_string(text),
+        NSAccessibilityPriorityKey : @(urgent ? NSAccessibilityPriorityHigh : NSAccessibilityPriorityMedium),
+    };
+    NSWindow *window = NSApp.mainWindow;
+    NSAccessibilityPostNotificationWithUserInfo(
+       window != nil ? window : NSApp,
+       NSAccessibilityAnnouncementRequestedNotification,
+       info);
 }
 
 } // namespace composi::ui
