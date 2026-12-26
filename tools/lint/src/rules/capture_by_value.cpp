@@ -52,6 +52,9 @@ void check(Program const &program,
         if (name == "run") {
             return; // UndoHistory::run and ui::run call the function before they return
         }
+        if (auto const place = program.place(cursor); name == "draw" && place && place->file->is_in("packages/win32/")) {
+            return; // Graphics::draw and Surface::draw also do this
+        }
         bool const in_modifier = !ancestors.empty() && clang_getCursorKind(ancestors.back()) == CXCursor_InitListExpr;
         bool const is_stored = std::ranges::any_of(conversions(ancestors), [](std::string const &type) {
             return type.contains("std::function<") || type.contains("NodeBuilder");

@@ -65,6 +65,6 @@ if(COMPOSI_BUILD_EXAMPLES AND (APPLE OR WIN32))
 endif()
 
 option(COMPOSI_BUILD_LINT "Build the linter" ${PROJECT_IS_TOP_LEVEL})
-if(COMPOSI_BUILD_LINT AND NOT WIN32)
+if(COMPOSI_BUILD_LINT)
   add_subdirectory(tools/lint)
 endif()

@@ -22,6 +22,13 @@ std::string text_of(CXString text) {
     return result;
 }
 
+std::string with_slashes(std::string path) {
+#ifdef _WIN32
+    std::ranges::replace(path, '\\', '/');
+#endif
+    return path;
+}
+
 std::string type_of(CXCursor cursor) {
     return text_of(clang_getTypeSpelling(clang_getCanonicalType(clang_getCursorType(cursor))));
 }
@@ -61,11 +68,14 @@ Program::Program(std::string const &root,
                  std::optional<std::string> const &text) {
     index_ = clang_createIndex(0, 0);
     std::vector<char const *> pointers;
+#ifdef COMPOSI_CLANG_RESOURCES
+    pointers.insert(pointers.end(), {"-resource-dir", COMPOSI_CLANG_RESOURCES}); // libclang searches them next to itself
+#endif
     for (std::string const &argument : arguments) {
         pointers.push_back(argument.c_str());
     }
     std::string const full = root + "/" + path;
-    CXUnsavedFile unsaved{full.c_str(), text ? text->c_str() : nullptr, text ? text->size() : 0};
+    CXUnsavedFile unsaved{full.c_str(), text ? text->c_str() : nullptr, text ? static_cast<unsigned long>(text->size()) : 0};
     CXErrorCode const code = clang_parseTranslationUnit2(index_, full.c_str(), pointers.data(), static_cast<int>(pointers.size()), &unsaved, text ? 1 : 0, CXTranslationUnit_None, &unit_);
     std::string problem = code == CXError_Success ? "" : "libclang cannot read the file";
     for (unsigned i = 0; code == CXError_Success && problem.empty() && i < clang_getNumDiagnostics(unit_); ++i) {
@@ -96,7 +106,7 @@ Program::Program(std::string const &root,
             return CXChildVisit_Continue;
         }
         if (!program.by_file_.contains(file)) {
-            std::string const name = text_of(clang_getFileName(file));
+            std::string const name = with_slashes(text_of(clang_getFileName(file)));
             SourceFile const *known = nullptr;
             std::string const relative = name.starts_with(folder + "/") ? name.substr(folder.size() + 1) : "";
             bool const is_ours = relative.starts_with("packages/") || relative.starts_with("examples/") || relative == main;

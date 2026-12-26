@@ -68,7 +68,9 @@ clang-format cannot make the line breaks of `one-modifier-per-line`, `split-argu
 ## libclang
 
 The linter uses `libclang`, because Xcode has this library and does not have `clang-tidy`. The headers in `tools/lint/vendor` are from LLVM 21, because Xcode does not have them.
-On Windows, CMake does not build the linter.
+On Windows, the library comes with LLVM, in the folder of the compiler. CMake copies its DLL next to the linter, because Windows has no RPATH.
+
+Only the files of the last build have types. The first five rules thus check `appkit` only on macOS, and `win32` only on Windows.
 
 ## Add a rule
 

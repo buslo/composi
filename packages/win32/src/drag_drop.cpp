@@ -55,9 +55,10 @@ void put(IDataObject &data,
 }
 
 /// Runs `read` with the memory of a format, if `data` has it.
+template <class Read>
 void with_memory(IDataObject &data,
                  CLIPFORMAT format,
-                 std::function<void(HGLOBAL)> const &read) {
+                 Read const &read) {
     FORMATETC how = memory_format(format);
     STGMEDIUM medium{};
     if (data.GetData(&how, &medium) == S_OK) {

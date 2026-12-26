@@ -18,6 +18,9 @@ namespace lint {
 /// Returns the text of a CXString, and frees it.
 std::string text_of(CXString text);
 
+/// A path with `/`, because Windows also permits `\`.
+std::string with_slashes(std::string path);
+
 /// The type of a cursor without its aliases, such as `const composi::State<int>`.
 std::string type_of(CXCursor cursor);
 

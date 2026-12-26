@@ -30,13 +30,20 @@ using namespace lint;
 
 /// The output of a command, without the last line break.
 std::string output_of(char const *command) {
+#ifdef _WIN32
+    auto const open = _popen;
+    auto const close = _pclose;
+#else
+    auto const open = popen;
+    auto const close = pclose;
+#endif
     std::string result;
-    if (std::FILE *const pipe = popen(command, "r")) {
+    if (std::FILE *const pipe = open(command, "r")) {
         std::array<char, 4096> buffer{};
         while (std::size_t const count = std::fread(buffer.data(), 1, buffer.size(), pipe)) {
             result.append(buffer.data(), count);
         }
-        pclose(pipe);
+        close(pipe);
     }
     while (result.ends_with('\n')) {
         result.pop_back();
@@ -49,6 +56,22 @@ std::string read(std::string const &path) {
     return {std::istreambuf_iterator<char>(stream), {}};
 }
 
+/// The text of a file with only `\n`, because Git can write `\r\n` on Windows.
+std::string read_lines(std::string const &path) {
+    std::string text = read(path);
+    std::erase(text, '\r');
+    return text;
+}
+
+/// The text with `\r\n` for each line break.
+std::string with_returns(std::string const &text) {
+    std::string result;
+    for (char const c : text) {
+        result += c == '\n' ? "\r\n" : std::string(1, c);
+    }
+    return result;
+}
+
 /// The arguments of the compiler for each file of the last build.
 std::map<std::string,
          std::vector<std::string>>
@@ -59,17 +82,21 @@ build_commands(std::string const &folder) {
     if (error != CXCompilationDatabase_NoError) {
         return all;
     }
+#ifdef __APPLE__
     std::string const sdk = output_of("xcrun --show-sdk-path 2>/dev/null");
+#else
+    std::string const sdk;
+#endif
     CXCompileCommands const commands = clang_CompilationDatabase_getAllCompileCommands(database);
     for (unsigned i = 0; i < clang_CompileCommands_getSize(commands); ++i) {
         CXCompileCommand const command = clang_CompileCommands_getCommand(commands, i);
-        std::string const file = text_of(clang_CompileCommand_getFilename(command));
+        std::string const file = with_slashes(text_of(clang_CompileCommand_getFilename(command)));
         std::vector<std::string> arguments;
         for (unsigned j = 1; j < clang_CompileCommand_getNumArgs(command); ++j) {
             std::string const argument = text_of(clang_CompileCommand_getArg(command, j));
             if (argument == "-o") {
                 ++j;
-            } else if (argument != "-c" && argument != "--" && argument != file) {
+            } else if (argument != "-c" && argument != "--" && with_slashes(argument) != file) {
                 arguments.push_back(argument);
             }
         }
@@ -119,7 +146,7 @@ int run(std::vector<std::string> const &arguments) {
 
     std::string const root = output_of("git rev-parse --show-toplevel");
     std::vector<std::string> paths;
-    std::string const listed = output_of("git ls-files --cached --others --exclude-standard --full-name -- ':/packages' ':/examples'");
+    std::string const listed = output_of("git ls-files --cached --others --exclude-standard --full-name -- \":/packages\" \":/examples\"");
     for (std::size_t start = 0; start < listed.size();) {
         std::size_t const end = std::min(listed.size(), listed.find('\n', start));
         std::string const path = listed.substr(start, end - start);
@@ -147,7 +174,7 @@ int run(std::vector<std::string> const &arguments) {
     };
 
     in_parallel(paths.size(), [&](std::size_t i) {
-        SourceFile const file(paths[i], read(root + "/" + paths[i]));
+        SourceFile const file(paths[i], read_lines(root + "/" + paths[i]));
         std::vector<Violation> all;
         for (Rule const &rule : all_rules()) {
             if (rule.check_file != nullptr) {
@@ -203,8 +230,9 @@ int run(std::vector<std::string> const &arguments) {
                 return one.path == path && !one.fix.empty();
             });
             if (!here.empty()) {
-                std::string const text = apply_fixes(read(root + "/" + path), here);
-                std::ofstream(root + "/" + path, std::ios::binary) << text;
+                std::string const text = apply_fixes(read_lines(root + "/" + path), here);
+                bool const has_returns = read(root + "/" + path).contains("\r\n");
+                std::ofstream(root + "/" + path, std::ios::binary) << (has_returns ? with_returns(text) : text);
                 fixed += here.size();
             }
         }
