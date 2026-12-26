@@ -24,6 +24,7 @@ The headers in `composi/ui/platform` are for a platform package, and not for an 
 | `row_lines.hpp` | The lines between the rows of a `Section` |
 | `secondary_click.hpp` | A right click |
 | `system_tray.hpp` | The icon of a `SystemTray`, and the window next to it. The clicks and the place of the window are in this package |
+| `notification.hpp` | A native notification. Its functions stay in this package, and the system knows only its key |
 | `window_content.hpp` | The content of a `Window`, with the metrics of the window. The platform gives the values |
 | `app_content.hpp` | The values of the system around the whole content of an app. The platform calls `refresh()` after a change |
 | `look.hpp` | `drawn_click()` and `control_keys()`. Its other parts are in this package |
@@ -326,6 +327,28 @@ Both close after a click outside, after Escape, and after a click on the icon. T
 On macOS, the app is not in the Dock while no window is open.
 
 A change of `window_open` does nothing if the window is already open behind another app. `bring_to_front()` shows it then.
+
+## Notifications
+
+`show_notification()` shows a message in the corner of the screen, also while no window is open:
+
+```cpp
+show_notification({
+    .title = mail.from,
+    .text = mail.subject,
+    .on_click = [=] { open(mail); },
+    .buttons = {{"Mark as read", [=] { mark(mail); }}},
+    .key = "mail-7",
+});
+```
+
+It is a function and not an element, because the message stays after the event that caused it. For a message in the window, use `Toasts`.
+A new notification replaces the one with the same `key`. `close_notification("mail-7")` removes it, for example after the user read the message in the app.
+
+The functions run on the UI thread. They end with the process: on macOS, a later click only starts the app, and on Windows, the messages go away when the app quits.
+A click does not open a window, so `on_click` must do that.
+
+The system needs to know the app, so the program needs `composi_add_app()`. macOS asks the user for the permission at the first notification.
 
 ## Settings
 

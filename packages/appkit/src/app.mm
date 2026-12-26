@@ -3,6 +3,7 @@
 #include "focus.hpp"
 #include "input.hpp"
 #include "menu.hpp"
+#include "notification.hpp"
 #include "popup.hpp"
 #include "presentation.hpp"
 #include "scroll.hpp"
@@ -281,6 +282,7 @@ int composi::ui::run(NodeBuilder content) {
         app.delegate = delegate;
         App composition(std::move(content));
         composition.update_dock();
+        start_notifications();
         // Before the menus and the views, for all windows and popovers.
         id const keys = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown
                                                               handler:^NSEvent *(NSEvent *event) {

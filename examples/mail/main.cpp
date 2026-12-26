@@ -29,10 +29,12 @@ namespace {
 
 Component const mail_app([](std::shared_ptr<Server> server) {
     Mutation<ChangeMail> const change;
+    Mutation<ReceiveMail> const receive;
     Mailbox const box = remember([=] {
         Mailbox const all{
             .server = server,
             .change = change,
+            .receive = receive,
         };
         all.path.select(MailList{Folder::Inbox});
         return all;
@@ -101,6 +103,9 @@ Component const mail_app([](std::shared_ptr<Server> server) {
                    box.set_offline(!*box.offline);
                },
                {.checked = *box.offline}); // shows what the app does with an error
+            MenuItem("Receive a message", [=] {
+                box.receive_mail();
+            });
         });
     });
 

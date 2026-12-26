@@ -149,6 +149,23 @@ void SaveMail::run(Server &server,
     });
 }
 
+Mail ReceiveMail::run(Server &server,
+                      std::stop_token stop) {
+    return server.request(stop, [](std::vector<Mail> &mails) {
+        Mail const mail{
+            .id = mails.empty() ? 1 : mails.front().id + 1,
+            .from = "Ana Reyes",
+            .to = "Me",
+            .subject = "Lunch on Friday?",
+            .time = "Now",
+            .body = "Hi,\n\nthe new place at the corner opens on Friday. Do you have time at noon?\n\nAna",
+            .unread = true,
+        };
+        mails.insert(mails.begin(), mail);
+        return mail;
+    });
+}
+
 void DeleteMail::run(Server &server,
                      int const &id,
                      std::stop_token stop) {

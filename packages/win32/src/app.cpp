@@ -5,6 +5,7 @@
 #include "graphics.hpp"
 #include "loop.hpp"
 #include "menu.hpp"
+#include "notification.hpp"
 #include "presentation.hpp"
 #include "scroll.hpp"
 #include "text_input.hpp"
@@ -229,6 +230,7 @@ int run(NodeBuilder content) {
     register_app();
     App app(std::move(content));
     app.run();
+    clear_notifications();
     save_all_settings();
     return 0;
 }

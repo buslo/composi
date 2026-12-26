@@ -124,6 +124,15 @@ struct SaveMail {
                     std::stop_token stop);
 };
 
+/// Stands for a message that another person sends. A real server would tell the app about it.
+struct ReceiveMail {
+    static std::vector<QueryKey> invalidates() {
+        return SaveMail::invalidates();
+    }
+    static Mail run(Server &server,
+                    std::stop_token stop);
+};
+
 struct DeleteMail {
     static std::vector<QueryKey> invalidates() {
         return SaveMail::invalidates();

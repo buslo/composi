@@ -42,6 +42,29 @@ void Mailbox::open_window() const {
     ui::bring_to_front(); // it can be open already, behind another app
 }
 
+void Mailbox::receive_mail() const {
+    receive({.on_success = [box = *this](Mail const &mail) {
+        ui::show_notification({
+            .title = mail.from,
+            .text = mail.subject,
+            .on_click = [=] {
+                box.open_window();
+                box.show_in(Folder::Inbox, mail);
+            },
+            .buttons = {
+                {"Mark as read", [=] {
+                     box.toggle_unread(mail);
+                 }},
+                {"Reply", [=] {
+                     box.open_window();
+                     box.reply(mail);
+                 }},
+            },
+            .key = "mail-" + std::to_string(mail.id),
+        });
+    }});
+}
+
 void Mailbox::show(Mail const &mail) const {
     show_in(folder().value_or(Folder::Inbox), mail);
 }
@@ -49,6 +72,7 @@ void Mailbox::show(Mail const &mail) const {
 void Mailbox::show_in(Folder folder,
                       Mail const &mail) const {
     path.select_on(MailList{folder}, OpenMail{mail.id});
+    ui::close_notification("mail-" + std::to_string(mail.id));
     if (mail.unread) {
         change({
             .id = mail.id,

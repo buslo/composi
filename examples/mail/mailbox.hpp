@@ -19,6 +19,7 @@ namespace mail {
 struct Mailbox {
     std::shared_ptr<Server> server;
     Mutation<ChangeMail> change;
+    Mutation<ReceiveMail> receive;
 
     ui::SettingsStore settings{"example.heron"}; // the look of the window, for the next start
 
@@ -67,6 +68,9 @@ struct Mailbox {
 
     /// Shows the window of the app, and closes the one at the icon.
     void open_window() const;
+
+    /// Gets a new message, and tells the user about it with a notification.
+    void receive_mail() const;
 
     void show(Mail const &mail) const;
     void show_in(Folder folder,
