@@ -61,10 +61,12 @@ public:
         }
     }
 
-    /// The same, and the load continues without a component.
+    /// The same, and the load continues without a component. It does nothing if a component shows the entry.
     void preload(QueryCore &core) {
-        load_if_stale(core);
-        preloading_ = running_;
+        if (observers_ == 0) {
+            load_if_stale(core);
+            preloading_ = running_;
+        }
     }
 
     /// Makes the value old. Loads it again at once if a component shows it.
@@ -518,6 +520,12 @@ struct EntryType<M> {
 template <class M>
 using ShownBy = typename EntryType<M>::type::Shown;
 
+template <class M>
+void preload(QueryCore &core,
+             InputOf<M> const &input) {
+    core.template entry<typename EntryType<M>::type>(input)->preload(core);
+}
+
 } // namespace detail
 
 /// Runs the methods, and keeps their values in memory. An app has one for each session, for example for each user:
@@ -536,10 +544,10 @@ public:
     QueryClient()
         : core_(std::make_shared<detail::QueryCore>(nullptr, typeid(void))) {}
 
-    /// Loads a value, or the first page of a list, before a component needs it. It does nothing if the cache has a fresh one.
+    /// The same as a Preload, for code that is not in a component.
     template <QueryMethod M>
     void preload(std::type_identity_t<InputOf<M>> const &input = {}) const {
-        core_->template entry<typename detail::EntryType<M>::type>(input)->preload(*core_);
+        detail::preload<M>(*core_, input);
     }
 
     /// Makes each value old whose key starts with one of `keys`. The ones that a component shows load again at once.
@@ -568,6 +576,8 @@ private:
     friend class detail::Reader;
     template <QueryMethod M>
     friend class Mutation;
+    template <QueryMethod M>
+    friend class Preload;
     std::shared_ptr<detail::QueryCore> core_;
 };
 

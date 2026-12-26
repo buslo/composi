@@ -5,6 +5,7 @@
 #include "components/icon_button.hpp"
 #include "theme.hpp"
 
+#include "composi/query/preload.hpp"
 #include "composi/query/query.hpp"
 #include "composi/ui/widgets.hpp"
 
@@ -70,6 +71,7 @@ Chain drop_row(Mailbox box,
 } // namespace
 
 Component const sidebar([](Mailbox box) {
+    Preload<ListMails> const preload;
     std::vector<Folder> folders;
     for (FolderInfo const &info : kFolders) {
         folders.push_back(info.folder);
@@ -108,9 +110,12 @@ Component const sidebar([](Mailbox box) {
                .padding = {12, 4},
                .around_row = [=](Folder folder, Chain row) {
                    return drop_row(
-                      box,
-                      folder,
-                      std::move(row));
+                             box,
+                             folder,
+                             std::move(row))
+                          | OnHover{[=] {
+                                preload(box.input_for(folder));
+                            }};
                },
            })
            | folder_rows;

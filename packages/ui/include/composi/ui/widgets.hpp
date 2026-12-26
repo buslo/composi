@@ -246,6 +246,19 @@ struct Hovered : StateFlag {
     using StateFlag::StateFlag;
 };
 
+/// The time before the action of an OnHover.
+struct OnHoverOptions {
+    double delay = 0.1; // in seconds
+};
+
+/// Runs `action` one time after the pointer rests on the element. If the pointer leaves before the delay, nothing happens:
+///   Text(mail.subject) | OnHover{[=] { preload(mail.id); }};
+/// For a change of the look, use Hovered.
+struct OnHover {
+    std::function<void()> action;
+    OnHoverOptions options = {};
+};
+
 Chain operator|(Chain chain,
                 Font font);
 Chain operator|(Chain chain,
@@ -260,5 +273,7 @@ Chain operator|(Chain chain,
                 Focused focused);
 Chain operator|(Chain chain,
                 Hovered hovered);
+Chain operator|(Chain chain,
+                OnHover hover);
 
 } // namespace composi::ui

@@ -12,6 +12,7 @@ The package loads data for a component. It knows nothing about HTTP and nothing 
 | `Query` | The use of a method that reads data, in a component |
 | `PagedQuery` | The same for a list that comes one page at a time |
 | `Mutation` | The use of a method that changes data, in a component |
+| `Preload` | Loads the data of a `Query` before the user needs it |
 | `QueryClient` | The session, the cache, and the threads |
 
 ```cpp
@@ -90,6 +91,29 @@ The price is one request for each loaded page. A list with only the first page a
 `LoadMoreRow` is in `ui`, and does not know this package. It takes any type with the same functions.
 It waits for the layout before it asks for a page, because the new rows first push it out of the visible part. Without that, it loads all pages.
 
+## Preload
+
+A `Preload` loads the value of a method into the cache, for example while the pointer is on a row:
+
+```cpp
+Preload<GetMail> const preload;
+Text(mail.subject) | OnHover{[=] { preload(mail.id); }};
+```
+
+`OnHover` is in `ui`. It waits until the pointer rests, so a pointer that crosses many rows does not start many requests.
+A `Preload` also works in an `Effect`, for example for the next message. For code outside of a component, there is `client.preload<GetMail>(id)`.
+
+| Event | Result |
+| --- | --- |
+| The cache has a fresh value, or a component shows the value | Nothing |
+| A `Query` with the same input appears during the request | It uses the same request |
+| No `Query` appears | The value stays in the cache, as each other one |
+| The request fails | The user sees nothing. A `Query` that appears tries again |
+
+For a list with pages, it loads the first page.
+
+A value is fresh for only 5 seconds by default. A `Query` that appears later still shows the value at once, and loads it again behind it.
+
 ## Mutations
 
 ```cpp
@@ -155,7 +179,7 @@ The compiler does not find a missing case. An error without `when::failure` thus
 
 ## Examples
 
-The mail example uses all parts: pages, a search, counts, moves with an undo, and an editor that keeps its text after an error. Its server is in memory, and the menu "Server" turns it off.
+The mail example uses all parts: pages, a search, counts, a preload of the message or the folder below the pointer, moves with an undo, and an editor that keeps its text after an error. Its server is in memory, and the menu "Server" turns it off.
 The chat example reads and sends messages, and the form in the controls example saves a `Draft`.
 
 ## Tests

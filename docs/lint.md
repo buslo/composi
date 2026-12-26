@@ -38,7 +38,7 @@ The first five rules need the types of the code. They check the files of the las
 1. The environment, which is `current()` of a `Local`
 2. `State`, and what holds one: `remember()`, `Draft`, `NavigationPath`, `UndoHistory`, `Toasts`, and `SettingsStore`
 3. `Derived`
-4. Queries and mutations
+4. `Query`, `PagedQuery`, `Mutation`, and `Preload`
 5. Local variables, and the loops that fill them
 6. Effects
 7. The tree

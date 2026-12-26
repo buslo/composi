@@ -1,5 +1,6 @@
 #include "composi/query/mutation.hpp"
 #include "composi/query/paged_query.hpp"
+#include "composi/query/preload.hpp"
 #include "composi/query/query.hpp"
 
 #include "composi/composition/applier.hpp"
@@ -437,6 +438,50 @@ TEST(QueryClient, PreloadsAValue) {
     });
     EXPECT_EQ(seen, std::vector<std::string>{"3"});
     EXPECT_EQ(calls, 1);
+}
+
+TEST(Preload, LoadsForAQueryThatAppearsLater) {
+    QueryClient const client;
+    int calls = 0;
+    client.mock<Square>([&](int input) {
+        ++calls;
+        return input;
+    });
+    std::function<void()> preload_it;
+    State shown{false};
+    std::vector<std::string> seen;
+    App app(client, [&] {
+        Preload<Square> const preload;
+        preload_it = [=] {
+            preload(3);
+        };
+        if (*shown) {
+            seen.push_back(look(Query<Square>{3}));
+        }
+    });
+    EXPECT_EQ(calls, 0);
+    preload_it();
+    shown = true; // the Query takes over the request that runs
+    drain();
+    EXPECT_EQ(seen.back(), "3");
+    EXPECT_EQ(calls, 1);
+}
+
+TEST(Preload, LeavesAValueThatAComponentShows) {
+    QueryClient const client;
+    int calls = 0;
+    client.mock<Square>([&](int) -> int {
+        ++calls;
+        throw std::runtime_error("no server");
+    });
+    std::vector<std::string> seen;
+    App app(client, [&] {
+        seen.push_back(look(Query<Square>{3}));
+    });
+    drain();
+    client.preload<Square>(3);
+    drain();
+    EXPECT_EQ(calls, 1); // the error stays until the user tries again
 }
 
 TEST(Query, FindsAWrongUse) {

@@ -7,6 +7,7 @@
 #include "theme.hpp"
 
 #include "composi/query/paged_query.hpp"
+#include "composi/query/preload.hpp"
 #include "composi/ui/widgets.hpp"
 
 #include "composi/composition/component.hpp"
@@ -114,6 +115,7 @@ Chain card(Mailbox box,
 Component const mail_list([](Mailbox box,
                              Folder folder) {
     PagedQuery<ListMails> const mails(box.input_for(folder), {.keep_previous = true}); // the old result stays while the user types
+    Preload<GetMail> const preload;
     FolderInfo const &info = *std::ranges::find(
        kFolders,
        folder,
@@ -159,9 +161,12 @@ Component const mail_list([](Mailbox box,
                         .padding = {12, 0, 12, 12},
                         .around_row = [=](int id, Chain row) {
                             return card(
-                               box,
-                               find(id),
-                               std::move(row));
+                                      box,
+                                      find(id),
+                                      std::move(row))
+                                   | OnHover{[=] {
+                                         preload(id);
+                                     }};
                         },
                         .footer = [=] {
                             LoadMoreRow(mails);

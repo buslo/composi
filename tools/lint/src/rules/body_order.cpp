@@ -79,7 +79,7 @@ Part part_of_variable(CXCursor variable) {
     auto const is = [&](std::string const &name) {
         return type == "composi::" + name || type == "composi::ui::" + name;
     };
-    if (is("Query") || is("PagedQuery") || is("Mutation")) {
+    if (is("Query") || is("PagedQuery") || is("Mutation") || is("Preload")) {
         return Part::Request;
     }
     if (is("Derived")) {

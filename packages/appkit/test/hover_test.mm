@@ -134,6 +134,36 @@ TEST(Hover, AHiddenPartIsNotBelowThePointer) {
     EXPECT_TRUE(*hovered);
 }
 
+TEST(OnHover, RunsOnceAfterThePointerRests) {
+    int calls = 0;
+    State<int> number{1};
+    int last = 0;
+    Fixture f([&calls, &last, number] {
+        Text(std::to_string(*number))
+           | Frame{50, 50}
+           | OnHover{[&calls, &last, value = *number] {
+                         ++calls;
+                         last = value;
+                     },
+                     {.delay = 0.05}};
+    });
+    auto const wait = [&](double seconds) {
+        f.app.update();
+        [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:seconds]];
+    };
+    move(f, {100, 50});
+    f.app.update();
+    move(f, {10, 50}); // too early
+    wait(0.15);
+    EXPECT_EQ(calls, 0);
+    move(f, {100, 50});
+    f.app.update();
+    number = 2; // the newest function runs
+    wait(0.15);
+    EXPECT_EQ(calls, 1);
+    EXPECT_EQ(last, 2);
+}
+
 TEST(Hover, AClickGoesThrough) {
     std::string log;
     State hovered{false};

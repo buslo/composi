@@ -297,6 +297,11 @@ An "Undo" needs a key, because `history.undo()` goes back one step, and that ste
 VoiceOver and Narrator read each new toast. A toast does not take the focus, so use an `Alert` if the user must answer.
 A `ToastStyle` changes the look: `screen() | ShowToasts{toasts} | my_toast_style`.
 
+## The pointer
+
+`Hovered` writes to a `State`, for the look of an element. `OnHover` runs a function after the pointer rests on an element for 0.1 seconds, for work such as a [`Preload`](query.md#preload).
+`Text(name) | OnHover{action, {.delay = 0.3}}` changes the time. It uses `Hovered`, so it has no code for a platform.
+
 ## The system tray
 
 A `SystemTray` is an icon in the menu bar of macOS, or in the taskbar of Windows. It is at the top, next to the windows:

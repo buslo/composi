@@ -2,6 +2,7 @@
 
 #include "composi/query/mutation.hpp"
 #include "composi/query/paged_query.hpp"
+#include "composi/query/preload.hpp"
 #include "composi/query/query.hpp"
 
 #include <algorithm>
@@ -287,7 +288,7 @@ void QueryCore::invalidate(std::vector<QueryKey> const &keys) {
 QueryClient const &current_query_client() {
     std::optional<QueryClient> const &client = query_client.current();
     if (!client) {
-        throw std::logic_error("composi: a Query or a Mutation needs a ProvideQueries() around it");
+        throw std::logic_error("composi: a Query, a Mutation, or a Preload needs a ProvideQueries() around it");
     }
     return *client;
 }
